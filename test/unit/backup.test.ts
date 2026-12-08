@@ -1,5 +1,7 @@
 import * as path from 'node:path';
 import * as fs from 'node:fs';
+import nodeFs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 
 import assert from 'assert';
 import { waitUntil } from 'async-test-util';
@@ -7,10 +9,14 @@ import { firstValueFrom } from 'rxjs';
 import config, { getRootPath } from './config.ts';
 
 import {
-    addRxPlugin, createBlob
+    addRxPlugin,
+    createBlob,
+    createRxDatabase,
+    randomToken
 } from '../../plugins/core/index.mjs';
 import {
     schemaObjects,
+    schemas,
     isNode,
     createAttachments,
     humansCollection
@@ -451,7 +457,12 @@ describe('backup.test.ts', () => {
                 'con.txt',
                 'äöü😊',
                 'a?b<c>d|e"f',
-                'a\u0001b'
+                'a\u0001b',
+                'backup_meta.json',
+                '任'.repeat(90),
+                '任'.repeat(89) + 'a',
+                '|'.repeat(100),
+                '|'.repeat(99) + 'a'
             ];
             const fileNames = ids.map(id => toFileName(id));
             assert.strictEqual(new Set(fileNames).size, ids.length);
@@ -460,6 +471,8 @@ describe('backup.test.ts', () => {
                 assert.ok(Array.from(fileName).every(char => char.charCodeAt(0) >= 32), fileName);
                 assert.ok(!fileName.endsWith('.') && !fileName.endsWith(' '), fileName);
                 assert.ok(!/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(fileName), fileName);
+                assert.notStrictEqual(fileName, 'backup_meta.json');
+                assert.ok(Buffer.byteLength(fileName) <= 255, fileName);
             });
             assert.strictEqual(toFileName('foobar'), 'foobar');
             assert.strictEqual(toFileName('äöü😊'), 'äöü😊');
@@ -487,6 +500,116 @@ describe('backup.test.ts', () => {
             });
 
             await collection.database.close();
+        });
+        it('should backup a document whose id is the name of the meta file', async () => {
+            const collection = await humansCollection.create(0);
+            const ids = ['backup_meta.json', 'foobar'];
+            const insertResult = await collection.bulkInsert(ids.map(id => schemaObjects.humanData(id)));
+            assert.deepStrictEqual(insertResult.error, []);
+            const options = {
+                live: false,
+                directory: getBackupDir(),
+                attachments: false
+            };
+            const backupState = collection.database.backup(options);
+            await backupState.awaitInitialBackup();
+
+            ids.forEach(id => {
+                const content = JSON.parse(
+                    fs.readFileSync(path.join(options.directory, toFileName(id), 'document.json'), 'utf-8')
+                );
+                assert.strictEqual(content.passportId, id);
+            });
+            const meta = await getMeta(options);
+            assert.ok(meta.collectionStates.human.checkpoint);
+
+            await collection.database.close();
+        });
+        it('should backup documents with ids whose file name is longer than 255 bytes', async () => {
+            const collection = await humansCollection.create(0);
+            const ids = [
+                '任'.repeat(90),
+                '任'.repeat(89) + 'a',
+                '|'.repeat(100),
+                'foobar'
+            ];
+            const insertResult = await collection.bulkInsert(ids.map(id => schemaObjects.humanData(id)));
+            assert.deepStrictEqual(insertResult.error, []);
+            const options = {
+                live: false,
+                directory: getBackupDir(),
+                attachments: false
+            };
+            const backupState = collection.database.backup(options);
+            await backupState.awaitInitialBackup();
+
+            ids.forEach(id => {
+                const content = JSON.parse(
+                    fs.readFileSync(path.join(options.directory, toFileName(id), 'document.json'), 'utf-8')
+                );
+                assert.strictEqual(content.passportId, id);
+            });
+            const meta = await getMeta(options);
+            assert.ok(meta.collectionStates.human.checkpoint);
+
+            await collection.database.close();
+        });
+        it('should not write the meta file in parallel when multiple collections are backed up', async () => {
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            await db.addCollections({
+                first: { schema: schemas.human },
+                second: { schema: schemas.human }
+            });
+            await db.first.insert(schemaObjects.humanData());
+            await db.second.insert(schemaObjects.humanData());
+
+            const directory = getBackupDir();
+            const metaFileLocation = path.join(directory, 'backup_meta.json');
+
+            /**
+             * Parallel fs.writeFile() calls to the same file
+             * can leave the file with mixed content.
+             * The writes to the meta file are delayed here
+             * so that parallel writes overlap every time.
+             */
+            const originalWriteFile = nodeFs.writeFile;
+            let runningMetaWrites = 0;
+            let maxRunningMetaWrites = 0;
+            (nodeFs as any).writeFile = function (location: any, data: any, encoding: any, callback: any) {
+                if (location !== metaFileLocation) {
+                    return (originalWriteFile as any)(location, data, encoding, callback);
+                }
+                runningMetaWrites++;
+                maxRunningMetaWrites = Math.max(maxRunningMetaWrites, runningMetaWrites);
+                setTimeout(() => {
+                    (originalWriteFile as any)(location, data, encoding, (err: any) => {
+                        runningMetaWrites--;
+                        callback(err);
+                    });
+                }, 50);
+            };
+            syncBuiltinESMExports();
+
+            try {
+                const backupState = db.backup({
+                    live: false,
+                    directory,
+                    attachments: false
+                });
+                await backupState.awaitInitialBackup();
+            } finally {
+                (nodeFs as any).writeFile = originalWriteFile;
+                syncBuiltinESMExports();
+            }
+
+            await db.close();
+
+            assert.strictEqual(maxRunningMetaWrites, 1);
+            const meta: BackupMetaFileContent = JSON.parse(fs.readFileSync(metaFileLocation, 'utf-8'));
+            assert.deepStrictEqual(Object.keys(meta.collectionStates).sort(), ['first', 'second']);
         });
     });
 });

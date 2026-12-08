@@ -107,7 +107,7 @@ describe('rx-query.test.ts', () => {
                 .limit(10)
                 .sort('-age');
             const str = q.toString();
-            const mustString = '{"op":"find","other":{"queryBuilderPath":"age"},"query":{"limit":10,"selector":{"age":{"$gt":18,"$lt":67},"firstName":{"$ne":"Alice"}},"skip":0,"sort":[{"age":"desc"},{"passportId":"asc"}]}}';
+            const mustString = '{"op":"find","other":{"queryBuilderPath":"age"},"query":{"limit":10,"selector":{"age":{"$gt":18,"$lt":67},"firstName":{"$ne":"Alice"}},"skip":0,"sort":[{"age":"desc"},{"passportId":"asc"}]},"sort":[{"age":"desc"}]}';
             assert.strictEqual(str, mustString);
             const str2 = q.toString();
             assert.strictEqual(str2, mustString);
@@ -120,7 +120,7 @@ describe('rx-query.test.ts', () => {
                 passportId: 'desc', age: 'desc'
             });
             const str = q.toString();
-            const mustString = '{"op":"find","other":{},"query":{"selector":{},"skip":0,"sort":[{"passportId":"desc"},{"age":"desc"}]}}';
+            const mustString = '{"op":"find","other":{},"query":{"selector":{},"skip":0,"sort":[{"passportId":"desc"},{"age":"desc"}]},"sort":[{"passportId":"desc"},{"age":"desc"}]}';
             assert.strictEqual(str, mustString);
             const str2 = q.toString();
             assert.strictEqual(str2, mustString);
@@ -2680,6 +2680,67 @@ describe('rx-query.test.ts', () => {
             }).exec();
             assert.strictEqual(result.length, 0);
             c.database.remove();
+        });
+        it('$elemMatch with an operator-level $not must not change the operator values', async () => {
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const collections = await db.addCollections({
+                items: {
+                    schema: {
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            tags: {
+                                type: 'array',
+                                items: {
+                                    type: 'string'
+                                }
+                            }
+                        },
+                        required: ['id', 'tags']
+                    }
+                }
+            });
+            await collections.items.bulkInsert([
+                { id: 'a', tags: ['b'] },
+                { id: 'b', tags: ['0'] },
+                { id: 'c', tags: ['abc'] }
+            ]);
+
+            const gteResult = await collections.items.find({
+                selector: {
+                    tags: {
+                        $elemMatch: {
+                            $not: {
+                                $gte: 'a'
+                            }
+                        }
+                    }
+                }
+            }).exec();
+            assert.deepStrictEqual(gteResult.map(d => d.id), ['b']);
+
+            const regexResult = await collections.items.find({
+                selector: {
+                    tags: {
+                        $elemMatch: {
+                            $not: {
+                                $regex: '^a'
+                            }
+                        }
+                    }
+                }
+            }).exec();
+            assert.deepStrictEqual(regexResult.map(d => d.id), ['a', 'b']);
+
+            await db.close();
         });
         it('#4586 query-builder copies other param', async () => {
             const col = await humansCollection.create(0);

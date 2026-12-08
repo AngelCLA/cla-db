@@ -68,7 +68,6 @@ The NATS replication percent-encodes the primary key in the subject with `encode
 
 - `getNatsLegacyDocumentSubject()`, `getNatsLegacyServerDocumentState()` and `moveNatsLegacyDocument()` in `src/plugins/replication-nats/nats-helper.ts`.
 - In the push handler, the move of a legacy document that occupies the encoded subject of another document (the legacy subject of `a%2Eb` is the encoded subject of `a.b`) and the lookup of the legacy subject when the encoded subject has no message.
-- In the pull handler, the deduplication of documents by primary key.
 
 A legacy document is only moved when it is written again. Removing the fallback before all legacy documents are moved breaks them: the pull still returns them, but the push no longer finds their server state, so the conflict detection does not work and the old message stays in the stream next to the new one. In the next major version, remove the fallback and tell users in the changelog to move the legacy documents first, for example by running a one-time migration that reads all subjects with a `LastPerSubject` consumer and calls `moveNatsLegacyDocument()` for every message whose subject is not `getNatsDocumentSubject(subjectPrefix, docId)`. See https://github.com/pubkey/rxdb/issues/9343
 
@@ -798,3 +797,45 @@ Todo:
 - Breaking: one message channel per `getRxStorage...()` call instead of one per url or key, which means more websocket connections.
 
 An implementation with tests is in the pull request [#9837](https://github.com/pubkey/rxdb/pull/9837) (first commit).
+
+## RxServer: the REST `/set` route must replace documents instead of patching them
+
+The REST endpoint of the [rxdb-server](https://github.com/pubkey/rxdb-server) writes existing documents in `/set` with `doc.patch()` (`src/plugins/server/endpoint-rest.ts`). Fields that the client leaves out keep their stored value, so a client cannot remove an optional field through `/set`, and `/set` behaves differently than its name and than `RxRestClient.set()` suggest.
+
+Todo:
+- Before the major release, add a `/patch` route to the REST endpoint and `RxRestClient.patch()` with the current `/set` behavior, so that clients that send partial documents have a way to keep working. This is not breaking and can be done in a normal release. The `/patch` route needs the same checks as `/set`: the stored-document check (also for deleted documents), the `queryModifier` matcher on the merged document, the `changeValidator`, and the merge of `serverOnlyFields`.
+- In the major, change `/set` to replace the whole document: write the client document as the new state and only keep the `serverOnlyFields` of the stored document (`mergeServerDocumentFields()`).
+- Pass the full new document state to the `changeValidator` of `/set`, not only the fields the client sent.
+- Update the REST paths in `docs-src/docs/rx-server.md`: `set` replaces documents, `patch` updates the given fields.
+- Breaking: clients that send partial documents to `/set` delete the fields they leave out. They have to send full documents or switch to `/patch`.
+
+## Update the Fulltext Search plugin from FlexSearch 0.7 to 0.8
+
+The premium [Fulltext Search](https://rxdb.info/fulltext-search.html) plugin depends on `flexsearch` `0.7.43`. FlexSearch `0.8` fixes multi-word queries with `suggest: true`: for the documents `apple banana`, `apple` and `banana`, the query `apple banana` returns 1 document on `0.7.43` and all 3 on `0.8.212`. It also adds the `Encoder` class, so that `indexOptions` can carry a custom encoder with a stemmer and a stopword filter.
+
+The update cannot be done in a normal release:
+
+- `indexOptions` change. FlexSearch `0.8` has no `charset` option, and the language options (stemmer, filter, matcher) moved into the `Encoder`. TypeScript code that sets them no longer compiles.
+- Search results change. The default encoding and the ranking differ between `0.7` and `0.8`, so the same query on the same data can return other documents.
+- The persisted index of `0.7` cannot be imported into `0.8`. The exported keys changed from `reg`, `cfg`, `map`, `ctx` to chunked keys like `1.reg`, `1.map`, `1.ctx`, and the data layout is different.
+- No way back. After `0.8` has written its index rows, an older version of the plugin cannot import them. Two browser tabs that run the old and the new version at the same time are not handled either.
+
+Todo:
+- Update `flexsearch` to `0.8` in RxDB Premium.
+- `cleanup()` must await the promise that `index.export()` returns. The current code waits for the four keys of `0.7` and never resolves with `0.8`. Index rows that the export did not overwrite must be removed.
+- When index rows with the `0.7` names are found, remove the `*_flexsearch` collection and the checkpoint of the pipeline, so that the index is built again from the source collection on the first start.
+- Keep `fastupdate` enabled by default. `0.7` had it enabled, `0.8` has it disabled, and without it each update of an already indexed document scans the whole index (re-adding 8000 documents: 88 ms on `0.7.43`, 6107 ms on `0.8.212`, 99 ms on `0.8.212` with `fastupdate: true`). FlexSearch `0.8` cannot import into an index that has `fastupdate` enabled, so it must be disabled when a persisted index is imported.
+- On initialization, sort the append rows by their write time and only add the latest state of each document to the index.
+- Update `docs-src/docs/fulltext-search.md`: `charset` is replaced by `encoder` (for example `encoder: Charset.LatinAdvanced`), show how to pass an `Encoder` instance, and say that the same `indexOptions` must be passed on each start because they are not stored with the index.
+- Changelog: tell users that the index is rebuilt once on the first start, which takes time on big collections, and that search results can differ.
+
+An implementation with tests is in the pull request `#636` of the RxDB Premium repository.
+
+## Only allow `'asc'` and `'desc'` as sort direction of the query builder
+
+The query builder `sort()` accepts `1`, `-1`, `'ascending'` and `'descending'` as sort direction (`src/plugins/query-builder/mquery/nosql-query-builder.ts`) and converts them to `'asc'` and `'desc'`. But `RxQuery.sort()` is typed with `MangoQuerySortPart`, which only allows `'asc' | 'desc'`, so `myCollection.find().sort({ priority: -1 })` works at runtime but does not compile in TypeScript. Plain mango queries only know `'asc'` and `'desc'`.
+
+Todo:
+- Only allow `'asc'` and `'desc'` in the object form of the query builder `sort()`. Throw `MQ7` for `1`, `-1`, `'ascending'` and `'descending'` in the `push()` helper of `sort()`, and update the JSDoc of `sort()`. The string form (`'-priority name'`) and the internal `1`/`-1` format that `mQuerySortToRxDBSort()` converts stay.
+- Update `docs-src/docs/query-builder.md`, which says that `sort()` takes `'asc'`, `'desc'`, `1` or `-1`.
+- Breaking: query builder code that sorts with `1`, `-1`, `'ascending'` or `'descending'` has to use `'asc'` or `'desc'`.
