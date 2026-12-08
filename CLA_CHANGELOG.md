@@ -11,6 +11,8 @@ For upstream RxDB history, see `CHANGELOG.md`.
 
 ### Changed
 
+- Merge 138 upstream RxDB commits through `951349ebfd7db3358ee1e1f1ce13476394c27e50` (`d08621c7e2..951349ebfd`) on `chore/upstream-sync-17.6.0-plus-138`: 65 upstream fixes, 52 dependency updates, 8 documentation commits, and 13 infrastructure commits. Upstream still reports `17.6.0` and shipped no new major, so `claDb.upstreamVersion` stays `17.6.0` and fork storage compatibility is unchanged. The fork keeps the `COL23` removal, the dev-mode tracking-iframe removal, `@clatech/db` identity, the CLA DB landing, and the CLA DB workflows; no upstream publish, release, notify, or deploy workflow returns. [UPSTREAM.md](./UPSTREAM.md#exact-013-sync) records the range and the verified conflict surface.
+
 - Point the landing menu to `/docs` and update its Open Graph description to the published `0.1.3` release.
 
 - Identify v0.1.3 as available in the landing hero and replace the collection-limit pitch with local storage, offline operation, and backend synchronization copy.

@@ -239,17 +239,17 @@ Do not reproduce (authentic errors in old pages; write the correct form):
 
 ## Development Workflow
 
-After making any code changes, run these checks in order and fix any issues before finishing:
+After making any code changes, run these checks in order and fix any issues before finishing. Build before type checking: tests and internal typings resolve the package through `dist/types` and the generated root `plugins/*` shims, so a stale build makes `tsc` fail with missing exports and outdated signatures that have nothing to do with your change.
 
 ```sh
 # 1. Lint JavaScript/TypeScript files
 npm run lint
 
-# 2. Check TypeScript types
-npm run check-types
-
-# 3. Build source files
+# 2. Build source files (also regenerates dist/types and the plugin shims)
 npm run build
+
+# 3. Check TypeScript types
+npm run check-types
 
 # 4. Run fast memory tests
 npm run test:fast:memory

@@ -20,7 +20,7 @@ import {
 } from '../../plugins/storage-remote-websocket/index.mjs';
 import { getRxStorageMemory } from '../../plugins/storage-memory/index.mjs';
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
-import { assertThrows, waitUntil } from 'async-test-util';
+import { assertThrows, wait, waitUntil } from 'async-test-util';
 import { nextPort } from '../helper/port-manager.ts';
 import { Subject } from 'rxjs';
 import {
@@ -388,6 +388,73 @@ describe('rx-storage-remote.test.ts', () => {
             assert.strictEqual(openInstances.size, 0);
 
             await droppedInstance.close().catch(() => { });
+            await server.serverState.close();
+        });
+    });
+    describe('websocket client options', () => {
+        it('should not crash when the websocket client options contain headers', async () => {
+            const port = await nextPort();
+            const server = startRxStorageRemoteWebsocketServer({
+                port,
+                storage: config.storage.getStorage()
+            });
+            const database = await createRxDatabase({
+                name: randomToken(10),
+                storage: wrappedValidateAjvStorage({
+                    storage: getRxStorageRemoteWebsocket({
+                        url: 'ws://localhost:' + port,
+                        headers: {
+                            authorization: 'Bearer foobar'
+                        }
+                    })
+                })
+            });
+            await database.addCollections({
+                humans: {
+                    schema: schemas.human
+                }
+            });
+            await database.humans.insert(schemaObjects.humanData());
+            const docs = await database.humans.find().exec();
+            assert.strictEqual(docs.length, 1);
+            await database.close();
+            await server.serverState.close();
+        });
+        it('should pass the websocket client options to the WebSocket', async () => {
+            const port = await nextPort();
+            const server = startRxStorageRemoteWebsocketServer({
+                port,
+                storage: config.storage.getStorage(),
+                verifyClient: (info: { req: { headers: { [k: string]: string | string[] | undefined; }; }; }) => {
+                    return info.req.headers.authorization === 'Bearer foobar';
+                }
+            });
+            const databasePromise = createRxDatabase({
+                name: randomToken(10),
+                storage: wrappedValidateAjvStorage({
+                    storage: getRxStorageRemoteWebsocket({
+                        url: 'ws://localhost:' + port,
+                        headers: {
+                            authorization: 'Bearer foobar'
+                        }
+                    })
+                })
+            });
+            const created = await Promise.race([
+                databasePromise.then(() => true),
+                wait(3000).then(() => false)
+            ]);
+            assert.ok(created, 'the client must connect with the given headers');
+            const database = await databasePromise;
+            await database.addCollections({
+                humans: {
+                    schema: schemas.human
+                }
+            });
+            await database.humans.insert(schemaObjects.humanData());
+            const docs = await database.humans.find().exec();
+            assert.strictEqual(docs.length, 1);
+            await database.close();
             await server.serverState.close();
         });
     });

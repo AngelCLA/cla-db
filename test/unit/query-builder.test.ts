@@ -13,7 +13,7 @@ import {
 } from '../../plugins/query-builder/index.mjs';
 addRxPlugin(RxDBQueryBuilderPlugin);
 
-import { humansCollection } from '../../plugins/test-utils/index.mjs';
+import { humansCollection, schemas } from '../../plugins/test-utils/index.mjs';
 
 import './config.ts';
 
@@ -294,6 +294,41 @@ describe('query-builder.test.js', () => {
 
             c.database.close();
         });
+        it('should keep or replace an array shorthand value when an operator is chained on the same field', async () => {
+            const c = await humansCollection.createBySchema(schemas.simpleArrayHero);
+            await c.bulkInsert([
+                { name: 'a', skills: ['x', 'y'] },
+                { name: 'b', skills: ['z'] }
+            ]);
+
+            const sizeQuery = c.find({
+                selector: {
+                    skills: ['x', 'y']
+                }
+            }).where('skills').size(3);
+            assert.deepStrictEqual(sizeQuery.mangoQuery.selector, {
+                skills: {
+                    $eq: ['x', 'y'],
+                    $size: 3
+                }
+            });
+            assert.deepStrictEqual(await sizeQuery.exec(), []);
+
+            const eqQuery = c.find({
+                selector: {
+                    skills: ['x', 'y']
+                }
+            }).where('skills').eq(['z']);
+            assert.deepStrictEqual(eqQuery.mangoQuery.selector, {
+                skills: {
+                    $eq: ['z']
+                }
+            });
+            const eqResult = await eqQuery.exec();
+            assert.deepStrictEqual(eqResult.map(d => d.name), ['b']);
+
+            c.database.close();
+        });
         it('should merge a null operator value via .where(object)', async () => {
             const c = await humansCollection.create(0);
             await c.bulkInsert([
@@ -352,6 +387,68 @@ describe('query-builder.test.js', () => {
 
             const builder = createQueryBuilder().where('age').mod(2, 0);
             assert.deepStrictEqual(builder.toJSON().query.selector, { age: { $mod: [2, 0] } });
+
+            c.database.close();
+        });
+        it('should keep the index of the query when more building steps are chained', async () => {
+            const c = await humansCollection.createBySchema(schemas.humanAgeIndex);
+            await c.bulkInsert([
+                { passportId: 'a', firstName: 'Alice', lastName: 'A', age: 9 },
+                { passportId: 'b', firstName: 'Bob', lastName: 'B', age: 5 },
+                { passportId: 'c', firstName: 'Carol', lastName: 'C', age: 7 }
+            ]);
+
+            const jsonQuery = c.findOne({
+                selector: {
+                    firstName: {
+                        $gt: 'A'
+                    }
+                },
+                index: ['age']
+            });
+            const chainedQuery = c.findOne({
+                selector: {},
+                index: ['age']
+            }).where('firstName').gt('A');
+
+            assert.deepStrictEqual(chainedQuery.mangoQuery.index, ['age']);
+            const jsonDoc = await jsonQuery.exec(true);
+            const chainedDoc = await chainedQuery.exec(true);
+            assert.strictEqual(jsonDoc.passportId, 'b');
+            assert.strictEqual(chainedDoc.passportId, 'b');
+
+            const chainedFind = await c.find({
+                selector: {},
+                index: ['age']
+            }).skip(1).limit(1).exec();
+            assert.deepStrictEqual(chainedFind.map(d => d.passportId), ['c']);
+
+            const builder = createQueryBuilder({ selector: {}, index: ['age'] }).where('age').gt(1);
+            assert.deepStrictEqual(builder.toJSON().query.index, ['age']);
+
+            c.database.close();
+        });
+        it('should chain sort() onto the sort of the given query when an equal query is in the query cache', async () => {
+            const c = await humansCollection.createBySchema(schemas.humanAgeIndex);
+            await c.bulkInsert([
+                { passportId: 'a', firstName: 'Bob', lastName: 'A', age: 5 },
+                { passportId: 'b', firstName: 'Alice', lastName: 'B', age: 1 }
+            ]);
+
+            await c.find({
+                selector: { age: { $gte: 0 } },
+                index: ['age']
+            }).exec();
+
+            const query = c.find({
+                selector: { age: { $gte: 0 } },
+                index: ['age'],
+                sort: [{ age: 'asc' }]
+            }).sort('-firstName');
+
+            assert.deepStrictEqual(query.mangoQuery.sort, [{ age: 'asc' }, { firstName: 'desc' }]);
+            const result = await query.exec();
+            assert.deepStrictEqual(result.map(d => d.passportId), ['b', 'a']);
 
             c.database.close();
         });

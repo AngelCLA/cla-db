@@ -27,7 +27,8 @@ import { checkMangoQuery, checkQuery, ensureCountQueryWriteMethodsThrow, isQuery
 import { newRxError } from '../../rx-error.ts';
 import { DeepReadonly } from '../../types/util.ts';
 import { deepFreeze } from '../../plugins/utils/index.ts';
-import { checkWriteRows, ensurePrimaryKeyValid } from './check-document.ts';
+// CLA-DB: addDevModeTrackingIframe is intentionally not imported; see init().
+import { checkWriteRows, ensurePathCanBeObserved, ensurePrimaryKeyValid } from './check-document.ts';
 import {
     rememberResetCollectionOnSchemaChange,
     resetCollectionsWithChangedSchema
@@ -94,6 +95,16 @@ export const RxDBDevModePlugin: RxPlugin = {
                     '---------------------------------------------------------------------'
                 ].join('\n')
             );
+        }
+    },
+    prototypes: {
+        RxDocument: (proto: any) => {
+            const getObservable = proto.get$;
+            proto.get$ = function (this: RxDocument, path: string) {
+                const ret = getObservable.call(this, path);
+                ensurePathCanBeObserved(this.collection.schema.jsonSchema, path);
+                return ret;
+            };
         }
     },
     overwritable: {

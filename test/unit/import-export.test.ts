@@ -13,7 +13,8 @@ import {
     createBlob,
     createBlobFromBase64,
     blobToString,
-    ensureNotFalsy
+    ensureNotFalsy,
+    defaultHashSha256
 } from '../../plugins/core/index.mjs';
 
 import AsyncTestUtil from 'async-test-util';
@@ -26,8 +27,7 @@ import {
     getEncryptedStorage,
     isDeno,
     HumanDocumentType,
-    EncryptedObjectHumanDocumentType,
-    NestedHumanDocumentType
+    EncryptedObjectHumanDocumentType
 } from '../../plugins/test-utils/index.mjs';
 
 describe('import-export.test.js', () => {
@@ -140,22 +140,30 @@ describe('import-export.test.js', () => {
                     await col.database.close();
                 });
             });
-            describe('negative', () => {
-                it('should not import if schema is different', async () => {
-                    if (!config.storage.hasMultiInstance) {
-                        return;
-                    }
-                    const col = await humansCollection.createMultiInstance(randomToken(10), 5);
-                    const json = await col.exportJSON();
-                    const differentSchemaCol = await humansCollection.createNested();
-                    await AsyncTestUtil.assertThrows(
-                        // Explicitly typed as any because TS will catch this error
-                        () => differentSchemaCol.importJSON(json as any),
-                        'RxError'
-                    );
-                    col.database.remove();
-                    differentSchemaCol.database.remove();
+            it('should import a dump into a database with a different hashFunction', async () => {
+                const col = await humansCollection.create(3);
+                const json = await col.exportJSON();
+                const db = await createRxDatabase({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                    hashFunction: async (input) => 'custom-' + await defaultHashSha256(input)
                 });
+                const cols = await db.addCollections({
+                    human: {
+                        schema: schemas.human
+                    }
+                });
+                assert.notStrictEqual(await cols.human.schema.hash, json.schemaHash);
+
+                await cols.human.importJSON(json);
+                const docs = await cols.human.find().exec();
+                assert.deepStrictEqual(
+                    docs.map(d => d.primary).sort(),
+                    json.docs.map(d => d.passportId).sort()
+                );
+
+                await col.database.close();
+                await db.close();
             });
             describe('conflict mode', () => {
                 /**
@@ -485,52 +493,6 @@ describe('import-export.test.js', () => {
                     await col2.database.close();
                 });
             });
-            describe('negative', () => {
-                it('should not import if schema is different', async () => {
-                    const db = await createRxDatabase<{ human: RxCollection<HumanDocumentType>; }>({
-                        name: randomToken(10),
-                        storage: config.storage.getStorage(),
-                        multiInstance: true
-                    });
-                    const cols = await db.addCollections({
-                        human: {
-                            schema: schemas.human
-                        }
-                    });
-                    const col = cols.human;
-
-                    const db2 = await createRxDatabase<{ human: RxCollection<NestedHumanDocumentType>; }>({
-                        name: randomToken(10),
-                        storage: config.storage.getStorage(),
-                        multiInstance: true
-                    });
-                    const cols2 = await db2.addCollections({
-                        human: {
-                            schema: schemas.nestedHuman
-                        }
-                    });
-                    const col2 = cols2.human;
-
-                    const fns = [];
-                    for (let i = 0; i < 5; i++) {
-                        fns.push(col.insert(schemaObjects.humanData()));
-                    }
-                    await Promise.all(fns);
-
-                    const json = await db.exportJSON();
-                    await AsyncTestUtil.assertThrows(
-                        // Explicitly typed as any because TS will catch this error
-                        () => db2.importJSON(json as any),
-                        'RxError'
-                    );
-
-                    const docs = await col2.find().exec();
-                    assert.strictEqual(docs.length, 0);
-
-                    db.remove();
-                    db2.remove();
-                });
-            });
             describe('conflict mode', () => {
                 type TwoCollections = {
                     human: RxCollection<HumanDocumentType>;
@@ -696,6 +658,13 @@ describe('import-export.test.js', () => {
                 'RxError',
                 'create the collections'
             );
+
+            // the error must be a rejection of the returned promise
+            let rejected: any;
+            await db2.importJSON(json).catch(err => {
+                rejected = err;
+            });
+            assert.strictEqual(rejected.code, 'JD1');
 
             // should work when the collection exists
             const cols2 = await db2.addCollections({

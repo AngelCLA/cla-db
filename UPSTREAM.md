@@ -49,6 +49,16 @@ Nine additional upstream commits through `d08621c7e26859e017a78a9615f5951fd4803b
 
 Reproduce the ancestry inventory with `git log --format='%H %s' 9d5849cf4c695ffc27d60e134b2039539e77a9b0..d08621c7e2`. Fork-specific changes are recorded separately in [CLA_CHANGELOG.md](./CLA_CHANGELOG.md), not attributed to these commits. Do not rewrite the original RxDB changelog.
 
+## Exact 0.1.3 Sync
+
+The 0.1.3 line keeps the immutable foundation and the `17.6.0` storage compatibility, and adds the 138 upstream commits in `d08621c7e2..951349ebfd7db3358ee1e1f1ce13476394c27e50`, merged on the `chore/upstream-sync-17.6.0-plus-138` branch. Upstream had not shipped a new major at that commit: its `package.json#version` is still `17.6.0`, no tag follows `17.6.0`, so `claDb.upstreamVersion` stays `17.6.0` and the on-disk compatibility rules in `src/rx-database-internal-store.ts` are untouched.
+
+Range composition: 52 dependency-bot commits, 65 `FIX` commits (60 of them touching `src/`), 8 documentation commits, 13 infrastructure and backlog commits.
+
+Verified conflict surface for this range was three files: `.github/workflows/main.yml` (modify/delete, kept deleted), `src/plugins/dev-mode/index.ts` (kept the fork removal of the dev-mode tracking iframe, took the upstream `ensurePathCanBeObserved` import), and `docs-src/src/pages/index.tsx` (kept the CLA DB landing). `package.json` auto-merged over 32 dependency commits and kept `@clatech/db`, `publishConfig`, and `claDb`.
+
+This corrects the delta table above: `src/rx-collection.ts`, `src/rx-database-internal-store.ts`, `test/unit.test.ts`, `test/unit/rx-collection.test.ts`, all of `scripts/`, `eslint.config.mjs`, `renovate.json`, and the top-level fork docs received no upstream commit in this range and did not conflict. The table also omitted `src/plugins/dev-mode/index.ts` and `docs-src/`, both of which are real fork deltas.
+
 ## CLA DB Delta Surface (Expected Conflict Points)
 
 Keep fork modifications small. The historical conflict surface below is a guide, not a claim that later verified fixes never touch other files. The 0.1.2 candidate also changes dev-mode registration, packed-consumer/compatibility probes, site tracking, and release evidence. Review those explicitly on every sync:
@@ -56,6 +66,8 @@ Keep fork modifications small. The historical conflict surface below is a guide,
 | File | Reason for Fork Delta |
 | --- | --- |
 | `src/rx-collection.ts` | Removal of the artificial `COL23` collection limit check (marked with `// CLA-DB:`) |
+| `src/plugins/dev-mode/index.ts` | No unsolicited dev-mode tracking iframe (marked with `// CLA-DB:`). Upstream keeps adding helper imports from `check-document.ts`; keep those and drop only the tracking import and its call |
+| `docs-src/` | CLA DB branding: `src/pages/index.tsx` (replaced RxDB marketing homepage), `docusaurus.config.ts`, `sidebars.js`, `src/constants.ts`, `src/pages/code.tsx`. Upstream additions (SEM templates under `src/pages/sem/`, new docs pages, icons) are additive and merge clean |
 | `test/unit/rx-collection.test.ts` | Updated test asserting >13 collections work without `COL23` |
 | `test/unit/cla-db.test.ts` | CLA DB-specific test and benchmark suite (fork-only file) |
 | `test/unit.test.ts` | Registers `test/unit/cla-db.test.ts` in the unit test entrypoint |
@@ -90,6 +102,14 @@ git checkout -b chore/upstream-sync-<target-tag-or-sha>
 
 ### 3. Inspect upstream changes before merging
 
+Get the real conflict list before touching the working tree, with a merge dry run that writes no files:
+
+```sh
+git merge-tree --write-tree --name-only origin/master <target-ref>
+```
+
+The output prints the conflict paths first. A path list with three entries is a merge you can complete in one sitting; anything larger deserves a narrower candidate.
+
 ```sh
 # Compare current recorded upstreamCommit against target ref
 git log --oneline <current-upstreamCommit>..<target-ref> -- src/
@@ -117,11 +137,13 @@ git merge --no-commit --no-ff <target-ref>
 
 ### 6. Run full regression verification
 
+Build before type checking. Tests and internal typings resolve the package through `dist/types` and the generated root `plugins/*` shims, so a stale build makes `tsc` fail with missing exports and outdated signatures that have nothing to do with the merge.
+
 ```sh
 npm install
 npm run lint
-npm run check-types
 npm run build
+npm run check-types
 npm run test:fast:memory
 npm run test:fast:dexie
 ```

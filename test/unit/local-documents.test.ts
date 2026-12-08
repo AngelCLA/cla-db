@@ -184,6 +184,23 @@ describe('local-documents.test.ts', () => {
 
             c.database.close();
         });
+        it('should emit the latest state when subscribed after a write that happened after accessing .$', async () => {
+            const c = await humansCollection.create(0);
+            const doc = await c.insertLocal<TestDocType>('foobar', {
+                foo: 'bar'
+            });
+            const obs = doc.$;
+            await doc.incrementalPatch({ foo: 'bar2' });
+
+            const emitted: string[] = [];
+            const sub = obs.subscribe(d => emitted.push(d.get('foo')));
+            await wait(50);
+
+            assert.deepStrictEqual(emitted, ['bar2']);
+
+            sub.unsubscribe();
+            await c.database.close();
+        });
     });
     describe('incremental mutation functions', () => {
         type LocalDocType = {
@@ -894,6 +911,79 @@ describe('local-documents.test.ts', () => {
                     });
                 });
                 subs.forEach(sub => sub.unsubscribe());
+
+                await db.close();
+                await db2.close();
+            });
+            it('RxLocalDocument.$ must not emit an older state when the event of another instance arrives after a later own write', async () => {
+                const name = randomToken(10);
+                const db = await createRxDatabase({
+                    name,
+                    storage: config.storage.getStorage(),
+                    localDocuments: true
+                });
+                const db2 = await createRxDatabase({
+                    name,
+                    storage: config.storage.getStorage(),
+                    ignoreDuplicate: true,
+                    localDocuments: true
+                });
+                await db2.getLocal('init');
+
+                for (let i = 0; i < runs; i++) {
+                    const how = i % 2 === 0 ? 'remove' : 'patch';
+                    const id = 'foobar' + i;
+                    let events = 0;
+                    const eventSub = db2.$.subscribe(event => {
+                        if (event.isLocal && event.documentId === id) {
+                            events = events + 1;
+                        }
+                    });
+                    await db.insertLocal<TestDocType>(id, { foo: 'inserted' });
+
+                    /**
+                     * db2 reads the document from the storage and writes to it
+                     * before the insert event of db has arrived at db2.
+                     */
+                    const doc = ensureNotFalsy(await db2.getLocal<TestDocType>(id));
+                    const emitted: string[] = [];
+                    const emittedDeleted: boolean[] = [];
+                    const emittedFoo: string[] = [];
+                    const subs = [
+                        eventSub,
+                        doc.$.subscribe(d => emitted.push(d.revision.split('-')[0] + '|' + d.get('foo') + '|' + d.deleted)),
+                        doc.deleted$.subscribe((deleted: boolean) => emittedDeleted.push(deleted)),
+                        doc.get$('foo').subscribe((foo: string) => emittedFoo.push(foo))
+                    ];
+                    if (how === 'remove') {
+                        await doc.remove();
+                    } else {
+                        await doc.patch({ foo: 'patched' });
+                    }
+                    await waitUntil(() => events === 2);
+                    await wait(0);
+
+                    const fooAfter = how === 'remove' ? 'inserted' : 'patched';
+                    assert.deepStrictEqual(
+                        emitted,
+                        [
+                            '1|inserted|false',
+                            '2|' + fooAfter + '|' + (how === 'remove')
+                        ],
+                        'doc.$ in run ' + i
+                    );
+                    assert.deepStrictEqual(
+                        emittedDeleted,
+                        how === 'remove' ? [false, true] : [false],
+                        'doc.deleted$ in run ' + i
+                    );
+                    assert.deepStrictEqual(
+                        emittedFoo,
+                        how === 'remove' ? ['inserted'] : ['inserted', 'patched'],
+                        'doc.get$() in run ' + i
+                    );
+                    subs.forEach(sub => sub.unsubscribe());
+                }
 
                 await db.close();
                 await db2.close();

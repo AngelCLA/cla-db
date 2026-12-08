@@ -11,6 +11,7 @@ import type { Options as RehypePrettyCodeOptions, Theme } from 'rehype-pretty-co
 import { createCssVariablesTheme, ThemeRegistrationAny } from 'shiki';
 // CLA-DB: the EU consent import was removed with the GA4 script.
 import remarkArticleByline from './src/remark/article-byline';
+import remarkTableIcons from './src/remark/table-icons';
 
 /**
  * Query for CSS imports that are loaded on demand,
@@ -279,6 +280,7 @@ Topic-specific documentation files:
                     'rx-storage-sharding.md',
                     'rx-storage-localstorage-meta-optimizer.md',
                     'electron.md',
+                    'tauri-database.md',
                     // Replication
                     'replication.md',
                     'replication-http.md',
@@ -477,7 +479,7 @@ Topic-specific documentation files:
                     path: './docs',
                     showLastUpdateTime: true,
                     breadcrumbs: false,
-                    remarkPlugins: [remarkArticleByline],
+                    remarkPlugins: [remarkArticleByline, remarkTableIcons],
                     // I disabled the editUrl because it just confuses users and does not look professional
                     // editUrl: 'https://github.com/pubkey/rxdb/tree/master/docs-src/',
                     beforeDefaultRehypePlugins: [

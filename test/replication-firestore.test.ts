@@ -38,12 +38,14 @@ import {
     query,
     doc as DocRef,
     setDoc,
+    updateDoc,
     serverTimestamp,
     where,
     orderBy,
     limit,
     getDoc,
-    QueryConstraint
+    QueryConstraint,
+    Timestamp
 } from 'firebase/firestore';
 import {
     FirestoreOptions,
@@ -363,6 +365,78 @@ describe('replication-firestore.test.ts', function () {
 
             collection.database.close();
         });
+        it('should replicate the removal of an optional field', async () => {
+            const firestoreState = getFirestoreState();
+            const collection = await humansCollection.createHumanWithTimestamp(0, undefined, false);
+            await collection.insert(schemaObjects.humanWithTimestampData({
+                id: 'removed-field',
+                deletedAt: 1000
+            }));
+            await syncOnce(collection, firestoreState);
+
+            const doc = await collection.findOne('removed-field').exec(true);
+            await doc.incrementalModify(docData => {
+                delete docData.deletedAt;
+                return docData;
+            });
+            await syncOnce(collection, firestoreState);
+
+            const docsOnServer = await getAllDocsOfFirestore(firestoreState);
+            const serverDoc = ensureNotFalsy(docsOnServer.find(d => d.id === 'removed-field'));
+            assert.strictEqual(serverDoc.deletedAt, undefined);
+
+            const collection2 = await humansCollection.createHumanWithTimestamp(0, undefined, false);
+            await syncOnce(collection2, firestoreState);
+            const doc2 = await collection2.findOne('removed-field').exec(true);
+            assert.strictEqual(doc2.deletedAt, undefined);
+
+            await collection.database.close();
+            await collection2.database.close();
+        });
+        it('should keep fields on the server that are not part of the local document', async () => {
+            const firestoreState = getFirestoreState();
+            const collection = await humansCollection.createHumanWithTimestamp(0, undefined, false, undefined, {
+                isEqual(a, b) {
+                    return a.updatedAt === b.updatedAt;
+                },
+                resolve(i) {
+                    return i.realMasterState;
+                }
+            });
+            const syncOptions = {
+                pull: {
+                    modifier: (docData: any) => {
+                        const ret = { ...docData };
+                        delete ret.serverOnly;
+                        return ret;
+                    }
+                },
+                push: {}
+            };
+            await collection.insert(schemaObjects.humanWithTimestampData({
+                id: 'server-only-field',
+                age: 1,
+                updatedAt: 1000
+            }));
+            await syncOnce(collection, firestoreState, syncOptions);
+
+            await updateDoc(DocRef(firestoreState.collection, 'server-only-field'), {
+                serverOnly: 'keep-me',
+                serverTimestamp: serverTimestamp()
+            } as any);
+            await syncOnce(collection, firestoreState, syncOptions);
+
+            const doc = await collection.findOne('server-only-field').exec(true);
+            await doc.incrementalPatch({ age: 2, updatedAt: 2000 });
+            await syncOnce(collection, firestoreState, syncOptions);
+
+            const docsOnServer = await getAllDocsOfFirestore(firestoreState);
+            const serverDoc: any = ensureNotFalsy(docsOnServer.find(d => d.id === 'server-only-field'));
+            assert.strictEqual(serverDoc.age, 2);
+            assert.strictEqual(serverDoc.serverOnly, 'keep-me');
+
+            await collection.database.close();
+        });
         it('replicates all docs with identical serverTimestamp from the server', async () => {
             const firestoreState = getFirestoreState();
             const collection = await humansCollection.create(0);
@@ -396,6 +470,46 @@ describe('replication-firestore.test.ts', function () {
             assert.strictEqual(allLocalDocs.length, 2);
 
             collection.database.close();
+        });
+        it('replicates all docs with an identical serverTimestamp that has microseconds', async () => {
+            const firestoreState = getFirestoreState();
+            const collection = await humansCollection.create(0);
+
+            /**
+             * Firestore stores timestamps with microsecond precision,
+             * so all documents of one batched write get the same
+             * commit time with microseconds.
+             */
+            const commitTime = new Timestamp(Math.floor(Date.now() / 1000), 123456000);
+            const docIds = ['micro-1', 'micro-2', 'micro-3'];
+            for (const docId of docIds) {
+                await setDoc(DocRef(firestoreState.collection, docId), {
+                    ...makeFirestoreHumanDocument(
+                        schemaObjects.humanData(docId, 30, 'micro')
+                    ),
+                    serverTimestamp: commitTime
+                });
+            }
+
+            const replicationState = replicateFirestore({
+                replicationIdentifier: firestoreState.projectId,
+                collection,
+                firestore: firestoreState,
+                live: false,
+                pull: {
+                    batchSize: 2
+                }
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.awaitInitialReplication();
+
+            const allLocalDocs = await collection.find().exec();
+            assert.deepStrictEqual(
+                allLocalDocs.map(d => d.passportId).sort(),
+                docIds
+            );
+
+            await collection.database.close();
         });
         it('#6707 firestore replication this owner rules', async () => {
             const collection1 = await humansCollection.createHumanWithOwnership(2, undefined, false, ownerUid);

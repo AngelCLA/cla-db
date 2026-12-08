@@ -392,6 +392,46 @@ describe('cleanup.test.js', () => {
 
             await db.close();
         });
+        it('incremental writes of an outdated document instance and incrementalUpsert() must resolve when the document was re-inserted after the cleanup', async () => {
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const cols = await db.addCollections({
+                humans: {
+                    schema: schemas.human
+                }
+            });
+            const collection: RxCollection<HumanDocumentType> = cols.humans;
+            let preSaveCalls = 0;
+            collection.preSave(() => {
+                preSaveCalls++;
+                if (preSaveCalls > 50) {
+                    throw new Error('too many preSave calls: ' + preSaveCalls);
+                }
+            }, false);
+
+            const otherDoc = await collection.insert(schemaObjects.humanData('other'));
+            const docData = schemaObjects.humanData('foobar');
+            const firstDoc = await collection.insert(docData);
+            const oldDoc = await firstDoc.incrementalPatch({ age: 10 });
+            await oldDoc.incrementalPatch({ age: 20 });
+            await oldDoc.getLatest().remove();
+            await collection.cleanup(0);
+            await collection.insert(docData);
+
+            await Promise.all([
+                otherDoc.incrementalPatch({ age: 30 }),
+                collection.incrementalUpsert(Object.assign({}, docData, { firstName: 'upserted' })),
+                oldDoc.incrementalPatch({ age: 40 })
+            ]);
+
+            const stored = await collection.findOne(docData.passportId).exec(true);
+            assert.strictEqual(stored.firstName, 'upserted');
+            assert.strictEqual(stored.age, 40);
+
+            await db.close();
+        });
         it('minimumDeletedTime not respected', async () => {
             const dbName = 'test-cleanup-' + Date.now() + '-' + randomToken(10);
             try {
@@ -608,6 +648,40 @@ describe('cleanup.test.js', () => {
                 unhandled.map(err => err && err.code ? err.code : err),
                 []
             );
+        });
+        it('must not start a cleanup timer on a removed collection when a collection with the same name is added again', async () => {
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage(),
+                multiInstance: false,
+                cleanupPolicy: {
+                    minimumCollectionAge: 0,
+                    minimumDeletedTime: 0,
+                    runEach: 200000,
+                    waitForLeadership: false
+                }
+            });
+            await db.addCollections({
+                humans: {
+                    schema: schemas.human
+                }
+            });
+            const oldCollection: RxCollection<HumanDocumentType> = db.humans;
+            await wait(isFastMode() ? 100 : 300);
+
+            await oldCollection.remove();
+            await db.addCollections({
+                humans: {
+                    schema: schemas.human
+                }
+            });
+            await db.humans.insert(schemaObjects.humanData());
+            await wait(isFastMode() ? 50 : 150);
+
+            assert.ok(oldCollection.closed);
+            assert.strictEqual(oldCollection.timeouts.size, 0);
+
+            await db.close();
         });
         it('fields with umlauts and emojis could break the state after cleanup in some storages', async () => {
             type DocType = {
