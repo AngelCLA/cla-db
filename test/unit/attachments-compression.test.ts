@@ -17,8 +17,12 @@ import {
     createBlob,
     blobToString,
     CompressionMode,
-    ensureNotFalsy
+    ensureNotFalsy,
+    addRxPlugin
 } from '../../plugins/core/index.mjs';
+
+import { RxDBMigrationSchemaPlugin } from '../../plugins/migration-schema/index.mjs';
+import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
 
 import {
     wrappedAttachmentsCompressionStorage,
@@ -26,6 +30,9 @@ import {
     decompressBlob,
     isCompressibleType
 } from '../../plugins/attachments-compression/index.mjs';
+
+addRxPlugin(RxDBMigrationSchemaPlugin);
+addRxPlugin(RxDBAttachmentsPlugin);
 
 const modes: CompressionMode[] = ['deflate', 'gzip'];
 modes.forEach(mode => {
@@ -386,6 +393,59 @@ modes.forEach(mode => {
             });
         });
         describe('issues', () => {
+            it('must read a compressed attachment after a migration to a schema that does not compress its type', async () => {
+                const dbName = randomToken(10);
+                const storage = wrappedAttachmentsCompressionStorage({
+                    storage: config.storage.getStorage()
+                });
+                const getSchema = (version: number, compressibleTypes?: string[]) => {
+                    const schemaJson = clone(schemas.human);
+                    schemaJson.version = version;
+                    schemaJson.attachments = {
+                        compression: mode,
+                        compressibleTypes
+                    };
+                    return schemaJson;
+                };
+                const textData = 'compress me '.repeat(30);
+
+                const db = await createRxDatabase({
+                    name: dbName,
+                    storage,
+                    multiInstance: false
+                });
+                const cols = await db.addCollections({
+                    humans: {
+                        schema: getSchema(0)
+                    }
+                });
+                const docData = schemaObjects.humanData();
+                const doc = await cols.humans.insert(docData);
+                await doc.putAttachment({
+                    id: 'a.txt',
+                    type: 'text/plain',
+                    data: createBlob(textData, 'text/plain')
+                });
+                await db.close();
+
+                const db2 = await createRxDatabase({
+                    name: dbName,
+                    storage,
+                    multiInstance: false
+                });
+                const cols2 = await db2.addCollections({
+                    humans: {
+                        schema: getSchema(1, ['application/json']),
+                        migrationStrategies: {
+                            1: (d: any) => d
+                        }
+                    }
+                });
+                const migratedDoc = await cols2.humans.findOne(docData.passportId).exec(true);
+                const attachmentData = await ensureNotFalsy(migratedDoc.getAttachment('a.txt')).getStringData();
+                assert.strictEqual(attachmentData, textData);
+                await db2.close();
+            });
             it('re-inserting a removed document with an inline attachment must store the attachment data', async () => {
                 const c = await createCompressedAttachmentsCollection(0);
                 const docData = schemaObjects.humanData();
