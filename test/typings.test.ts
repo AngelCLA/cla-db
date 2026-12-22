@@ -33,6 +33,7 @@ import {
     RxConflictHandler
 } from '../plugins/core/index.mjs';
 import { getRxStorageMemory } from '../plugins/storage-memory/index.mjs';
+import { getRxStorageDenoKV } from '../plugins/storage-denokv/index.mjs';
 import { getRxStorageRemote } from '../plugins/storage-remote/index.mjs';
 import { getRxStorageRemoteWebsocket } from '../plugins/storage-remote-websocket/index.mjs';
 import { getRxStorageIpcRenderer } from '../plugins/electron/index.mjs';
@@ -1152,6 +1153,21 @@ describe('other', () => {
                         reason: 'not allowed'
                     };
                     assert.strictEqual(row.error === 'conflict', false);
+                });
+            });
+            describe('denokv storage', () => {
+                it('should accept the DenoKV storage in createRxDatabase()', () => {
+                    const createDatabase = () => createRxDatabase({
+                        name: 'mydb',
+                        storage: getRxStorageDenoKV()
+                    });
+                    assert.ok(createDatabase);
+                });
+                it('should not require consistencyLevel in the DenoKV settings', () => {
+                    const storage = getRxStorageDenoKV({
+                        openKvPath: './foobar'
+                    });
+                    assert.ok(storage);
                 });
             });
             describe('conflict handler', () => {

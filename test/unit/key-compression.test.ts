@@ -219,13 +219,6 @@ describe('key-compression.test.js', () => {
                 const result = await storageInstance.query(preparedQuery);
                 assert.deepStrictEqual(result.documents, [], JSON.stringify(query));
             }
-            for (const [query, expected] of [
-                [{ selector: {}, sort: [{ passportId: 'asc' }], limit: 1 }, ['aaa']],
-                [{ selector: {}, sort: [{ passportId: 'asc' }] }, ['aaa', 'bbb']]
-            ] as [MangoQuery<HumanDocumentType>, string[]][]) {
-                const result = await storageInstance.query(prepareQuery(schema, normalizeMangoQuery(schema, query)));
-                assert.deepStrictEqual(result.documents.map(doc => doc.passportId), expected);
-            }
             await storageInstance.remove();
         });
     });

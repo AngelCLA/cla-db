@@ -64,7 +64,7 @@ export function checkFieldNameRegex(fieldName: string) {
  * The values of these schema keywords are document data,
  * so their keys are not field names and must not be checked.
  */
-const dataKeywords = ['default', 'enum', 'const', 'examples'];
+const dataKeywords = ['default', 'enum', 'const', 'example', 'examples'];
 
 function isPathInsideDataKeyword(path: string): boolean {
     let isFieldMap = false;
@@ -637,5 +637,19 @@ export function checkSchema(jsonSchema: RxJsonSchema<any>) {
                 }
             });
         });
+
+        if (typeof jsonSchema.primaryKey === 'object') {
+            jsonSchema.primaryKey.fields.forEach(field => {
+                const isEncrypted = jsonSchema.encrypted!.some(
+                    encryptedPath => field === encryptedPath || field.startsWith(encryptedPath + '.')
+                );
+                if (isEncrypted) {
+                    throw newRxError('SC47', {
+                        field,
+                        schema: jsonSchema
+                    });
+                }
+            });
+        }
     }
 }

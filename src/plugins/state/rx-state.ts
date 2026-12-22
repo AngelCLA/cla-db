@@ -12,6 +12,7 @@ import {
     tap
 } from 'rxjs';
 import { overwritable } from '../../overwritable.ts';
+import { rxStorageWriteErrorToRxError } from '../../rx-error.ts';
 import { getChangedDocumentsSince } from '../../rx-storage-helper.ts';
 import type {
     RxChangeEventBulk,
@@ -34,7 +35,8 @@ import {
     clone,
     randomToken,
     deepEqual,
-    getFromMapOrCreate
+    getFromMapOrCreate,
+    getHeightOfRevision
 } from '../utils/index.ts';
 import {
     RX_STATE_COLLECTION_SCHEMA,
@@ -292,7 +294,7 @@ export class RxStateBase<T, Reactivity = unknown> {
                     }
                     useWrites = validWrites;
                     if (ops.length > 0) {
-                        await this.collection.insert({
+                        const insertedDoc = await this.collection.insert({
                             id: nextId,
                             sId: this._instanceId,
                             ops
@@ -303,6 +305,15 @@ export class RxStateBase<T, Reactivity = unknown> {
                          * never remove it from the set.
                          */
                         this._mergedAhead.delete(nextId);
+                        /**
+                         * The insert replaced an operations document that the cleanup
+                         * of another instance had deleted and merged into a higher id.
+                         */
+                        if (getHeightOfRevision(insertedDoc.revision) > 1) {
+                            await this._mergeMissingOperations();
+                            this._mergedAhead.delete(nextId);
+                            continue;
+                        }
                         /**
                          * When a newer operation was merged during the insert,
                          * the state already contains this write
@@ -495,13 +506,24 @@ export class RxStateBase<T, Reactivity = unknown> {
         await this.set('', state => state);
 
         // delete old ones
-        await this.collection.find({
+        const oldDocs = await this.collection.find({
             selector: {
                 id: {
                     $lte: lastWrite.id
                 }
             }
-        }).remove();
+        }).exec();
+        const removeResult = await this.collection.bulkRemove(oldDocs);
+        /**
+         * Other instances of the same state, for example in other browser tabs,
+         * can remove the same old documents at the same time.
+         */
+        const removeError = removeResult.error.find(
+            err => err.status !== 409 || !err.documentInDb._deleted
+        );
+        if (removeError) {
+            throw rxStorageWriteErrorToRxError(removeError);
+        }
         return true;
     }
 }

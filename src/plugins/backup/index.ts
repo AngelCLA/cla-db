@@ -15,7 +15,6 @@ import {
 import type {
     BackupOptions,
     RxBackupWriteEvent,
-    RxCollection,
     RxDatabase,
     RxDocument,
     RxPlugin
@@ -85,14 +84,19 @@ export async function backupSingleDocument(
     return writtenFiles;
 }
 
-const BACKUP_STATES_BY_DB: WeakMap<RxDatabase, RxBackupState[]> = new WeakMap();
+const BACKUP_STATES_BY_DB: WeakMap<RxDatabase, Set<RxBackupState>> = new WeakMap();
 function addToBackupStates(db: RxDatabase, state: RxBackupState) {
-    const ar = getFromMapOrCreate(
+    getFromMapOrCreate(
         BACKUP_STATES_BY_DB,
         db,
-        () => []
-    );
-    ar.push(state);
+        () => new Set()
+    ).add(state);
+}
+function removeFromBackupStates(db: RxDatabase, state: RxBackupState) {
+    const states = BACKUP_STATES_BY_DB.get(db);
+    if (states) {
+        states.delete(state);
+    }
 }
 
 export class RxBackupState {
@@ -224,15 +228,13 @@ export class RxBackupState {
     }
 
     public watchForChanges() {
-        const collections: RxCollection[] = Object.values(this.database.collections);
-        collections.forEach(collection => {
-            const changes$ = collection.storageInstance.changeStream();
-            const sub = changes$.subscribe(() => {
-                // the error of a failed run is emitted to error$
-                this.persistOnce().catch(() => { });
-            });
-            this.subs.push(sub);
+        const sub = this.database.eventBulks$.pipe(
+            filter(eventBulk => !eventBulk.isLocal)
+        ).subscribe(() => {
+            // the error of a failed run is emitted to error$
+            this.persistOnce().catch(() => { });
         });
+        this.subs.push(sub);
     }
 
     /**
@@ -265,6 +267,7 @@ export class RxBackupState {
             return PROMISE_RESOLVE_FALSE;
         }
         this.isStopped = true;
+        removeFromBackupStates(this.database, this);
         this.subs.forEach(sub => sub.unsubscribe());
         return this.persistRunning.then(() => true, () => true);
     }
@@ -277,16 +280,21 @@ export function backup(
 ): RxBackupState {
     const backupState = new RxBackupState(this, options);
     // the error of a failed run is emitted to error$
-    backupState.persistOnce().catch(() => { });
+    const firstRun = backupState.persistOnce().catch(() => { });
 
     if (options.live) {
         backupState.watchForChanges();
+    } else {
+        firstRun.then(() => removeFromBackupStates(this, backupState));
     }
 
     return backupState;
 }
 
 export * from './file-util.ts';
+/**
+ * Documentation: https://rxdb.info/backup.html
+ */
 export const RxDBBackupPlugin: RxPlugin = {
     name: 'backup',
     rxdb: true,

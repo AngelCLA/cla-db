@@ -10,6 +10,7 @@ import type {
     RxConflictHandlerInput,
     RxDocument,
     RxDocumentData,
+    RxStorageWriteErrorConflict,
     RxJsonSchema,
     RxPlugin,
     WithDeleted
@@ -40,7 +41,11 @@ import type {
     UpsertOptions
 } from '../../index.ts';
 import { mingoUpdater } from '../update/mingo-updater.ts';
+import { RxDBUpdatePlugin } from '../update/index.ts';
+import { addRxPlugin } from '../../plugin.ts';
 import { isRxDocument } from '../../rx-document.ts';
+import { isWriteAllowed } from '../../rx-collection-helper.ts';
+import { modifierFromPublicToInternal } from '../../incremental-write.ts';
 import { fillObjectWithDefaults, fillPrimaryKey } from '../../rx-schema-helper.ts';
 
 
@@ -189,7 +194,8 @@ export async function insertCRDT<RxDocType>(
     const result = await this.insert(insertData).catch(async (err: RxError) => {
         if (err.code === 'CONFLICT') {
             // was a conflict, update document instead of inserting
-            const doc = await this.findOne(err.parameters.id).exec(true);
+            const writeError = err.parameters.writeError as RxStorageWriteErrorConflict<RxDocType>;
+            const doc = this._docCache.getCachedRxDocument(writeError.documentInDb);
             return doc.updateCRDT(entry);
         } else {
             throw err;
@@ -464,9 +470,15 @@ async function removeCRDTDocument(doc: RxDocument): Promise<RxDocument> {
     return result.success[0];
 }
 
+/**
+ * Documentation: https://rxdb.info/crdt.html
+ */
 export const RxDBcrdtPlugin: RxPlugin = {
     name: 'crdt',
     rxdb: true,
+    init() {
+        addRxPlugin(RxDBUpdatePlugin);
+    },
     prototypes: {
         RxDocument: (proto: any) => {
             proto.updateCRDT = updateCRDT;
@@ -633,6 +645,40 @@ export const RxDBcrdtPlugin: RxPlugin = {
                 }
 
 
+                /**
+                 * An insert can overwrite a deleted document.
+                 * Its CRDT history is kept and the insert is appended as a new operation
+                 * that first removes all fields of the deleted state,
+                 * so that a merge with another instance replays the insert after the delete.
+                 */
+                const appendToHistoryOfDeletedDocuments = async function (docsData: any[]): Promise<any[]> {
+                    const primaryPath = collection.schema.primaryPath;
+                    const storedDocs = await collection.storageInstance.findDocumentsById(docsData.map(d => d[primaryPath]), true);
+                    const deletedDocsById = new Map(storedDocs.filter(d => d._deleted).map(d => [(d as any)[primaryPath], d]));
+                    if (deletedDocsById.size === 0) {
+                        return docsData;
+                    }
+                    const unsetMe: Record<string, any> = {};
+                    Object.keys(collection.schema.jsonSchema.properties)
+                        .filter(key => !key.startsWith('_') && key !== crdtField && key !== primaryPath)
+                        .forEach(key => unsetMe[key] = '');
+                    const resetPart: CRDTEntry<any> = { ifMatch: { $set: { _deleted: false } as any, $unset: unsetMe } };
+                    return Promise.all(docsData.map(async (docData) => {
+                        const deletedDoc = deletedDocsById.get(docData[primaryPath]);
+                        if (!deletedDoc) {
+                            return docData;
+                        }
+                        const crdtDocField: CRDTDocumentField<any> = clone(getCrdt(deletedDoc));
+                        getCrdt(docData).operations.forEach(row => crdtDocField.operations.push(
+                            row.map(op => Object.assign({}, op, { body: [resetPart].concat(op.body) }))
+                        ));
+                        crdtDocField.hash = await hashCRDTOperations(collection.database.hashFunction, crdtDocField);
+                        const ret = Object.assign({}, docData);
+                        setProperty(ret, crdtField, crdtDocField);
+                        return ret;
+                    }));
+                };
+
                 const bulkInsertBefore = collection.bulkInsert.bind(collection);
                 collection.bulkInsert = async function (docsData: any[]) {
                     const storageToken = await collection.database.storageToken;
@@ -700,7 +746,7 @@ export const RxDBcrdtPlugin: RxPlugin = {
                             return docData;
                         })
                     );
-                    return bulkInsertBefore(useDocsData);
+                    return bulkInsertBefore(await appendToHistoryOfDeletedDocuments(useDocsData));
                 };
 
                 /**
@@ -745,8 +791,7 @@ export const RxDBcrdtPlugin: RxPlugin = {
                     if (Object.keys(unsetMe).length > 0) {
                         ifMatch.$unset = unsetMe;
                     }
-                    const newAttachments = writeData._attachments;
-                    return doc.incrementalModify(async (docData: any) => {
+                    const modifier = modifierFromPublicToInternal(async (docData: any) => {
                         const crdtDocField: CRDTDocumentField<any> = clone(getCrdt(docData));
                         const operation: CRDTOperation<any> = {
                             body: [{ ifMatch }],
@@ -755,24 +800,35 @@ export const RxDBcrdtPlugin: RxPlugin = {
                         };
                         crdtDocField.operations.push([operation]);
                         crdtDocField.hash = await hashCRDTOperations(collection.database.hashFunction, crdtDocField);
-                        const previousAttachments = docData._attachments;
                         docData = runOperationOnDocument(
                             collection.schema.jsonSchema,
                             docData,
                             operation
                         );
                         setProperty(docData, crdtField, crdtDocField);
-                        docData._attachments = options?.deleteExistingAttachments === true
-                            ? newAttachments
-                            : Object.assign({}, previousAttachments, newAttachments);
                         return docData;
-                    }, RX_CRDT_CONTEXT);
+                    });
+                    isWriteAllowed(collection);
+                    const result = await collection.incrementalWriteQueue.addWrite(
+                        doc._data,
+                        async (docData: any) => {
+                            const newAttachments = collection.schema.jsonSchema.attachments
+                                ? await normalizeInlineAttachments(collection.database.hashFunction, writeData._attachments)
+                                : writeData._attachments;
+                            const modified = await modifier(docData);
+                            modified._attachments = options?.deleteExistingAttachments === true
+                                ? newAttachments
+                                : Object.assign({}, docData._attachments, newAttachments);
+                            return modified;
+                        }
+                    );
+                    return collection._docCache.getCachedRxDocument(result);
                 };
 
                 collection.bulkUpsert = async function (docsData: any[], options?: UpsertOptions) {
                     const primaryPath = collection.schema.primaryPath;
                     const writeDataById = new Map<string, any>();
-                    const insertData = docsData.map(docData => {
+                    const preparedDocs = docsData.map(docData => {
                         const useJson: any = fillObjectDataBeforeInsert(collection.schema, docData);
                         const primary: string = useJson[primaryPath];
                         if (!primary) {
@@ -783,12 +839,30 @@ export const RxDBcrdtPlugin: RxPlugin = {
                             });
                         }
                         writeDataById.set(primary, useJson);
-                        // bulkInsert() mutates its input, so it gets its own copy.
-                        return Object.assign({}, useJson);
+                        return useJson;
+                    });
+
+                    const updateKnown = !collection.hasHooks('pre', 'insert') && writeDataById.size === preparedDocs.length;
+                    const updates: Promise<RxDocument<any>>[] = [];
+                    const insertData: any[] = [];
+                    preparedDocs.forEach(useJson => {
+                        const docDataFromCache = updateKnown && collection._docCache.getLatestDocumentDataIfExists(useJson[primaryPath]);
+                        if (docDataFromCache && !docDataFromCache._deleted) {
+                            const update = upsertExistingDocument(
+                                collection._docCache.getCachedRxDocument(docDataFromCache),
+                                useJson,
+                                options
+                            );
+                            update.catch(() => { });
+                            updates.push(update);
+                        } else {
+                            // bulkInsert() mutates its input, so it gets its own copy.
+                            insertData.push(Object.assign({}, useJson));
+                        }
                     });
 
                     const insertResult = await collection.bulkInsert(insertData);
-                    const success = insertResult.success.slice(0);
+                    const success = insertResult.success.concat(await Promise.all(updates));
                     const error: RxStorageWriteError<any>[] = [];
                     await Promise.all(
                         insertResult.error.map(async (err) => {
@@ -802,12 +876,6 @@ export const RxDBcrdtPlugin: RxPlugin = {
                                 return;
                             }
                             const writeData = writeDataById.get(err.documentId);
-                            if (collection.schema.jsonSchema.attachments) {
-                                writeData._attachments = await normalizeInlineAttachments(
-                                    collection.database.hashFunction,
-                                    writeData._attachments
-                                );
-                            }
                             success.push(await upsertExistingDocument(doc, writeData, options));
                         })
                     );

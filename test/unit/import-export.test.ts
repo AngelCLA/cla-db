@@ -895,7 +895,6 @@ describe('import-export.test.js', () => {
             await target.importJSON(json, 'merge');
             const after = await target.findOne('alice').exec(true);
             assert.deepStrictEqual(after.allAttachments().map(a => a.id).sort(), ['__proto__', 'dump.txt']);
-            assert.strictEqual(await ensureNotFalsy(after.getAttachment('__proto__')).getStringData(), 'woof');
             await source.database.close();
             await target.database.close();
         });

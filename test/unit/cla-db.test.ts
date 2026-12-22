@@ -113,6 +113,7 @@ describe('cla-db.test.ts', () => {
             const pkg = JSON.parse(
                 readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8')
             );
+            assert.strictEqual(pkg.claDb.upstreamVersion, '17.7.2');
             assert.strictEqual(RXDB_VERSION, pkg.claDb.upstreamVersion);
 
             const db = await createRxDatabase({

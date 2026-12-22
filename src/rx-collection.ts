@@ -73,6 +73,7 @@ import type {
     MangoQueryNoLimit,
     RxCacheReplacementPolicy,
     RxStorageWriteError,
+    RxStorageWriteErrorConflict,
     RxDocumentData,
     RxStorageInstanceCreationParams,
     BulkWriteRow,
@@ -516,6 +517,8 @@ export class RxCollectionBase<
          */
         let rxDocuments: RxDocument<RxDocumentType, OrmMethods, Reactivity>[];
         const collection = this;
+        const changeEventBuffer = this._changeEventBuffer;
+        const counterAfterWrite = changeEventBuffer.getCounter();
         const ret = {
             get success() {
                 if (!rxDocuments) {
@@ -525,6 +528,15 @@ export class RxCollectionBase<
                         results
                     );
                     rxDocuments = mapDocumentsDataToCacheDocs<RxDocumentType, OrmMethods>(collection._docCache, success) as any;
+                    /**
+                     * The written states are older than the stored ones
+                     * when the documents have been changed in the meantime.
+                     */
+                    if (changeEventBuffer.getCounter() !== counterAfterWrite) {
+                        collection._docCache.onChangeEvents(
+                            changeEventBuffer.getFrom(counterAfterWrite + 1) || changeEventBuffer.getBuffer()
+                        );
+                    }
                 }
                 return rxDocuments;
             },
@@ -943,7 +955,7 @@ export class RxCollectionBase<
         return query as any;
     }
 
-    count(queryObj?: MangoQuerySelectorAndIndex<RxDocumentType>): RxQuery<
+    count(queryObj?: MangoQuerySelectorAndIndex<RxDocumentType> & Pick<MangoQuery<RxDocumentType>, 'skip' | 'limit'>): RxQuery<
         RxDocumentType,
         number,
         OrmMethods,
@@ -1272,7 +1284,7 @@ function _upsertWriteData(
     deleteExisting: boolean
 ) {
     return Object.assign({}, writeData, {
-        _attachments: deleteExisting
+        _attachments: deleteExisting || docWriteData._deleted
             ? newAttachments
             : {
                 ...docWriteData._attachments,
@@ -1317,16 +1329,12 @@ function _incrementalUpsertEnsureRxDocumentExists<RxDocType>(
                         inserted: true
                     }))
                     .catch((err) => {
-                        /**
-                         * If the insert fails with a conflict error,
-                         * it means another concurrent operation already
-                         * inserted a document with the same primary key
-                         * between our findOne() and insert() calls.
-                         * Re-run the whole function which will now find the
-                         * existing document via cache or query.
-                         */
                         if ((err as any).code === 'CONFLICT') {
-                            return _incrementalUpsertEnsureRxDocumentExists(rxCollection, primary, json, beforeInsert);
+                            const writeError: RxStorageWriteErrorConflict<RxDocType> = err.parameters.writeError;
+                            return {
+                                doc: rxCollection._docCache.getCachedRxDocument(writeError.documentInDb),
+                                inserted: false
+                            };
                         }
                         throw err;
                     });
@@ -1436,6 +1444,15 @@ export async function createRxCollection(
          */
         if (autoMigrate && collection.schema.version !== 0) {
             await collection.migratePromise();
+        } else if (
+            collection.migrationInProgress &&
+            !(await collection.migrationNeeded())
+        ) {
+            /**
+             * Without autoMigrate, writes must only be blocked
+             * when there is something to migrate.
+             */
+            collection.migrationInProgress = false;
         }
 
     } catch (err) {

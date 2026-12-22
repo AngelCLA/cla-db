@@ -80,7 +80,10 @@ export async function upsertLocal<DocData extends Record<string, any> = any, Rea
                 // create new one
                 return await this.insertLocal(id, data);
             } else {
-                // A queued removal can delete the document before this update runs.
+                /**
+                 * Update the existing document. The write can run on a deleted state,
+                 * for example when a remove was queued before, so it also un-deletes it.
+                 */
                 const writeResult = await state.incrementalWriteQueue.addWrite(
                     docDataFromCache,
                     (docData: any) => {

@@ -18,9 +18,14 @@ import {
     blobToString,
     CompressionMode,
     ensureNotFalsy,
-    addRxPlugin
+    addRxPlugin,
+    fillWithDefaultSettings,
+    now,
+    defaultHashSha256,
+    getChangedDocumentsSince,
+    RxDocumentData,
+    RxDocumentWriteData
 } from '../../plugins/core/index.mjs';
-
 import { RxDBMigrationSchemaPlugin } from '../../plugins/migration-schema/index.mjs';
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
 
@@ -393,6 +398,25 @@ modes.forEach(mode => {
             });
         });
         describe('issues', () => {
+            it('re-inserting a removed document with an inline attachment must store the attachment data', async () => {
+                const c = await createCompressedAttachmentsCollection(0);
+                const docData = schemaObjects.humanData();
+                const textData = 'compress me '.repeat(30);
+                const doc = await c.insert(docData);
+                await doc.remove();
+                await c.insert({
+                    ...docData,
+                    _attachments: [{
+                        id: 'a.txt',
+                        type: 'text/plain',
+                        data: createBlob(textData, 'text/plain')
+                    }]
+                });
+                const reinserted = await c.findOne(docData.passportId).exec(true);
+                const attachmentData = await ensureNotFalsy(reinserted.getAttachment('a.txt')).getStringData();
+                assert.strictEqual(attachmentData, textData);
+                c.database.close();
+            });
             it('must read a compressed attachment after a migration to a schema that does not compress its type', async () => {
                 const dbName = randomToken(10);
                 const storage = wrappedAttachmentsCompressionStorage({
@@ -446,24 +470,55 @@ modes.forEach(mode => {
                 assert.strictEqual(attachmentData, textData);
                 await db2.close();
             });
-            it('re-inserting a removed document with an inline attachment must store the attachment data', async () => {
-                const c = await createCompressedAttachmentsCollection(0);
-                const docData = schemaObjects.humanData();
-                const textData = 'compress me '.repeat(30);
-                const doc = await c.insert(docData);
-                await doc.remove();
-                await c.insert({
-                    ...docData,
-                    _attachments: [{
-                        id: 'a.txt',
-                        type: 'text/plain',
-                        data: createBlob(textData, 'text/plain')
-                    }]
+            it('must not reorder bulkWrite() calls so that getChangedDocumentsSince() does not miss a document', async () => {
+                const storage = wrappedAttachmentsCompressionStorage({
+                    storage: config.storage.getStorage()
                 });
-                const reinserted = await c.findOne(docData.passportId).exec(true);
-                const attachmentData = await ensureNotFalsy(reinserted.getAttachment('a.txt')).getStringData();
-                assert.strictEqual(attachmentData, textData);
-                c.database.close();
+                const schemaJson = clone(schemas.human);
+                schemaJson.attachments = {
+                    compression: mode
+                };
+                const storageInstance = await storage.createStorageInstance<HumanDocumentType>({
+                    databaseInstanceToken: randomToken(10),
+                    databaseName: randomToken(10),
+                    collectionName: randomToken(10),
+                    schema: fillWithDefaultSettings(schemaJson),
+                    options: {},
+                    multiInstance: false,
+                    devMode: false
+                });
+                const lwt = now();
+                const getDocData = (passportId: string, time: number): RxDocumentData<HumanDocumentType> => Object.assign(
+                    schemaObjects.humanData(passportId),
+                    {
+                        _deleted: false,
+                        _rev: '1-aaaaaaaaaa',
+                        _meta: { lwt: time },
+                        _attachments: {}
+                    }
+                );
+                const textData = 'compress me '.repeat(30);
+                const withAttachment: RxDocumentWriteData<HumanDocumentType> = {
+                    ...getDocData('a', lwt),
+                    _attachments: {
+                        'a.txt': {
+                            type: 'text/plain',
+                            length: textData.length,
+                            digest: await defaultHashSha256(textData),
+                            data: createBlob(textData, 'text/plain')
+                        }
+                    }
+                };
+                const firstWrite = storageInstance.bulkWrite([{ document: withAttachment }], 'test');
+                await storageInstance.bulkWrite([{ document: getDocData('b', lwt + 1) }], 'test');
+                const changesBefore = await getChangedDocumentsSince(storageInstance, 10);
+                await firstWrite;
+                const changesAfter = await getChangedDocumentsSince(storageInstance, 10, changesBefore.checkpoint);
+
+                const returnedIds = changesBefore.documents.concat(changesAfter.documents).map(d => d.passportId);
+                assert.deepStrictEqual(returnedIds, ['a', 'b']);
+
+                await storageInstance.remove();
             });
         });
 

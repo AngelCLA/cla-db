@@ -1,5 +1,5 @@
 import assert from 'assert';
-import AsyncTestUtil, { clone } from 'async-test-util';
+import AsyncTestUtil, { clone, waitUntil } from 'async-test-util';
 
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
 import {
@@ -24,7 +24,8 @@ import {
     rxStorageInstanceToReplicationHandler,
     RxReplicationWriteToMasterRow,
     defaultConflictHandler,
-    RxConflictHandler
+    RxConflictHandler,
+    createBlob
 } from '../../plugins/core/index.mjs';
 
 
@@ -241,6 +242,50 @@ describe('crdt.test.ts', () => {
             assert.strictEqual(doc1.getLatest().optional_value, undefined);
 
             collection.database.close();
+        });
+        it('should update the document that another instance inserted after a query of this instance', async () => {
+            if (!config.storage.hasMultiInstance) {
+                return;
+            }
+            const name = randomToken(10);
+            const createDb = async () => {
+                const db = await createRxDatabase<{ docs: RxCollection<WithCRDTs<HumanDocumentType>>; }>({
+                    name,
+                    storage: config.storage.getStorage(),
+                    multiInstance: true,
+                    ignoreDuplicate: true
+                });
+                await db.addCollections({
+                    docs: {
+                        schema: enableCRDTinSchema(schemas.human)
+                    }
+                });
+                return db;
+            };
+            const dbA = await createDb();
+            const dbB = await createDb();
+            const writeData = schemaObjects.humanData('foobar', 1);
+
+            assert.strictEqual(await dbB.docs.findOne(writeData.passportId).exec(), null);
+            await dbA.docs.insertCRDT({
+                ifMatch: {
+                    $set: writeData
+                }
+            });
+
+            const doc = await dbB.docs.insertCRDT({
+                ifMatch: {
+                    $set: Object.assign({}, writeData, { firstName: 'changed' })
+                }
+            });
+            assert.strictEqual(doc.getLatest().firstName, 'changed');
+            await waitUntil(async () => {
+                const found = await dbA.docs.findOne(writeData.passportId).exec(true);
+                return found.firstName === 'changed';
+            });
+
+            await dbA.close();
+            await dbB.close();
         });
         it('should respect the if-else logic', async () => {
             const collection = await getCRDTCollection();
@@ -731,6 +776,106 @@ describe('crdt.test.ts', () => {
 
             collection.database.close();
         });
+        it('incrementalUpsert() and upsert() should run in call order with the incremental writes of the RxDocument', async () => {
+            const collection = await getCRDTCollection();
+            const docData = schemaObjects.humanData('foobar', 1);
+            const doc = await collection.insert(docData);
+
+            await Promise.all([
+                collection.incrementalUpsert(Object.assign({}, docData, { firstName: 'upsert', lastName: 'upsert' })),
+                doc.incrementalPatch({ lastName: 'patch' })
+            ]);
+            let latest = await collection.findOne('foobar').exec(true);
+            assert.strictEqual(latest.firstName, 'upsert');
+            assert.strictEqual(latest.lastName, 'patch');
+
+            await Promise.all([
+                collection.upsert(Object.assign({}, docData, { firstName: 'upsert2', lastName: 'upsert2' })),
+                latest.incrementalPatch({ lastName: 'patch2' })
+            ]);
+            latest = await collection.findOne('foobar').exec(true);
+            assert.strictEqual(latest.firstName, 'upsert2');
+            assert.strictEqual(latest.lastName, 'patch2');
+
+            collection.database.close();
+        });
+        (['upsert', 'incrementalUpsert', 'bulkUpsert'] as const).forEach(method => {
+            it(method + '() should add the inline attachments to an existing document', async () => {
+                if (!config.storage.hasAttachments) {
+                    return;
+                }
+                const schema: RxJsonSchema<HumanDocumentType> = clone(schemas.human);
+                schema.attachments = {};
+                const collection = await getCRDTCollection(schema);
+                const docData = schemaObjects.humanData();
+                await collection.insert(Object.assign({}, docData, {
+                    _attachments: [{
+                        id: 'first.txt',
+                        type: 'text/plain',
+                        data: createBlob('first', 'text/plain')
+                    }]
+                }));
+
+                const upsertData = Object.assign({}, docData, {
+                    age: 99,
+                    _attachments: [{
+                        id: 'second.txt',
+                        type: 'text/plain',
+                        data: createBlob('second', 'text/plain')
+                    }]
+                });
+                let doc: RxDocument<WithCRDTs<HumanDocumentType>>;
+                if (method === 'bulkUpsert') {
+                    const result = await collection.bulkUpsert([upsertData]);
+                    assert.deepStrictEqual(result.error, []);
+                    doc = result.success[0];
+                } else {
+                    doc = await collection[method](upsertData);
+                }
+                assert.strictEqual(doc.age, 99);
+                assert.deepStrictEqual(doc.allAttachments().map(a => a.id).sort(), ['first.txt', 'second.txt']);
+                const text = await ensureNotFalsy(doc.getAttachment('second.txt')).getStringData();
+                assert.strictEqual(text, 'second');
+
+                const docFromQuery = await collection.findOne(docData.passportId).exec(true);
+                assert.deepStrictEqual(docFromQuery.allAttachments().map(a => a.id).sort(), ['first.txt', 'second.txt']);
+
+                collection.database.close();
+            });
+            it(method + '() should remove the other attachments with deleteExistingAttachments', async () => {
+                if (!config.storage.hasAttachments) {
+                    return;
+                }
+                const schema: RxJsonSchema<HumanDocumentType> = clone(schemas.human);
+                schema.attachments = {};
+                const collection = await getCRDTCollection(schema);
+                const docData = schemaObjects.humanData();
+                await collection.insert(Object.assign({}, docData, {
+                    _attachments: [{
+                        id: 'first.txt',
+                        type: 'text/plain',
+                        data: createBlob('first', 'text/plain')
+                    }]
+                }));
+
+                const upsertData = Object.assign({}, docData, {
+                    _attachments: [{
+                        id: 'second.txt',
+                        type: 'text/plain',
+                        data: createBlob('second', 'text/plain')
+                    }]
+                });
+                const options = { deleteExistingAttachments: true };
+                let doc: RxDocument<WithCRDTs<HumanDocumentType>>;
+                if (method === 'bulkUpsert') {
+                    doc = (await collection.bulkUpsert([upsertData], options)).success[0];
+                } else {
+                    doc = await collection[method](upsertData, options);
+                }
+                assert.deepStrictEqual(doc.allAttachments().map(a => a.id), ['second.txt']);
+                collection.database.close();
+            });
+        });
     });
     describe('.updateCRDT()', () => {
         return; // TODO
@@ -1021,6 +1166,49 @@ describe('crdt.test.ts', () => {
                 await replicationState.awaitInSync();
                 await replicationState.cancel();
             }
+            [
+                'insert',
+                'insertCRDT',
+                'upsert',
+                'incrementalUpsert'
+            ].forEach(method => {
+                it('a re-insert of a deleted document via ' + method + '() must survive a merge with a concurrent change', async () => {
+                    const clientACollection = await getCRDTCollection();
+                    const clientBCollection = await getCRDTCollection();
+                    const serverCollection = await getCRDTCollection();
+
+                    const writeData = schemaObjects.humanData('foobar', 0);
+                    await clientACollection.insert(writeData);
+                    await replicateOnce(clientACollection, serverCollection);
+                    await replicateOnce(clientBCollection, serverCollection);
+
+                    const docA = await clientACollection.findOne().exec(true);
+                    await docA.remove();
+                    const docB = await clientBCollection.findOne().exec(true);
+                    await docB.updateCRDT({ ifMatch: { $inc: { age: 1 } } });
+                    await replicateOnce(clientACollection, serverCollection);
+                    await replicateOnce(clientBCollection, serverCollection);
+
+                    const reinsertData = Object.assign({}, writeData, { lastName: 'reinserted' });
+                    if (method === 'insertCRDT') {
+                        await clientACollection.insertCRDT({ ifMatch: { $set: reinsertData } });
+                    } else {
+                        await (clientACollection as any)[method](reinsertData);
+                    }
+                    await replicateOnce(clientACollection, serverCollection);
+                    await replicateOnce(clientBCollection, serverCollection);
+
+                    for (const collection of [clientACollection, clientBCollection, serverCollection]) {
+                        const docsAfter = await collection.find().exec();
+                        assert.deepStrictEqual(docsAfter.map(d => d.lastName), ['reinserted']);
+                        assert.strictEqual(docsAfter[0].age, 0);
+                    }
+
+                    await clientACollection.database.close();
+                    await clientBCollection.database.close();
+                    await serverCollection.database.close();
+                });
+            });
             it('should merge the +1 increments', async () => {
                 const clientACollection = await getCRDTCollection();
                 const clientBCollection = await getCRDTCollection();

@@ -168,9 +168,6 @@ const RxLocalDocumentPrototype: any = {
                     throw newRxError('LD3', { objPath });
                 }
             }
-            if (objPath === this.primaryPath) {
-                throw newRxError('LD4');
-            }
         }
         return this.$
             .pipe(
