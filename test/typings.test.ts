@@ -29,7 +29,8 @@ import {
     ReactivityLambda,
     Reactified,
     CouchdbChangesResult,
-    CouchBulkDocResultRow
+    CouchBulkDocResultRow,
+    RxConflictHandler
 } from '../plugins/core/index.mjs';
 import { getRxStorageMemory } from '../plugins/storage-memory/index.mjs';
 import { getRxStorageRemote } from '../plugins/storage-remote/index.mjs';
@@ -1151,6 +1152,30 @@ describe('other', () => {
                         reason: 'not allowed'
                     };
                     assert.strictEqual(row.error === 'conflict', false);
+                });
+            });
+            describe('conflict handler', () => {
+                type ConflictDocType = {
+                    id: string;
+                    name: string;
+                    priority: number;
+                };
+                it('should allow resolve() to return the document state without a Promise', () => {
+                    const conflictHandler: RxConflictHandler<ConflictDocType> = {
+                        isEqual: (a, b) => a.name === b.name && a.priority === b.priority,
+                        resolve: (input) => input.realMasterState
+                    };
+                    assert.ok(conflictHandler);
+                });
+                it('should allow resolve() to return a Promise', () => {
+                    const conflictHandler: RxConflictHandler<ConflictDocType> = {
+                        isEqual: (a, b) => a.name === b.name && a.priority === b.priority,
+                        resolve: (input) => Promise.resolve({
+                            ...input.realMasterState,
+                            priority: Math.max(input.newDocumentState.priority, input.realMasterState.priority)
+                        })
+                    };
+                    assert.ok(conflictHandler);
                 });
             });
             describe('remote storage', () => {
