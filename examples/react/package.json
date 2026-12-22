@@ -3,12 +3,12 @@
   "version": "3.0.0",
   "//": "NOTICE: For the Github CI we use the local RxDB build (rxdb-local.tgz). In your app should just install 'rxdb' from npm instead",
   "dependencies": {
-    "@fortawesome/fontawesome-svg-core": "^7.1.0",
-    "@fortawesome/free-solid-svg-icons": "^7.1.0",
-    "@fortawesome/react-fontawesome": "^3.1.1",
+    "@fortawesome/fontawesome-svg-core": "7.3.1",
+    "@fortawesome/free-solid-svg-icons": "7.3.1",
+    "@fortawesome/react-fontawesome": "3.5.0",
     "async-test-util": "2.5.0",
     "babel-polyfill": "6.26.0",
-    "concurrently": "10.0.7",
+    "concurrently": "10.1.0",
     "pouchdb-server": "4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -19,8 +19,8 @@
     "ajv": "8.20.0",
     "local-web-server": "5.4.2",
     "react-scripts": "5.0.1",
-    "rimraf": "6.1.4",
-    "testcafe": "3.7.8"
+    "rimraf": "6.1.5",
+    "testcafe": "3.7.9"
   },
   "scripts": {
     "preinstall": "npm run preinstall:rxdb",
