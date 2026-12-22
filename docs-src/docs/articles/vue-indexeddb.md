@@ -5,13 +5,14 @@ description: Learn how RxDB simplifies IndexedDB in Vue, offering reactive queri
 image: /headers/vue-indexeddb.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import { PerformanceChart } from '@site/src/components/performance-chart';
 import { PERFORMANCE_DATA_BROWSER, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
 import {CenteredImage} from '@site/src/components/centered-image';
 
 # IndexedDB Database in Vue Apps - The Power of RxDB
 
-Building robust, [offline-capable](../offline-first.md) Vue applications often involves leveraging browser storage solutions to manage data. IndexedDB is one such powerful tool, but its raw API can be challenging to work with directly. RxDB abstracts away much of IndexedDB's complexity, providing a more developer-friendly experience. In this article, we'll explore what IndexedDB is, why it's beneficial in Vue applications, the challenges of using plain IndexedDB, and how [RxDB](https://rxdb.info/) can simplify your development process while adding advanced features.
+Building robust, [offline-capable](../offline-first.md) Vue applications often involves leveraging [browser storage](./browser-storage.md) solutions to manage data. IndexedDB is one such powerful tool, but its raw API can be challenging to work with directly. RxDB abstracts away much of IndexedDB's complexity, providing a more developer-friendly experience. In this article, we'll explore what IndexedDB is, why it's beneficial in Vue applications, the challenges of using plain IndexedDB, and how [RxDB](https://rxdb.info/) can simplify your development process while adding advanced features.
 
 ## What is IndexedDB?
 
@@ -131,7 +132,7 @@ const todo1 = await db.todos.findOne({ selector: { name: 'Learn RxDB' } }).exec(
 
 // update
 const doc = await db.todos.findOne({ selector: { name: 'Buy groceries' } }).exec();
-await doc.update({ $set: { note: 'Milk, eggs, bread, butter' } });
+await doc.patch({ note: 'Milk, eggs, bread, butter' });
 
 // delete
 const kitchenDoc = await db.todos
@@ -144,7 +145,7 @@ await kitchenDoc.remove();
 
 RxDB excels in providing reactive data capabilities, ideal for [real-time applications](./realtime-database.md). Subscribing to queries automatically updates your Vue components when underlying data changes - even across [browser](./browser-database.md) tabs.
 
-<CenteredImage src="../files/animations/realtime.gif" alt="realtime ui updates" width={700} />
+<CenteredImage src="../files/animations/realtime.gif" alt="realtime ui updates" width={700} height={257} />
 
 ### Using RxJS Observables with Vue 3 Composition API
 
@@ -240,6 +241,31 @@ Depending on your application's requirements, there are [alternative storage sol
 Here is a performance overview of the various browser-based storage implementations of RxDB:
 
 <PerformanceChart title="Browser Storages" data={PERFORMANCE_DATA_BROWSER} metrics={PERFORMANCE_METRICS} />
+
+## FAQ
+
+<Faq>
+<FaqItem question="Can I use IndexedDB in a Vue app?">
+
+Yes. IndexedDB is a browser API and works in each Vue app that runs in a browser. Vue does not know when data in IndexedDB changes, so you have to update the reactive state after each write, or use a library that does it.
+
+</FaqItem>
+<FaqItem question="How do I make IndexedDB data reactive in Vue?">
+
+Plain IndexedDB has no change events for queries. RxDB queries are observables. You subscribe to a query and write each result into a `ref`, as shown in the section [Reactive Queries and Live Updates](#reactive-queries-and-live-updates), or you use the [Vue reactivity](../reactivity.md) of RxDB to get refs directly.
+
+</FaqItem>
+<FaqItem question="Should I use localStorage or IndexedDB in Vue?">
+
+localStorage fits small values like a theme setting. It is limited to about 5 MB, stores only strings, and blocks the main thread. IndexedDB stores structured data with indexes and has a much higher limit. For lists of records that are queried, IndexedDB is the right storage.
+
+</FaqItem>
+<FaqItem question="Does IndexedDB work with Nuxt and server-side rendering?">
+
+IndexedDB only exists in the browser. In Nuxt, the database has to be created on the client side, for example inside `onMounted()` or in a client-only plugin.
+
+</FaqItem>
+</Faq>
 
 ## Follow Up
 - Learn how to use RxDB with the [RxDB Quickstart](../quickstart.md) for a guided introduction.

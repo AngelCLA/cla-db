@@ -1,5 +1,5 @@
 ---
-title: RxDB as a WatermelonDB Alternative - Cross-Platform, Observable, Offline-First
+title: RxDB as a WatermelonDB Alternative - Cross-Platform, Reactive
 slug: watermelondb-alternative.html
 description: Compare RxDB and WatermelonDB for offline-first JavaScript and React Native applications. Learn why RxDB is a strong alternative with built-in replication, flexible storage, and framework-agnostic reactive queries.
 image: /headers/alternatives/watermelondb-alternative.jpg
@@ -131,7 +131,7 @@ WatermelonDB's observable and reactive helpers are primarily designed for React 
 
 ---
 
-The numbers reflect this. As of July 30, 2026, [WatermelonDB](https://github.com/Nozbe/WatermelonDB) has 11,754 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296, and the `@nozbe/watermelondb` package was downloaded 247,698 times on npm in the last 30 days compared to 270,494 downloads of `rxdb` ([npm trends](https://npmtrends.com/@nozbe/watermelondb-vs-rxdb)). The last commit to the [WatermelonDB repository](https://github.com/Nozbe/WatermelonDB) was in August 2025, <TimeSince date="2025-08-11" />.
+The numbers reflect this. As of December 10, 2026, [WatermelonDB](https://github.com/Nozbe/WatermelonDB) has 11,802 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449. The last commit to the [WatermelonDB repository](https://github.com/Nozbe/WatermelonDB) was in August 2025, <TimeSince date="2025-08-11" />.
 
 ## How RxDB Addresses These Problems
 
@@ -269,12 +269,12 @@ Switching storage is a one-line change to the `storage` parameter when creating 
 import { createRxDatabase } from 'rxdb/plugins/core';
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 // Or for React Native:
-// import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+// import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 
 const db = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageIndexedDB()
-    // storage: getRxStorageSQLite({ sqliteBasics: sqliteBasics })
+    // storage: getRxStoragePremiumSQLite({ sqliteBasics: sqliteBasics })
 });
 
 await db.addCollections({
@@ -360,14 +360,14 @@ RxDB on React Native uses the [SQLite storage plugin](../../rx-storage-sqlite.md
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'myapp',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     })
 });
@@ -408,7 +408,7 @@ const db = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageSharedWorker({
         // path to the file copied from node_modules/rxdb-premium/dist/workers
-        workerInput: '/indexeddb.shared-worker.js'
+        workerInput: '/indexeddb.worker.js'
     })
 });
 ```

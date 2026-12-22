@@ -1,17 +1,18 @@
 ---
-title: Zero Latency Local First Apps with RxDB - Sync, Encryption and Compression
+title: Zero Latency Local First Apps with RxDB
 slug: zero-latency-local-first.html
 description: Build blazing-fast, zero-latency local first apps with RxDB. Gain instant UI responses, robust offline capabilities, end-to-end encryption, and data compression for streamlined performance.
 image: /headers/zero-latency-local-first.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {CenteredImage} from '@site/src/components/centered-image';
 
 # Zero Latency Local First Apps with RxDB - Sync, Encryption and Compression
 
 Creating a **zero-latency local first** application involves ensuring that most (if not all) user interactions occur instantaneously, without waiting on remote network responses. This design drastically enhances user experience, allowing apps to remain responsive and functional even when offline or experiencing poor connectivity. As developers, we can achieve this by storing data **locally on the client** and synchronizing it to the backend in the background. **RxDB** (Reactive Database) offers a comprehensive set of features - covering replication, offline support, encryption, compression, conflict handling, and more - that make it straightforward to build such high-performing apps.
 
-<CenteredImage src="/files/loading-spinner-not-needed.gif" alt="loading spinner not needed" width={300} />
+<CenteredImage src="/files/loading-spinner-not-needed.gif" alt="loading spinner not needed" width={300} height={198} />
 
 ## Why Zero Latency with a Local First Approach?
 
@@ -127,7 +128,7 @@ This replication seamlessly merges server-side and client-side changes. Your app
 
 A local first approach, especially with RxDB, naturally supports an [optimistic UI](./optimistic-ui.md) pattern. Because writes occur on the client, you can instantly reflect changes in the interface as soon as the user performs an action - no need to wait for server confirmation. For example, when a user updates a todo document to `done: true`, the UI can re-render immediately with that new state. This even works across multiple browser tabs.
 
-<CenteredImage src="/files/multiwindow.gif" alt="RxDB multi tab" width={450} />
+<CenteredImage src="/files/multiwindow.gif" alt="RxDB multi tab" width={450} height={284} />
 
 If a server conflict arises later during replication, RxDB's [conflict handling](../transactions-conflicts-revisions.md) logic determines which changes to keep, and the UI can be updated accordingly. This is far more efficient than blocking the user or displaying a spinner while the backend processes the request.
 
@@ -137,7 +138,7 @@ In local first models, conflicts emerge if multiple devices or clients edit the 
 
 ### Schema Migrations
 
-Over time, apps evolve - new fields, changed field types, or altered indexes. RxDB allows incremental schema migrations so you can upgrade a user's local data from one schema version to another. You might, for instance, rename a property or transform data formats. Once you define your migration strategy, RxDB automatically applies it upon app initialization, ensuring the local database's structure aligns with your latest codebase.
+Over time, apps evolve - new fields, changed field types, or altered indexes. RxDB allows incremental schema migrations so you can upgrade a user's local data from one schema version to another. You might, for instance, rename a property or transform data formats. Once you define your migration strategy, RxDB automatically applies it upon app initialization, ensuring the [local database](./local-database.md)'s structure aligns with your latest codebase.
 
 
 ## Advanced Features
@@ -230,6 +231,31 @@ In a browser environment, you can move database operations into a Web Worker usi
 ### Sharding or Memory-Mapped Storages
 
 For large datasets or high concurrency, advanced techniques like [sharding](../rx-storage-sharding.md) collections across multiple storages or leveraging a [memory-mapped](../rx-storage-memory-mapped.md) variant can further boost performance. By splitting data into smaller subsets or streaming it only as needed, you can scale to handle complex usage scenarios without compromising on the zero-latency user experience.
+
+## FAQ
+
+<Faq>
+<FaqItem question="What does zero latency mean in a local-first app?">
+
+Reads and writes go to a database on the device, so the UI does not wait for a network request. The result is visible within the time of a local storage operation. The sync with the server runs in the background and does not block the user.
+
+</FaqItem>
+<FaqItem question="What is the difference between optimistic UI and local-first?">
+
+An [optimistic UI](./optimistic-ui.md) shows the expected result of a request before the server has answered and rolls it back when the request fails. In a local-first app the local database is the source of truth for the UI. A write is stored locally, and the replication sends it to the server later, also after a restart of the app.
+
+</FaqItem>
+<FaqItem question="Does a local-first app still need a server?">
+
+Yes, for sync, backups, and sharing data between users and devices. The server no longer answers each read of the UI. It receives changes and sends changes of other clients through the [replication](../replication.md).
+
+</FaqItem>
+<FaqItem question="How are conflicts handled when two devices change the same data?">
+
+The server detects that a write is based on an outdated document state and the client runs a conflict handler. The default handler of RxDB keeps the server state. A custom handler can merge the two versions. See [conflict handling](../transactions-conflicts-revisions.md).
+
+</FaqItem>
+</Faq>
 
 ## Follow Up
 

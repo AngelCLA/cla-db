@@ -1,7 +1,7 @@
 ---
-title: CRDT - Conflict-free replicated data type Database
+title: CRDT - Conflict-free Replicated Data Types in RxDB
 slug: crdt.html
-description: Learn how RxDB's CRDT Plugin resolves document conflicts automatically in distributed systems, ensuring seamless merges and consistent data.
+description: A CRDT (conflict-free replicated data type) is a data structure that several devices can change independently and merge without conflicts. Learn how the RxDB CRDT plugin stores CRDT operations in documents.
 image: /headers/crdt.jpg
 ---
 
@@ -12,18 +12,20 @@ import {CrdtMerge} from '@site/src/components/animations/crdt-merge';
 
 # RxDB CRDT Plugin
 
+A **CRDT** (conflict-free replicated data type) is a data structure that can be changed on several devices independently, also while they are offline, and that can be merged afterwards into the same state on all devices without a conflict that someone has to resolve. The RxDB CRDT plugin brings this to the documents of an [RxDB](./) database.
+
 Whenever there are multiple instances in a distributed system, data writes can cause conflicts. Two different clients could do a write to the same document at the same time or while they are both offline. When the clients replicate the document state with the server, a conflict emerges that must be resolved by the system.
 
 In [RxDB](./), conflicts are normally resolved by setting a `conflictHandler` when creating a collection. The conflict handler is a JavaScript function that gets the two conflicting states of the same document and it will return the resolved document state.
 The [default conflict handler](./transactions-conflicts-revisions.md#replication-conflicts) will always drop the fork state and use the master state to ensure that clients that have been offline for a long time, do not overwrite other clients changes when they go online again.
 
-<CenteredImage src="./files/document-replication-conflict.svg" alt="document replication conflict" width={250} />
+<CenteredImage src="./files/document-replication-conflict.svg" alt="document replication conflict" width={250} height={190} />
 
 
 With CRDTs (short for [Conflict-free replicated data type](https://en.wikipedia.org/wiki/Conflict-free_replicated_data_type)), all document 
 writes are represented as CRDT operations in plain JSON. The CRDT operations are stored together with the document and each time a conflict arises, the CRDT conflict handler will automatically merge the operations in a deterministic way. Using CRDTs is an easy way to "magically" handle all conflict problems in your application by storing the deltas of writes together with the document data.
 
-<CenteredImage src="./files/crdt-conflict-free-replicated-data-type.svg" alt="CRDT Conflict-free replicated data type" width={300} />
+<CenteredImage src="./files/crdt-conflict-free-replicated-data-type.svg" alt="CRDT Conflict-free replicated data type" width={300} height={227} />
 
 <DocsAnimation subtitle="Concurrent increments merged without a conflict">
 <CrdtMerge />
@@ -62,7 +64,10 @@ The following operators can be used at this point in time:
 - `$push`
 - `$addToSet`
 - `$pop`
+- `$pull`
 - `$pullAll`
+- `$mul`
+- `$bit`
 - `$rename`
 
 For the exact definition on how each operator behaves, check out the [MongoDB documentation on update operators](https://www.mongodb.com/docs/manual/reference/operator/update/).

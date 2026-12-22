@@ -10,13 +10,13 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # TanStack DB + Supabase: Adding True Offline Support
 
-**TanStack DB + Supabase** is a natural pairing: TanStack DB is an in-memory reactive client store with live queries and optimistic mutations, and Supabase provides hosted Postgres with realtime change streams. But TanStack DB delegates persistence and sync to the collection implementation, and Supabase apps typically load data through `supabase-js` queries and realtime channels, which need a network connection. [RxDB](https://rxdb.info/) closes that gap: the official `@tanstack/rxdb-db-collection` package described in the [TanStack DB + RxDB guide](./rxdb-collection-for-tanstack-db.md) puts a durable local database under TanStack DB, and the RxDB [Supabase Replication Plugin](../../replication-supabase.md) keeps that local data in sync with your Postgres tables. This page explains why plain Supabase setups stop working offline, how the RxDB layer fixes that, and walks through a complete runnable setup.
+**TanStack DB + Supabase** is a natural pairing: TanStack DB is an in-memory reactive client store with live queries and optimistic mutations, and Supabase provides hosted Postgres with realtime change streams. But TanStack DB delegates persistence and sync to the collection implementation, and Supabase apps typically load data through `supabase-js` queries and realtime channels, which need a network connection. [RxDB](https://rxdb.info/) closes that gap: the official `@tanstack/rxdb-db-collection` package described in the [TanStack DB + RxDB guide](./rxdb-collection-for-tanstack-db.md) puts a durable [local database](../local-database.md) under TanStack DB, and the RxDB [Supabase Replication Plugin](../../replication-supabase.md) keeps that local data in sync with your Postgres tables. This page explains why plain Supabase setups stop working offline, how the RxDB layer fixes that, and walks through a complete runnable setup.
 
 <RxdbLogo alt="TanStack DB Supabase offline sync" />
 
 ## Why Supabase Apps Stop Working Offline
 
-There is no Supabase-published TanStack DB collection package on npm. So a Supabase app that adopts TanStack DB usually fills its collections from `supabase-js`: fetch rows with a PostgREST query, put them into a collection, and subscribe to a realtime channel for updates. This works well on a stable connection.
+Supabase publishes [`@supabase-labs/tanstack-db`](https://supabase.com/docs/reference/tanstack_db), a 0.x release that was announced in alpha in the [July 2026 developer update](https://supabase.com/changelog/47796-developer-update-july-2026). It syncs TanStack DB collections with Postgres over PostgREST and Supabase Realtime, and its reference page describes fetching on the client and realtime sync but no local persistence layer. Without it, a Supabase app that adopts TanStack DB fills its collections from `supabase-js`: fetch rows with a PostgREST query, put them into a collection, and subscribe to a realtime channel for updates. Both ways work well on a stable connection.
 
 The trouble starts when the connection drops. The initial fetch fails on a cold start, writes cannot reach Postgres, and the realtime channel goes silent. TanStack DB itself keeps its collection data in memory, so a page reload in a subway tunnel leaves the user with an empty screen. Without a network there is no data.
 
@@ -221,7 +221,7 @@ It can happen that the same row was changed on the server in the meantime. The p
 
 <FaqItem question="Is there an official Supabase collection for TanStack DB?">
 
-No. As of July 2026 there is no Supabase-published TanStack DB collection package on npm. Supabase apps load TanStack DB collections through `supabase-js` by hand, or they put **[RxDB](../../rx-database.md)** underneath with the `@tanstack/rxdb-db-collection` package and let the [Supabase Replication Plugin](../../replication-supabase.md) handle the Postgres sync.
+Yes, as an early release. Supabase publishes `@supabase-labs/tanstack-db` on npm (version `0.0.1` on June 15, 2026 and `0.1.0` on September 25, 2026, MIT license), and its [reference page](https://supabase.com/docs/reference/tanstack_db) calls it a 0.x release. It syncs collections with Postgres over PostgREST and Realtime. For a local copy of the data that survives reloads and offline writes, you can put **[RxDB](../../rx-database.md)** underneath with the `@tanstack/rxdb-db-collection` package and let the [Supabase Replication Plugin](../../replication-supabase.md) handle the Postgres sync.
 
 </FaqItem>
 

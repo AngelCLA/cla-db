@@ -50,7 +50,7 @@ Two browser tabs running sql.js each hold their own copy of the in-memory databa
 ### 6. Manual indexing strategy
 You get SQLite indexes, but you also get the responsibility of designing them around access patterns that change as the app grows.
 
-The numbers reflect this. As of July 30, 2026, [sql.js](https://github.com/sql-js/sql.js) has 13,652 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296.
+The numbers reflect this. As of December 10, 2026, [sql.js](https://github.com/sql-js/sql.js) has 13,695 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449.
 
 ## Where RxDB Helps
 
@@ -140,13 +140,13 @@ If you want SQLite as the engine but still need durability, reactivity, and repl
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsWasm
 } from 'rxdb/plugins/storage-sqlite';
 import sqliteWasm from '@vlcn.io/wa-sqlite';
 
 // Browser: SQLite compiled to WASM, persisted via OPFS
-const storage = getRxStorageSQLiteTrial({
+const storage = getRxStorageSQLite({
   sqliteBasics: getSQLiteBasicsWasm(sqliteWasm)
 });
 

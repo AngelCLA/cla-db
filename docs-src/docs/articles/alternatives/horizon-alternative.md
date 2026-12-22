@@ -1,5 +1,5 @@
 ---
-title: RxDB as a Horizon Alternative - Offline-First, Client-Side Reactive Database
+title: RxDB as a Horizon Alternative - Offline-First and Reactive
 slug: horizon-alternative.html
 description: Compare RxDB and Horizon (RethinkDB's client library) for realtime JavaScript applications. Learn why RxDB is a strong alternative with true offline-first support, client-side reactive queries, flexible backends, and active long-term maintenance.
 image: /headers/alternatives/horizon-alternative.jpg
@@ -127,7 +127,7 @@ Horizon required a specific project structure, a specific server process (`hz se
 
 ---
 
-The numbers reflect this. As of July 30, 2026, [Horizon](https://github.com/rethinkdb/horizon) has 6,735 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296, and the `@horizon/client` package was downloaded 513 times on npm in the last 30 days compared to 270,494 downloads of `rxdb` ([npm trends](https://npmtrends.com/@horizon/client-vs-rxdb)). The last commit to the [Horizon repository](https://github.com/rethinkdb/horizon) was in January 2021, <TimeSince date="2021-01-26" />.
+The numbers reflect this. As of December 10, 2026, [Horizon](https://github.com/rethinkdb/horizon) has 6,738 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449, and the `@horizon/client` package was downloaded 1,174 times on npm in the last 30 days compared to 563,671 downloads of `rxdb` ([npm trends](https://npmtrends.com/@horizon/client-vs-rxdb)). The last commit to the [Horizon repository](https://github.com/rethinkdb/horizon) was in January 2021, <TimeSince date="2021-01-26" />.
 
 ## How RxDB Covers the Same Ground (and More)
 
@@ -186,7 +186,7 @@ When a user opens an RxDB application without network access, every feature work
 
 When connectivity returns, RxDB's replication plugins synchronize local changes with the remote backend automatically. The application seamlessly transitions between offline and online states without any code change required for individual features.
 
-<CenteredImage src="/files/offline-ready.png" alt="Offline-ready application with RxDB" width={400} />
+<CenteredImage src="/files/offline-ready.png" alt="Offline-ready application with RxDB" width={400} height={364} />
 
 This is the [offline-first architecture](../../offline-first.md). RxDB treats local storage as the primary source of truth. The server is a sync target, not a dependency for normal operation. Horizon's architecture was exactly the opposite: the server was the only source of data, and offline operation was not possible.
 
@@ -203,7 +203,7 @@ const db = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageSharedWorker({
         // path to the file copied from node_modules/rxdb-premium/dist/workers
-        workerInput: '/indexeddb.shared-worker.js'
+        workerInput: '/indexeddb.worker.js'
     })
 });
 ```

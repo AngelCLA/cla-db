@@ -1,7 +1,7 @@
 ---
-title: Supercharged OPFS Database with RxDB
+title: OPFS RxStorage - A Database on the Origin Private File System
 slug: rx-storage-opfs.html
-description: Discover how to harness the Origin Private File System with RxDB's OPFS RxStorage for unrivaled performance and security in client-side data storage.
+description: The OPFS RxStorage stores RxDB data in the Origin Private File System of the browser. Learn how OPFS works, where its limits are, and how to set it up.
 image: /headers/rx-storage-opfs.jpg
 ---
 
@@ -15,7 +15,7 @@ With the [RxDB](https://rxdb.info/) OPFS storage you can build a fully featured 
 
 ## What is OPFS
 
-The **Origin Private File System (OPFS)** is a native browser storage API that allows web applications to manage files in a private, sandboxed, **origin-specific virtual filesystem**. Unlike [IndexedDB](./rx-storage-indexeddb.md) and [LocalStorage](./articles/localstorage.md), which are optimized as object/key-value storage, OPFS provides more granular control for file operations, enabling byte-by-byte access, file streaming, and even low-level manipulations.
+The **Origin Private File System (OPFS)** is a native [browser storage](./articles/browser-storage.md) API that allows web applications to manage files in a private, sandboxed, **origin-specific virtual filesystem**. Unlike [IndexedDB](./rx-storage-indexeddb.md) and [LocalStorage](./articles/localstorage.md), which are optimized as object/key-value storage, OPFS provides more granular control for file operations, enabling byte-by-byte access, file streaming, and even low-level manipulations.
 OPFS is ideal for applications requiring **high-performance** file operations (**3x-4x faster compared to IndexedDB**) inside of a client-side application, offering advantages like improved speed, more efficient use of resources, and enhanced security and privacy features.
 
 ### OPFS limitations

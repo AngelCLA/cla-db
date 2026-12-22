@@ -1,7 +1,7 @@
 ---
 title: Encryption - Secure Local Data at Rest in JavaScript
 slug: encryption.html
-description: Explore RxDB's 🔒 encryption plugin for enhanced data security in web and native apps, featuring password-based encryption and secure storage.
+description: Encrypt document fields in RxDB before they are written to disk. Learn how the encryption plugin works with IndexedDB, OPFS, and SQLite, and where its limits are.
 image: /headers/encryption.jpg
 ---
 
@@ -19,7 +19,7 @@ import {EncryptionLogo} from '@site/src/components/animations/encryption-logo';
 # <HeadlineWithIcon h1 icon={<IconEncryption />}>Encrypted Local Storage with RxDB</HeadlineWithIcon>
 
 <!-- keywords:
-encrypted browser storage
+encrypted [browser storage](./articles/browser-storage.md)
 secure web storage
 encrypt local storage
 indexeddb encryption
@@ -27,7 +27,7 @@ sqlite browser encrypted databases
 react native encrypted storage
 -->
 
-The RxDB encryption plugin empowers developers to fortify their applications' data security. It seamlessly integrates with [RxDB](https://rxdb.info/), allowing for the secure storage and retrieval of documents by **encrypting them with a password**. With encryption and decryption processes handled internally, it ensures that sensitive data remains confidential, making it a valuable tool for building robust, privacy-conscious applications. The encryption works on all RxDB supported devices types like the **[browser](./articles/browser-database.md)**, **[ReactNative](./react-native-database.md)** or **[Node.js](./nodejs-database.md)**.
+With the **encryption plugin**, [RxDB](https://rxdb.info/) encrypts the fields of a document **with a password** before they are written to the storage, and decrypts them when the document is read. You list the fields as `encrypted` in the [schema](./rx-schema.md) and set a `password` when you create the [RxDatabase](./rx-database.md). The data on the disk of the device is then not readable without the password. The encryption works on all platforms that RxDB supports, like the **[browser](./articles/browser-database.md)**, **[React Native](./react-native-database.md)**, or **[Node.js](./nodejs-database.md)**.
 
 Encrypting client-side stored data in RxDB offers numerous advantages:
 - **Enhanced Security**: In the unfortunate event of a user's device being stolen, the encrypted data remains safeguarded on the hard drive, inaccessible without the correct password.
@@ -46,7 +46,7 @@ This means the encryption works with all [RxStorage](./rx-storage.md) like **[SQ
 
 Keep in mind that everything which reads the documents through the collection sees the decrypted values. A [JSON dump](./json-import-export.md) therefore contains your encrypted fields in plain text, so treat such a dump as sensitive data.
 
-However, there's a limitation when it comes to querying encrypted fields. **Encrypted fields cannot be used as operators in queries**. This means you cannot perform queries like "find all documents where the encrypted field equals a certain value." RxDB does not expose the encrypted data in a way that allows direct querying based on the encrypted content. To filter or search for documents based on the contents of encrypted fields, you would need to first decrypt the data and then perform the query, which might not be efficient or practical in some cases. For the same reason an encrypted field cannot be part of the `indexes` of the schema. In [dev-mode](./dev-mode.md), `addCollections()` rejects such a schema with the error [`SC46`](./errors.md#SC46).
+However, there's a limitation when it comes to querying encrypted fields. **Encrypted fields cannot be used as operators in queries**. This means you cannot perform queries like "find all documents where the encrypted field equals a certain value." RxDB does not expose the encrypted data in a way that allows direct querying based on the encrypted content. To filter or search for documents based on the contents of encrypted fields, you would need to first decrypt the data and then perform the query, which might not be efficient or practical in some cases. For the same reason an encrypted field cannot be part of the `indexes` of the schema. In [dev-mode](./dev-mode.md), `addCollections()` rejects such a schema with the error [`SC46`](./errors.md#SC46). Also an encrypted field cannot be one of the `fields` of a [composite primary key](./rx-schema.md#composite-primary-key), because the primary key is stored in plain text. Dev-mode rejects such a schema with the error [`SC47`](./errors.md#SC47).
 You could however use the [memory mapped](./rx-storage-memory-mapped.md) RxStorage to replicate the encrypted documents into a non-encrypted in-memory storage and then query them like normal.
 
 ## Password handling
@@ -158,9 +158,9 @@ console.log(doc.note);
 <PremiumBlock />
 
 ```ts
+import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    wrappedKeyEncryptionWebCryptoStorage,
-    createPassword
+    wrappedKeyEncryptionWebCryptoStorage
 } from 'rxdb-premium/plugins/encryption-web-crypto';
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 
