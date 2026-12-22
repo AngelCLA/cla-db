@@ -12,7 +12,9 @@ import { summarizeProbes } from './compatibility/report.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const fixtures = fileURLToPath(new URL('./storage-compat-fixtures/', import.meta.url));
 // The candidate identity defaults to the manifest so a version bump cannot leave stale guards.
-const packageVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const packageVersion = manifest.version;
+const storageVersion = manifest.claDb.upstreamVersion;
 const registry = 'https://registry.npmjs.org';
 // Exact published baselines. `required` means the run must fail when the version is missing.
 const baselines = [
@@ -196,11 +198,11 @@ function buildReport(failureReason) {
             logicalCpus: os.cpus().length,
             ramGiB: Number((os.totalmem() / 1024 ** 3).toFixed(1)),
             indexedDB: 'fake-indexeddb@6.2.8 (simulated, not a browser)',
-            storageVersion: '17.6.0'
+            storageVersion
         },
         candidate: candidate && {
             source: candidate.source, fileName: candidate.fileName, sha256: candidate.sha256,
-            size: candidate.size, version: candidate.version, storageVersion: '17.6.0'
+            size: candidate.size, version: candidate.version, storageVersion
         },
         baselines: published.map(entry => Object.fromEntries(Object.entries(entry).filter(([key]) => key !== 'app'))),
         lineage: pairs.map(entry => entry.label).concat(`${candidate?.version ? `@clatech/db@${candidate.version}` : 'candidate'} self`),
@@ -209,7 +211,7 @@ function buildReport(failureReason) {
         benchmark,
         backwardCompatibility: {
             status: 'NOT EVALUATED',
-            reason: 'Opening 0.1.3 data with 0.1.1, 0.1.2 or RxDB 17.6.0 is a separate question. No downgrade is assumed.'
+            reason: `Opening candidate ${packageVersion} data with 0.1.1, 0.1.2 or RxDB 17.6.0 is a separate question. No downgrade is assumed.`
         },
         limitations: [
             'This lineage runs on fake-indexeddb, so it is simulated IndexedDB. Native browser IndexedDB lineage is a separate lane and stays pending until it is actually run.',

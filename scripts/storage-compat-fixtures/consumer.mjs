@@ -10,8 +10,8 @@ function step(id, detail) {
     console.log(`CLA_DB_STEP ${JSON.stringify({ id, required: true, status: 'PASS', detail })}`);
 }
 async function compat(pair) {
-    const previous = load(pair.app, pair.name, pair.version);
-    const current = load(candidate.app, candidate.name, candidate.version, { migration: true });
+    const previous = load(pair.app, pair.name, pair.version, { storageVersion: pair.app === candidate.app ? '17.7.2' : '17.6.0' });
+    const current = load(candidate.app, candidate.name, candidate.version, { migration: true, storageVersion: '17.7.2' });
     // One factory is the same origin/environment across all sequential opens in this pair.
     const indexedDB = new IDBFactory();
     const name = 'cross_version_storage';
@@ -129,7 +129,7 @@ if (process.argv[2] === '--benchmark') {
 } else if (process.argv[2]?.startsWith('sample-')) {
     const i = Number(process.argv[2].slice(7));
     const pair = i < pairs.length ? pairs[i] : { app: candidate.app, name: candidate.name, version: candidate.version, label: `${candidate.name}@${candidate.version} self` };
-    const result = await benchmark(load(pair.app, pair.name, pair.version), pair.label);
+    const result = await benchmark(load(pair.app, pair.name, pair.version, { storageVersion: pair.app === candidate.app ? '17.7.2' : '17.6.0' }), pair.label);
     console.log(`CLA_DB_RUN ${JSON.stringify(result)}`);
 } else {
     let completed = 0;
