@@ -202,6 +202,50 @@ describe('local-documents.test.ts', () => {
             await c.database.close();
         });
     });
+    describe('.get$()', () => {
+        it('checks the latest document and preserves terminal item paths', async () => {
+            const c = await humansCollection.create(0);
+            const stale = await c.insertLocal<any>('cart', { items: { item: { name: 'apple' } } });
+            await stale.incrementalPatch({ items: [{ name: 'pear' }] });
+            assert.throws(() => stale.get$('items.item.name'), (err: any) => err.code === 'LD3');
+            assert.doesNotThrow(() => stale.get$('items.item'));
+            await c.database.close();
+        });
+        it('rejects item paths through an actual array in dev mode', async () => {
+            const c = await humansCollection.create(0);
+            const doc = await c.insertLocal('cart', { items: [{ name: 'apple' }] });
+            assert.throws(() => doc.get$('items.item.name'), (err: any) => err.code === 'LD3');
+            await c.database.close();
+        });
+        it('emits changes to an object field named item on the same subscription', async () => {
+            const c = await humansCollection.create(0);
+            const doc = await c.insertLocal('cart', { item: { name: 'apple' } });
+            const emitted: string[] = [];
+            const sub = doc.get$('item.name').subscribe((value: string) => emitted.push(value));
+            await waitUntil(() => emitted.length === 1);
+            await doc.incrementalPatch({ item: { name: 'pear' } });
+            await waitUntil(() => emitted.length === 2);
+            assert.deepStrictEqual(emitted, ['apple', 'pear']);
+            sub.unsubscribe();
+            await c.database.close();
+        });
+        it('should observe a field inside of an object field named item', async () => {
+            const c = await humansCollection.create(0);
+            const doc = await c.insertLocal('cart', {
+                item: {
+                    name: 'apple'
+                }
+            });
+            assert.strictEqual(await firstValueFrom(doc.get$('item.name')), 'apple');
+            await doc.incrementalPatch({
+                item: {
+                    name: 'pear'
+                }
+            });
+            assert.strictEqual(await firstValueFrom(doc.get$('item.name')), 'pear');
+            await c.database.close();
+        });
+    });
     describe('incremental mutation functions', () => {
         type LocalDocType = {
             foo: string;

@@ -161,10 +161,12 @@ const RxLocalDocumentPrototype: any = {
         objPath = 'data.' + objPath;
 
         if (overwritable.isDevMode()) {
-            if (objPath.includes('.item.')) {
-                throw newRxError('LD3', {
-                    objPath
-                });
+            // CLA-DB: Reject array item traversal without rejecting object fields named item.
+            const parts = objPath.split('.');
+            for (let i = 1; i < parts.length - 1; i++) {
+                if (parts[i] === 'item' && Array.isArray(getProperty(this.getLatest()._data, parts.slice(0, i).join('.')))) {
+                    throw newRxError('LD3', { objPath });
+                }
             }
             if (objPath === this.primaryPath) {
                 throw newRxError('LD4');
