@@ -89,6 +89,7 @@ export class RxGoogleDriveReplicationState<RxDocType> extends RxReplicationState
     async notifyPeers() {
         if (this.signalingState) {
             await this.signalingState.pingPeers('RESYNC');
+            await this.signalingState.sendMessage({ i: 'resync' }).catch(() => { });
         }
     }
 
@@ -96,6 +97,9 @@ export class RxGoogleDriveReplicationState<RxDocType> extends RxReplicationState
 
 
 
+/**
+ * Documentation: https://rxdb.info/replication-google-drive.html
+ */
 export async function replicateGoogleDrive<RxDocType>(
     options: SyncOptionsGoogleDrive<RxDocType>
 ): Promise<RxGoogleDriveReplicationState<RxDocType>> {
@@ -267,7 +271,7 @@ export async function replicateGoogleDrive<RxDocType>(
      * Instead of a signaling server, we use the google-drive itself
      * to exchange signaling data.
      */
-    if (options.live && options.pull) {
+    if (options.live) {
         ensureProcessNextTickIsSet();
         openStreamWhileStarted(replicationState, () => {
             replicationState.signalingState = new SignalingState(

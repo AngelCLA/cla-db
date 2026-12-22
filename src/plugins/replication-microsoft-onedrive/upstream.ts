@@ -1,9 +1,9 @@
 import { RxReplicationWriteToMasterRow, WithDeletedAndAttachments } from '../../index.ts';
 import { newRxError, newRxFetchError } from '../../rx-error.ts';
-import { stripAllAttachmentDataForComparison } from '../../replication-protocol/helper.ts';
+import { addUnchangedAttachmentsData, stripAllAttachmentDataForComparison } from '../../replication-protocol/helper.ts';
 import { deepEqual, ensureNotFalsy } from '../utils/index.ts';
 import { fetchDocumentContents, getDocumentFiles, insertDocumentFiles, updateDocumentFiles } from './document-handling.ts';
-import { docIdFromFileName, fillFileIfEtagMatches, getDriveBaseUrl } from './microsoft-onedrive-helper.ts';
+import { docIdFromFileName, fillFileIfEtagMatches, getDriveBaseUrl, readJsonFileContent } from './microsoft-onedrive-helper.ts';
 import type {
     OneDriveState,
     OneDriveItem
@@ -57,19 +57,22 @@ export async function fetchConflicts<RxDocType>(
         if (fileId) {
             fileContent = contentsByFileId.byId[fileId];
         }
-        if (row.assumedMasterState) {
+        if (!fileContent) {
+            nonConflicts.push(row);
+        } else if (row.assumedMasterState) {
             if (!deepEqual(
                 stripAllAttachmentDataForComparison(row.assumedMasterState),
                 stripAllAttachmentDataForComparison(fileContent)
             )) {
-                conflicts.push(ensureNotFalsy(fileContent));
+                conflicts.push(fileContent);
             } else {
-                nonConflicts.push(row);
+                nonConflicts.push({
+                    ...row,
+                    newDocumentState: addUnchangedAttachmentsData(row.newDocumentState, fileContent)
+                });
             }
-        } else if (fileContent) {
-            conflicts.push(fileContent);
         } else {
-            nonConflicts.push(row);
+            conflicts.push(fileContent);
         }
     });
 
@@ -148,45 +151,18 @@ export async function readWalContent<RxDocType>(
     etag: string;
     rows: RxReplicationWriteToMasterRow<RxDocType>[] | undefined;
 }> {
-    const walFileId = init.walFile.fileId;
-    const baseUrl = getDriveBaseUrl(oneDriveState);
-    const contentUrl = `${baseUrl}/items/${encodeURIComponent(walFileId)}/content`;
-
-    const res = await fetch(contentUrl, {
-        method: "GET",
-        headers: {
-            Authorization: `Bearer ${oneDriveState.authToken}`,
-        },
-    });
-
-    if (!res.ok) {
-        throw await newRxFetchError(res);
-    }
-
-    let etag = res.headers.get("etag") || res.headers.get("ETag");
-
-    if (!etag) {
-        const metaRes = await fetch(`${baseUrl}/items/${encodeURIComponent(walFileId)}?$select=eTag`, {
-            headers: {
-                Authorization: `Bearer ${oneDriveState.authToken}`,
-            }
-        });
-        const meta: OneDriveItem = await metaRes.json();
-        etag = meta.eTag;
-    }
-
-    const text = await res.text();
-
-    if (!text || !text.trim()) {
-        return {
-            etag: ensureNotFalsy(etag),
-            rows: undefined
-        };
-    }
-
+    /**
+     * readJsonFileContent() reads the eTag of the item before the content,
+     * so a write in between makes the next If-Match fail
+     * instead of being overwritten.
+     */
+    const result = await readJsonFileContent<RxReplicationWriteToMasterRow<RxDocType>[]>(
+        oneDriveState,
+        init.walFile.fileId
+    );
     return {
-        etag: ensureNotFalsy(etag),
-        rows: JSON.parse(text) as RxReplicationWriteToMasterRow<RxDocType>[]
+        etag: ensureNotFalsy(result.etag, 'etag missing on WAL read'),
+        rows: result.content
     };
 }
 

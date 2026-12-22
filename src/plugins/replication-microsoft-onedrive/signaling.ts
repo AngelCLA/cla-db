@@ -6,7 +6,7 @@ import {
     ensureProcessNextTickIsSet,
     SimplePeerConfig,
     SimplePeerWrtc
-} from '../replication-webrtc/connection-handler-simple-peer';
+} from '../replication-webrtc/connection-handler-simple-peer.ts';
 import {
     ensureNotFalsy,
     getFromMapOrCreate,
@@ -24,6 +24,7 @@ import type {
 } from './microsoft-onedrive-types.ts';
 import {
     deleteFile,
+    listFilesInFolder,
     getDriveBaseUrl,
     readJsonFileContent
 } from './microsoft-onedrive-helper.ts';
@@ -97,7 +98,7 @@ export class SignalingState {
         ).catch(() => { });
 
         // Send "i exist" message
-        this.sendMessage({ i: 'exist' });
+        this.sendMessage({ i: 'exist' }).catch(() => { });
         this.processNewMessages();
 
         if (typeof window !== 'undefined') {
@@ -200,11 +201,17 @@ export class SignalingState {
     }
 
     async _processNewMessages() {
+        if (this.closed) {
+            return;
+        }
         const messages = await readMessages(
             this.oneDriveState,
             this.init,
             this.processedMessageIds
         );
+        if (this.closed) {
+            return;
+        }
         if (messages.length > 0) {
             this._resync$.next();
             /**
@@ -227,14 +234,22 @@ export class SignalingState {
                 this.peerBySenderId,
                 senderId,
                 () => {
+                    const initiator = senderId > this.sessionId;
+                    if (!initiator) {
+                        /**
+                         * The other session only finds this session
+                         * by its messages, which can have been cleaned up already.
+                         */
+                        this.sendMessage({ i: 'exist' }).catch(() => { });
+                    }
                     const peer = new _Peer({
-                        initiator: senderId > this.sessionId,
+                        initiator,
                         trickle: true,
                         wrtc: this.signalingOptions.wrtc,
                         config: this.signalingOptions.config
                     });
-                    peer.on("signal", async (signalData: any) => {
-                        await this.sendMessage(Object.assign({ to: senderId }, signalData));
+                    peer.on("signal", (signalData: any) => {
+                        this.sendMessage(Object.assign({ to: senderId }, signalData)).catch(() => { });
                     });
                     peer.on('connect', () => {
                         this._resync$.next();
@@ -285,7 +300,7 @@ export class SignalingState {
         this.closed = true;
         if (typeof window !== 'undefined') {
             window.removeEventListener('online', this.resetReaderFn);
-            window.removeEventListener('visibilitychange', this.resetReaderFn);
+            document.removeEventListener('visibilitychange', this.resetReaderFn);
         }
         Array.from(this.peerBySenderId.values()).forEach(peer => peer.destroy())
         this._resync$.complete();
@@ -366,7 +381,13 @@ export async function cleanupOldSignalingMessages(
     signalingFolderId: string,
     maxAgeMs: number = DEFAULT_MAX_AGE_MS
 ): Promise<number> {
-
-    // We can re-implement this properly, but for mock parity, google drive just returns 2 often.
-    return 2;
+    const cutoffTime = Date.now() - maxAgeMs;
+    const files = await listFilesInFolder(oneDriveState, signalingFolderId);
+    const oldFiles = files.filter(file => Date.parse(file.lastModifiedDateTime) < cutoffTime);
+    await Promise.all(
+        oldFiles.map(file =>
+            deleteFile(oneDriveState, ensureNotFalsy(file.id)).catch(() => { })
+        )
+    );
+    return oldFiles.length;
 }

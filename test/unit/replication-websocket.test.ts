@@ -410,6 +410,84 @@ describe('replication-websocket.test.ts', () => {
         await localCollection.database.close();
         await remoteCollection.database.close();
     });
+    it('should not keep a handler in collection.onClose after the replication is canceled', async () => {
+        const { localCollection, remoteCollection } = await getTestCollections({
+            local: 1,
+            remote: 1
+        });
+        const portAndUrl = await nextPortAndUrl();
+        const serverState = startWebsocketServer({
+            database: remoteCollection.database,
+            port: portAndUrl.port
+        });
+        const onCloseLengthBefore = localCollection.onClose.length;
+        for (let i = 0; i < 3; i++) {
+            const replicationState = await replicateWithWebsocketServer<TestDocType, any>({
+                replicationIdentifier: randomToken(10),
+                collection: localCollection,
+                url: portAndUrl.url
+            });
+            await replicationState.awaitInSync();
+            await replicationState.cancel();
+        }
+        assert.strictEqual(localCollection.onClose.length, onCloseLengthBefore);
+
+        await serverState.close();
+        await localCollection.database.close();
+        await remoteCollection.database.close();
+    });
+    it('should not keep a handler in database.onClose after the server is closed', async () => {
+        const collection = await humansCollection.createHumanWithTimestamp(0, undefined, false);
+        const database = collection.database;
+        const onCloseLengthBefore = database.onClose.length;
+        for (let i = 0; i < 3; i++) {
+            const portAndUrl = await nextPortAndUrl();
+            const serverState = startWebsocketServer({
+                database,
+                port: portAndUrl.port
+            });
+            await serverState.close();
+        }
+        assert.strictEqual(database.onClose.length, onCloseLengthBefore);
+        await database.close();
+    });
+    it('awaitInSync() must resolve when the replication was canceled while a push waited for the connection', async () => {
+        const { localCollection, remoteCollection } = await getTestCollections({
+            local: 0,
+            remote: 0
+        });
+        const portAndUrl = await nextPortAndUrl();
+        const serverState = await startWebsocketServer({
+            database: remoteCollection.database,
+            port: portAndUrl.port
+        });
+        const replicationState = await replicateWithWebsocketServer<TestDocType, any>({
+            replicationIdentifier: randomToken(10),
+            collection: localCollection,
+            url: portAndUrl.url
+        });
+        replicationState.retryTime = 100;
+        await replicationState.awaitInSync();
+
+        await serverState.close();
+        const errors: any[] = [];
+        let isActive = false;
+        replicationState.active$.subscribe(active => isActive = active);
+        await localCollection.insert(schemaObjects.humanWithTimestampData());
+        await waitUntil(() => isActive);
+        replicationState.error$.subscribe(err => errors.push(err));
+        await replicationState.cancel();
+
+        const inSync = await Promise.race([
+            replicationState.awaitInSync().then(() => true),
+            wait(3000).then(() => false)
+        ]);
+        assert.strictEqual(inSync, true);
+        assert.deepStrictEqual(errors, []);
+
+        await localCollection.database.close();
+        await remoteCollection.database.close();
+    });
     describe('server not reachable when the replication is started', () => {
         /**
          * Resolves with the RxReplicationState when replicateWithWebsocketServer()
@@ -831,6 +909,59 @@ describe('replication-websocket.test.ts', () => {
         remoteDatabase.close();
     });
 
+    it('should release the collection of the server when its database is closed', async function () {
+        const gc = global.gc;
+        if (
+            !gc ||
+            config.storage.name.includes('random-delay')
+        ) {
+            return;
+        }
+        this.timeout(60 * 1000);
+
+        /**
+         * The databases are created and closed in their own function scope
+         * so that only the WeakRef points to the server collection afterwards.
+         */
+        async function replicateAndClose(): Promise<WeakRef<RxCollection<TestDocType>>> {
+            const { localCollection, remoteCollection } = await getTestCollections({
+                local: 1,
+                remote: 1
+            });
+            const portAndUrl = await nextPortAndUrl();
+            const serverState = await startWebsocketServer({
+                database: remoteCollection.database,
+                port: portAndUrl.port
+            });
+            const replicationState = await replicateWithWebsocketServer({
+                replicationIdentifier: randomToken(10),
+                collection: localCollection,
+                url: portAndUrl.url
+            });
+            await replicationState.awaitInSync();
+            const serverDocs = await remoteCollection.find().exec();
+            assert.strictEqual(serverDocs.length, 2);
+
+            const ref = new WeakRef(remoteCollection);
+            await replicationState.cancel();
+            await serverState.close();
+            await localCollection.database.close();
+            await remoteCollection.database.close();
+            return ref;
+        }
+        const weakRef = await replicateAndClose();
+
+        const intervalId = setInterval(() => gc(), 100);
+        try {
+            await waitUntil(
+                () => !weakRef.deref(),
+                10 * 1000,
+                100
+            );
+        } finally {
+            clearInterval(intervalId);
+        }
+    });
     it('should be able to replicate multiple clients at once', async () => {
         const portAndUrl = await nextPortAndUrl();
         const [

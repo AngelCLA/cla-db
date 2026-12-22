@@ -1743,6 +1743,64 @@ describe('replication-graphql.test.ts', () => {
                 server.close();
                 c.database.close();
             });
+            it('should use the headers of each replication for its websocket connection when two replications use the same url', async () => {
+                const server = await SpawnServer.spawn();
+                server.requireHeader('token', 'token-b');
+                const collectionA = await humansCollection.createHumanWithTimestamp(0);
+                const collectionB = await humansCollection.createHumanWithTimestamp(0);
+
+                const replicationStateA = replicateGraphQL({
+                    replicationIdentifier: randomToken(10),
+                    collection: collectionA,
+                    url: server.url,
+                    pull: {
+                        batchSize,
+                        queryBuilder: pullQueryBuilder,
+                        streamQueryBuilder: pullStreamQueryBuilder,
+                        includeWsHeaders: true,
+                        wsOptions: {
+                            retryAttempts: 0
+                        }
+                    },
+                    headers: {
+                        token: 'token-a'
+                    },
+                    live: true,
+                    retryTime: 100,
+                    deletedField: 'deleted'
+                });
+                await firstValueFrom(replicationStateA.error$);
+
+                const replicationStateB = replicateGraphQL({
+                    replicationIdentifier: randomToken(10),
+                    collection: collectionB,
+                    url: server.url,
+                    pull: {
+                        batchSize,
+                        queryBuilder: pullQueryBuilder,
+                        streamQueryBuilder: pullStreamQueryBuilder,
+                        includeWsHeaders: true
+                    },
+                    headers: {
+                        token: 'token-b'
+                    },
+                    live: true,
+                    deletedField: 'deleted'
+                });
+                ensureReplicationHasNoErrors(replicationStateB);
+                await replicationStateB.awaitInitialReplication();
+                await server.setDocument(getTestData(1)[0]);
+                await waitUntil(async () => {
+                    const docs = await collectionB.find().exec();
+                    return docs.length === 1;
+                }, 4000);
+
+                await replicationStateA.cancel();
+                await replicationStateB.cancel();
+                await server.close(true);
+                await collectionA.database.close();
+                await collectionB.database.close();
+            });
             it('should respect pull.wsOptions', async () => {
                 const capturedWSStates: string[] = [];
                 const [c, server] = await Promise.all([
@@ -2510,57 +2568,6 @@ describe('replication-graphql.test.ts', () => {
                     () => parseQuery('foobar')
                 );
             });
-            it('should create valid queries for nullable object fields and nullable arrays of objects', async () => {
-                const todoSchema: RxJsonSchema<{
-                    id: string;
-                    assignee?: { name: string; } | null;
-                    subtasks?: { title: string; }[] | null;
-                    updatedAt: number;
-                }> = {
-                    version: 0,
-                    primaryKey: 'id',
-                    type: 'object',
-                    properties: {
-                        id: { type: 'string', maxLength: 100 },
-                        assignee: {
-                            type: ['object', 'null'],
-                            properties: {
-                                name: { type: 'string' }
-                            }
-                        },
-                        subtasks: {
-                            type: ['array', 'null'],
-                            items: {
-                                type: 'object',
-                                properties: {
-                                    title: { type: 'string' }
-                                }
-                            }
-                        },
-                        updatedAt: { type: 'number' }
-                    },
-                    required: ['id', 'updatedAt']
-                };
-                const input = {
-                    schema: todoSchema,
-                    checkpointFields: ['id', 'updatedAt'],
-                    headerFields: ['Authorization']
-                };
-                const graphQLSchema = buildSchema(
-                    graphQLSchemaFromRxSchema({ todos: input }).asString
-                );
-                const pullOutput = await pullQueryBuilderFromRxSchema('todos', input)(null, batchSize);
-                const streamOutput = await pullStreamBuilderFromRxSchema('todos', input)({});
-                const pushOutput = await pushQueryBuilderFromRxSchema('todos', input)([]);
-                [pullOutput, streamOutput, pushOutput].forEach(output => {
-                    const validationErrors = validateQuery(graphQLSchema, parseQuery(output.query));
-                    assert.deepStrictEqual(
-                        validationErrors.map(error => error.message),
-                        [],
-                        output.query
-                    );
-                });
-            });
             it('should create a valid builder', async () => {
                 const builder = pullQueryBuilderFromRxSchema(
                     'human', {
@@ -2810,6 +2817,57 @@ describe('replication-graphql.test.ts', () => {
                     normalizeString(pullOutput.query).includes(normalizeString(wantDocumentFields)),
                     pullOutput.query
                 );
+            });
+            it('should create valid queries for nullable object fields and nullable arrays of objects', async () => {
+                const todoSchema: RxJsonSchema<{
+                    id: string;
+                    assignee?: { name: string; } | null;
+                    subtasks?: { title: string; }[] | null;
+                    updatedAt: number;
+                }> = {
+                    version: 0,
+                    primaryKey: 'id',
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string', maxLength: 100 },
+                        assignee: {
+                            type: ['object', 'null'],
+                            properties: {
+                                name: { type: 'string' }
+                            }
+                        },
+                        subtasks: {
+                            type: ['array', 'null'],
+                            items: {
+                                type: 'object',
+                                properties: {
+                                    title: { type: 'string' }
+                                }
+                            }
+                        },
+                        updatedAt: { type: 'number' }
+                    },
+                    required: ['id', 'updatedAt']
+                };
+                const input = {
+                    schema: todoSchema,
+                    checkpointFields: ['id', 'updatedAt'],
+                    headerFields: ['Authorization']
+                };
+                const graphQLSchema = buildSchema(
+                    graphQLSchemaFromRxSchema({ todos: input }).asString
+                );
+                const pullOutput = await pullQueryBuilderFromRxSchema('todos', input)(null, batchSize);
+                const streamOutput = await pullStreamBuilderFromRxSchema('todos', input)({});
+                const pushOutput = await pushQueryBuilderFromRxSchema('todos', input)([]);
+                [pullOutput, streamOutput, pushOutput].forEach(output => {
+                    const validationErrors = validateQuery(graphQLSchema, parseQuery(output.query));
+                    assert.deepStrictEqual(
+                        validationErrors.map(error => error.message),
+                        [],
+                        output.query
+                    );
+                });
             });
         });
         describe('.pullStreamBuilderFromRxSchema()', () => {

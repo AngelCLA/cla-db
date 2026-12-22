@@ -52,6 +52,9 @@ export class RxAppwriteReplicationState<RxDocType> extends RxReplicationState<Rx
     }
 }
 
+/**
+ * Documentation: https://rxdb.info/replication-appwrite.html
+ */
 export function replicateAppwrite<RxDocType>(
     options: SyncOptionsAppwrite<RxDocType>
 ): RxAppwriteReplicationState<RxDocType> {
@@ -117,30 +120,19 @@ export function replicateAppwrite<RxDocType>(
     } : undefined;
 
     const replicationPrimitivesPush: ReplicationPushOptions<RxDocType> | undefined = options.push ? {
+        ...options.push,
         async handler(
             rows: RxReplicationWriteToMasterRow<RxDocType>[]
         ) {
-            let query: string;
-
             // inserts will conflict on write
             const nonInsertRows = rows.filter(row => row.assumedMasterState);
             const updateDocsInDbById = new Map<string, RxDocType>();
             if (nonInsertRows.length > 0) {
-                if (nonInsertRows.length > 1) {
-                    query = Query.or(
-                        nonInsertRows.map(row => {
-                            const id: string = (row.newDocumentState as any)[primaryKey];
-                            return Query.equal('$id', id);
-                        })
-                    );
-                } else {
-                    const id: string = (nonInsertRows[0].newDocumentState as any)[primaryKey];
-                    query = Query.equal('$id', id);
-                }
+                const ids: string[] = nonInsertRows.map(row => (row.newDocumentState as any)[primaryKey]);
                 const updateDocsOnServer = await databases.listDocuments(
                     options.databaseId,
                     options.collectionId,
-                    [query]
+                    [Query.equal('$id', ids), Query.limit(ids.length)]
                 );
                 updateDocsOnServer.documents.forEach((doc: any) => {
                     const docDataInDb = appwriteDocToRxDB<RxDocType>(doc, primaryKey, options.deletedField);

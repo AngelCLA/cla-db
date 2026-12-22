@@ -94,6 +94,9 @@ export class RxOneDriveReplicationState<RxDocType> extends RxReplicationState<Rx
 
 
 
+/**
+ * Documentation: https://rxdb.info/replication-microsoft-onedrive.html
+ */
 export async function replicateMicrosoftOneDrive<RxDocType>(
     options: SyncOptionsOneDrive<RxDocType>
 ): Promise<RxOneDriveReplicationState<RxDocType>> {
@@ -254,7 +257,7 @@ export async function replicateMicrosoftOneDrive<RxDocType>(
      * Instead of a signaling server, we use OneDrive itself
      * to exchange signaling data.
      */
-    if (options.live && options.pull) {
+    if (options.live) {
         ensureProcessNextTickIsSet();
         openStreamWhileStarted(replicationState, () => {
             replicationState.signalingState = new SignalingState(

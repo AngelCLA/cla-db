@@ -375,6 +375,50 @@ describe('replication-couchdb.test.ts', () => {
         });
     });
     describe('ISSUES', () => {
+        it('should pull all documents when a pull batch contains tombstones of documents that the client does not know', async () => {
+            const server = await SpawnServer.spawn();
+            for (const id of ['a', 'b', 'c']) {
+                const putResponse = await fetchWithCouchDBAuth(server.url + id, {
+                    method: 'PUT',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({ firstName: 'Alice', lastName: 'Kelso', age: 30 })
+                });
+                const putJson = await putResponse.json();
+                const deleteResponse = await fetchWithCouchDBAuth(server.url + id + '?rev=' + putJson.rev, {
+                    method: 'DELETE'
+                });
+                assert.strictEqual(deleteResponse.status, 200);
+            }
+            const writeResponse = await fetchWithCouchDBAuth(server.url + 'd', {
+                method: 'PUT',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ firstName: 'Bob', lastName: 'Kelso', age: 31 })
+            });
+            assert.strictEqual(writeResponse.status, 201);
+
+            const collection = await humansCollection.create(0);
+            const replicationState = replicateCouchDB({
+                replicationIdentifier: randomToken(10),
+                url: server.url,
+                collection,
+                fetch: fetchWithCouchDBAuth,
+                live: false,
+                pull: {
+                    batchSize: 3
+                }
+            });
+            const errors: any[] = [];
+            replicationState.error$.subscribe(err => errors.push(err));
+            await replicationState.awaitInitialReplication();
+            assert.deepStrictEqual(errors, []);
+
+            const doc = await collection.findOne('d').exec();
+            assert.ok(doc, 'document d must be pulled');
+            assert.strictEqual(doc.firstName, 'Bob');
+
+            await collection.database.close();
+            await server.close();
+        });
         it('#4299 CouchDB push is throwing error because of missing revision', async () => {
             const server = await SpawnServer.spawn();
 
@@ -465,6 +509,97 @@ describe('replication-couchdb.test.ts', () => {
             assert.strictEqual(serverDocs.length, 1);
             assert.strictEqual(serverDocs[0]._id, '3');
 
+            await collection.database.close();
+        });
+        it('should not pull the design documents of the CouchDB database', async () => {
+            const server = await SpawnServer.spawn();
+            const response = await fetchWithCouchDBAuth(server.url + '_design/schema', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    validate_doc_update: 'function (newDoc) { if (newDoc.forbidden) { throw { forbidden: "not allowed" }; } }'
+                })
+            });
+            assert.ok(response.ok);
+
+            const collection = await humansCollection.create(0);
+            await collection.insert(schemaObjects.humanData('local-doc'));
+            const replicationState = replicateCouchDB({
+                replicationIdentifier: randomToken(10),
+                url: server.url,
+                collection,
+                fetch: fetchWithCouchDBAuth,
+                live: true,
+                pull: {},
+                push: {}
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.awaitInitialReplication();
+
+            const serverDocs = await getAllServerDocs(server.url);
+            assert.deepStrictEqual(serverDocs.map(d => d._id).sort(), ['_design/schema', 'local-doc']);
+
+            /**
+             * A design document that is written while the replication runs
+             * must not be emitted by the live stream either.
+             */
+            await fetchWithCouchDBAuth(server.url + '_design/views', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ views: {} })
+            });
+            await fetchWithCouchDBAuth(server.url + 'remote-doc', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ firstName: 'remote', lastName: 'doc', age: 1 })
+            });
+            await waitUntil(async () => !!(await collection.findOne('remote-doc').exec()));
+            await replicationState.awaitInSync();
+
+            const localIds = (await collection.find().exec()).map(doc => doc.primary).sort();
+            assert.deepStrictEqual(localIds, ['local-doc', 'remote-doc']);
+
+            await replicationState.cancel();
+            await collection.database.close();
+        });
+        it('should pull all documents when a pull batch only contains design documents', async () => {
+            const server = await SpawnServer.spawn();
+            const putJson = async (id: string, body: any) => {
+                const response = await fetchWithCouchDBAuth(server.url + id, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                assert.ok(response.ok);
+            };
+            /**
+             * With a batchSize of 2, the first page of the _changes feed
+             * only contains the two design documents.
+             */
+            await putJson('_design/a', { views: {} });
+            await putJson('_design/b', { views: {} });
+            for (const id of ['doc-1', 'doc-2', 'doc-3']) {
+                await putJson(id, { firstName: id, lastName: 'doc', age: 1 });
+            }
+
+            const collection = await humansCollection.create(0);
+            const replicationState = replicateCouchDB({
+                replicationIdentifier: randomToken(10),
+                url: server.url,
+                collection,
+                fetch: fetchWithCouchDBAuth,
+                live: false,
+                pull: {
+                    batchSize: 2
+                }
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.awaitInitialReplication();
+
+            const localIds = (await collection.find().exec()).map(doc => doc.primary).sort();
+            assert.deepStrictEqual(localIds, ['doc-1', 'doc-2', 'doc-3']);
+
+            await replicationState.cancel();
             await collection.database.close();
         });
         it('should emit a readable error when CouchDB rejects the pushed documents', async () => {

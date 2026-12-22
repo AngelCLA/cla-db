@@ -12,6 +12,7 @@ import {
     MangoQuery,
     RxConflictHandler,
     RxDocumentData,
+    WithDeleted,
     RxStorageInstance,
     RxStorageInstanceReplicationState,
     awaitRxStorageReplicationIdle,
@@ -1095,6 +1096,124 @@ describe(testContext + ' (implementation: ' + config.storage.name + ')', () => {
             await ensureEqualState(masterInstance, forkInstance);
 
             cleanUp(replicationState, masterInstance);
+        });
+        it('masterChangeStream$ must not error when a later write removed the attachment of an emitted document', async () => {
+            const masterInstance = await createRxStorageInstance(0, undefined, undefined, true);
+            const replicationHandler = rxStorageInstanceToReplicationHandler(masterInstance, THROWING_CONFLICT_HANDLER, randomToken(10));
+            const emitted: RxDocumentData<HumanDocumentType>[] = [];
+            const errors: any[] = [];
+            const sub = replicationHandler.masterChangeStream$.subscribe({
+                next: ev => {
+                    if (ev !== 'RESYNC') {
+                        emitted.push(...ev.documents as any);
+                    }
+                },
+                error: err => errors.push(err)
+            });
+
+            const insertData = getDocData({
+                _attachments: {
+                    'a.txt': await getAttachmentWriteData()
+                }
+            });
+            await masterInstance.bulkWrite([{ document: insertData }], testContext);
+            const inserted = (await masterInstance.findDocumentsById([insertData.passportId], true))[0];
+            await waitUntil(() => emitted.length === 1);
+
+            const writeErrors: number[] = [];
+            let previous = inserted;
+            for (let i = 0; i < 5; i++) {
+                const updated = Object.assign(clone(previous), {
+                    age: ensureNotFalsy(previous.age) + 1,
+                    _rev: createRevision(randomToken(10), previous),
+                    _meta: { lwt: now() }
+                });
+                const result = await masterInstance.bulkWrite([{ previous, document: updated }], testContext);
+                writeErrors.push(result.error.length);
+                previous = updated;
+            }
+            const withoutAttachment = Object.assign(clone(previous), {
+                age: ensureNotFalsy(previous.age) + 1,
+                _attachments: {},
+                _rev: createRevision(randomToken(10), previous),
+                _meta: { lwt: now() }
+            });
+            const lastResult = await masterInstance.bulkWrite([{ previous, document: withoutAttachment }], testContext);
+            writeErrors.push(lastResult.error.length);
+            assert.deepStrictEqual(writeErrors, [0, 0, 0, 0, 0, 0]);
+
+            await waitUntil(() => errors.length > 0 || emitted.some(d => d.age === withoutAttachment.age));
+            assert.deepStrictEqual(errors.map(err => err.message), []);
+            const last = ensureNotFalsy(emitted[emitted.length - 1]);
+            assert.strictEqual(last.age, withoutAttachment.age);
+            assert.deepStrictEqual(last._attachments, {});
+
+            sub.unsubscribe();
+            await masterInstance.remove();
+        });
+        it('masterChangeStream$ must not error when the emitted document was purged before its attachments were read', async () => {
+            const masterInstance = await createRxStorageInstance(1, undefined, undefined, true);
+            const replicationHandler = rxStorageInstanceToReplicationHandler(masterInstance, THROWING_CONFLICT_HANDLER, randomToken(10));
+            const emitted: WithDeleted<HumanDocumentType>[] = [];
+            const errors: any[] = [];
+            const sub = replicationHandler.masterChangeStream$.subscribe({
+                next: ev => {
+                    if (ev !== 'RESYNC') {
+                        emitted.push(...ev.documents);
+                    }
+                },
+                error: err => errors.push(err)
+            });
+
+            const docData = getDocData();
+            const attachment = await getAttachmentWriteData();
+            const inserted = Object.assign(clone(docData), {
+                _attachments: {
+                    'a.txt': attachment
+                }
+            });
+            const updated = Object.assign(clone(docData), {
+                age: ensureNotFalsy(docData.age) + 1,
+                _attachments: {
+                    'a.txt': {
+                        digest: attachment.digest,
+                        length: attachment.length,
+                        type: attachment.type
+                    }
+                },
+                _rev: createRevision(randomToken(10), inserted),
+                _meta: { lwt: now() }
+            });
+            const deleted = Object.assign(clone(updated), {
+                _deleted: true,
+                _rev: createRevision(randomToken(10), updated),
+                _meta: { lwt: now() }
+            });
+
+            const insertResult = await masterInstance.bulkWrite([{ document: inserted }], testContext);
+            const [updateResult, deleteResult] = await Promise.all([
+                masterInstance.bulkWrite([{ previous: inserted, document: updated }], testContext),
+                masterInstance.bulkWrite([{ previous: updated, document: deleted }], testContext)
+                    .then(result => masterInstance.cleanup(0).then(() => result))
+            ]);
+            assert.deepStrictEqual([insertResult, updateResult, deleteResult].map(result => result.error.length), [0, 0, 0]);
+            /**
+             * The storage can run in another JavaScript realm (like the electron main process)
+             * whose now() is behind the now() of the test process.
+             * Then the first cleanup() does not purge the document
+             * because its _meta.lwt is still in the future for the storage.
+             */
+            await waitUntil(async () => {
+                await masterInstance.cleanup(0);
+                const [afterCleanup] = await masterInstance.findDocumentsById([inserted.passportId], true);
+                return !afterCleanup;
+            });
+
+            await waitUntil(() => errors.length > 0 || emitted.some(d => d._deleted));
+            assert.deepStrictEqual(errors.map(err => err.message), []);
+
+            sub.unsubscribe();
+            await masterInstance.remove();
         });
     });
     describe('stability', () => {
