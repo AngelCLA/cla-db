@@ -213,7 +213,7 @@ function isInFreeFormObject(jsonSchema: JsonSchema, path: string): boolean {
             ...(current.allOf || [])
         ];
         const restPath = parts.slice(i).join('.');
-        if (subSchemas.some(subSchema => isInFreeFormObject(subSchema, restPath))) {
+        if (subSchemas.some(subSchema => isObjectSubSchema(subSchema) && isInFreeFormObject(subSchema, restPath))) {
             return true;
         }
         if (current.properties && !current.additionalProperties) {
@@ -227,6 +227,19 @@ function isInFreeFormObject(jsonSchema: JsonSchema, path: string): boolean {
         }
     }
     return !!current;
+}
+
+function isObjectSubSchema(schema: JsonSchema): boolean {
+    const type = schema.type;
+    return !!(
+        schema.properties ||
+        schema.patternProperties ||
+        schema.anyOf ||
+        schema.oneOf ||
+        schema.allOf ||
+        type === 'object' ||
+        (Array.isArray(type) && type.includes('object'))
+    );
 }
 
 function getPatternPropertiesSchema(schema: JsonSchema, key: string): JsonSchema | undefined {
