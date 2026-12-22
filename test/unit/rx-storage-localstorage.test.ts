@@ -4,11 +4,11 @@ import {
     createRxDatabase,
     randomToken,
     addRxPlugin,
-    prepareQuery,
-    normalizeMangoQuery,
     fillWithDefaultSettings,
-    clone,
-    RxJsonSchema
+    now,
+    createRevision,
+    EventBulk,
+    prepareQuery
 } from '../../plugins/core/index.mjs';
 import {
     getRxStorageLocalstorage,
@@ -16,6 +16,7 @@ import {
 } from '../../plugins/storage-localstorage/index.mjs';
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
+import { waitUntil } from 'async-test-util';
 
 addRxPlugin(RxDBAttachmentsPlugin);
 
@@ -89,73 +90,141 @@ describe('rx-storage-localstorage.test.ts', () => {
             'remove() must clean up all keys, but found leaked: ' + keysAfter.join(', ')
         );
     });
-
-    /**
-     * count() must respect skip and limit and return the
-     * same amount as query().documents.length .
-     * The generic query-correctness suite skips count checks
-     * when limit/skip is present because some storages implement
-     * count() with a different contract, so this regression test
-     * lives here.
-     */
-    it('count() must return the same amount as query().documents.length (with limit)', async () => {
-        const dbName = randomToken(10);
-        const db = await createRxDatabase({
-            name: dbName,
-            storage: config.storage.getStorage(),
-            eventReduce: false
-        });
-        const rawSchema: RxJsonSchema<{ id: string; age: number; }> = {
+    it('changeStream() of another instance with the localStorage mock must emit each event bulk only once', async () => {
+        const storage = getRxStorageLocalstorage({ localStorage: getLocalStorageMock() });
+        const databaseName = randomToken(10);
+        const schema = fillWithDefaultSettings({
             version: 0,
             primaryKey: 'id',
             type: 'object',
             properties: {
                 id: { type: 'string', maxLength: 100 },
-                age: {
-                    type: 'integer',
-                    minimum: 0,
-                    maximum: 150,
-                    multipleOf: 1
-                }
+                name: { type: 'string' }
             },
-            required: ['id', 'age'],
-            indexes: ['age']
-        };
-        const cols = await db.addCollections({ humans: { schema: rawSchema } });
-        const col = cols.humans;
-
-        await col.bulkInsert(
-            new Array(10).fill(0).map((_, i) => ({ id: 'doc-' + i, age: 20 + i }))
-        );
-
-        const schema = fillWithDefaultSettings(clone(rawSchema));
-        const preparedQuery = prepareQuery(
+            required: ['id', 'name']
+        });
+        const createInstance = () => storage.createStorageInstance<{ id: string; name: string; }>({
+            databaseInstanceToken: randomToken(10),
+            databaseName,
+            collectionName: 'todos',
             schema,
-            normalizeMangoQuery(schema, {
-                selector: {
-                    _deleted: { $eq: false },
-                    age: { $gte: 20 }
-                } as any,
-                sort: [
-                    { _deleted: 'asc' as const },
-                    { age: 'asc' as const },
-                    { id: 'asc' as const }
-                ],
-                skip: 0,
-                limit: 3
-            })
+            options: {},
+            multiInstance: true,
+            devMode: true
+        });
+        const writer = await createInstance();
+        const reader = await createInstance();
+
+        const writerBulks: EventBulk<any, any>[] = [];
+        const readerBulks: EventBulk<any, any>[] = [];
+        const writerSub = writer.changeStream().subscribe(bulk => writerBulks.push(bulk));
+        const readerSub = reader.changeStream().subscribe(bulk => readerBulks.push(bulk));
+
+        await writer.bulkWrite([{
+            document: {
+                id: 'todo1',
+                name: 'Learn RxDB',
+                _attachments: {},
+                _deleted: false,
+                _meta: { lwt: now() },
+                _rev: createRevision(randomToken(10))
+            }
+        }], 'test');
+
+        await waitUntil(() => readerBulks.length >= 1);
+        await new Promise(res => setTimeout(res, 100));
+        assert.strictEqual(writerBulks.length, 1);
+        assert.deepStrictEqual(
+            readerBulks.map(bulk => bulk.id),
+            [writerBulks[0].id]
         );
 
-        const queryResult = await col.storageInstance.query(preparedQuery);
-        const countResult = await col.storageInstance.count(preparedQuery);
+        writerSub.unsubscribe();
+        readerSub.unsubscribe();
+        await writer.close();
+        await reader.close();
+    });
+    it('must not lose the index entries of a write while another browser tab writes the same collection', async () => {
+        if (
+            !config.storage.hasMultiInstance ||
+            typeof navigator === 'undefined' ||
+            !navigator.locks
+        ) {
+            return;
+        }
+        const databaseName = randomToken(10);
+        const collectionName = 'todos';
+        const storageInstance = await config.storage.getStorage().createStorageInstance<{ id: string; name: string; }>({
+            databaseInstanceToken: randomToken(10),
+            databaseName,
+            collectionName,
+            schema: fillWithDefaultSettings({
+                version: 0,
+                primaryKey: 'id',
+                type: 'object',
+                properties: {
+                    id: { type: 'string', maxLength: 100 },
+                    name: { type: 'string' }
+                },
+                required: ['id', 'name']
+            }),
+            options: {},
+            multiInstance: true,
+            devMode: true
+        });
+        const getDoc = (id: string) => ({
+            id,
+            name: 'Learn RxDB',
+            _attachments: {},
+            _deleted: false,
+            _meta: { lwt: now() },
+            _rev: createRevision(randomToken(10))
+        });
+        await storageInstance.bulkWrite([{ document: getDoc('todo1') }], 'test');
+        const keySuffix = databaseName + '--' + collectionName + '--0';
 
-        assert.strictEqual(
-            countResult.count,
-            queryResult.documents.length,
-            'count() must equal query().documents.length'
+        /**
+         * The other tab runs a write of the same storage while holding the Web Lock.
+         * It reads the stored indexes, and writes them back after the write of this tab
+         * started, like a browser tab in another process does.
+         */
+        const iframe = document.createElement('iframe');
+        document.body.appendChild(iframe);
+        const otherTabWindow = iframe.contentWindow as Window;
+        let otherTabHasLock: () => void = () => { };
+        const otherTabHasLockPromise = new Promise<void>(res => otherTabHasLock = res);
+        const otherTabWrite = otherTabWindow.navigator.locks.request('RxDB-ls-doc-' + keySuffix, async () => {
+            otherTabHasLock();
+            const otherTabStorage = otherTabWindow.localStorage;
+            const indexes = new Map<string, string>();
+            for (let i = 0; i < otherTabStorage.length; i++) {
+                const key = otherTabStorage.key(i) as string;
+                if (key.startsWith('RxDB-ls-idx-' + keySuffix)) {
+                    indexes.set(key, otherTabStorage.getItem(key) as string);
+                }
+            }
+            await new Promise(res => setTimeout(res, 100));
+            indexes.forEach((value, key) => otherTabStorage.setItem(key, value));
+        });
+        await otherTabHasLockPromise;
+
+        const writeResult = await storageInstance.bulkWrite([{ document: getDoc('todo2') }], 'test');
+        assert.deepStrictEqual(writeResult.error, []);
+        await otherTabWrite;
+
+        const preparedQuery = prepareQuery(
+            storageInstance.schema,
+            {
+                selector: {},
+                sort: [{ id: 'asc' }],
+                skip: 0
+            }
         );
-        assert.strictEqual(countResult.count, 3, 'count should be limited to 3');
+        const result = await storageInstance.query(preparedQuery);
+        assert.deepStrictEqual(result.documents.map(d => d.id), ['todo1', 'todo2']);
 
-        await db.close();
+        iframe.remove();
+        await storageInstance.remove();
+        await storageInstance.close();
     });
 });

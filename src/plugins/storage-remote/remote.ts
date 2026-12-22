@@ -1,5 +1,6 @@
 import { filter, Subscription } from 'rxjs';
 import type {
+    BulkWriteRow,
     RxStorageInstance,
     RxStorageInstanceCreationParams
 } from '../../types/index.d.ts';
@@ -8,7 +9,11 @@ import {
     ensureNotFalsy,
     RXDB_VERSION
 } from '../../plugins/utils/index.ts';
-import { createAnswer, createErrorAnswer } from './storage-remote-helpers.ts';
+import {
+    createAnswer,
+    createErrorAnswer,
+    getAttachmentDigests
+} from './storage-remote-helpers.ts';
 import type {
     MessageFromRemote,
     MessageToRemote,
@@ -80,7 +85,9 @@ export function exposeRxStorageRemote(settings: RxStorageRemoteExposeSettings): 
                     existingSchema: storageInstance.schema
                 }));
             }
-            return Promise.resolve(storageInstance);
+            return Promise.resolve(Object.assign({}, storageInstance, {
+                bulkWrite: ensureNotFalsy(storageInstance.bulkWriteUnchanged)
+            }));
         } else {
             throw new Error('no base given');
         }
@@ -199,11 +206,16 @@ export function exposeRxStorageRemote(settings: RxStorageRemoteExposeSettings): 
         );
 
         let connectionClosed = false;
+        let onCloseOwner: { onClose: (() => any)[]; } | undefined;
+        const onCloseHandler = () => closeThisConnectionOnInstanceClose();
         function closeThisConnection() {
             if (connectionClosed) {
                 return;
             }
             connectionClosed = true;
+            if (onCloseOwner) {
+                onCloseOwner.onClose = onCloseOwner.onClose.filter(fn => fn !== onCloseHandler);
+            }
             subs.forEach(sub => sub.unsubscribe());
             ensureNotFalsy(state).connectionIds.delete(connectionId);
             instanceByFullName.delete(fullName);
@@ -242,11 +254,8 @@ export function exposeRxStorageRemote(settings: RxStorageRemoteExposeSettings): 
         if ((settings as RxStorageRemoteExposeSettingsRxDatabase).database) {
             const database = (settings as RxStorageRemoteExposeSettingsRxDatabase).database;
             const collection = database.collections[collectionName];
-            if (collection) {
-                collection.onClose.push(() => closeThisConnectionOnInstanceClose());
-            } else {
-                database.onClose.push(() => closeThisConnectionOnInstanceClose());
-            }
+            onCloseOwner = collection ? collection : database;
+            onCloseOwner.onClose.push(onCloseHandler);
         }
 
         subs.push(
@@ -308,6 +317,21 @@ export function exposeRxStorageRemote(settings: RxStorageRemoteExposeSettings): 
                             message.params[0],
                             message.params[1]
                         );
+                    } else if (message.method === 'bulkWrite') {
+                        const rows: BulkWriteRow<any>[] = message.params[0];
+                        const digestsBefore = rows.map(row => getAttachmentDigests(row));
+                        result = await storageInstance.bulkWrite(rows, message.params[1]);
+                        const changedAttachmentDigests: [number, string, string][] = [];
+                        rows.forEach((row, rowIndex) => {
+                            Object.entries(getAttachmentDigests(row)).forEach(([attachmentId, digest]) => {
+                                if (digestsBefore[rowIndex][attachmentId] !== digest) {
+                                    changedAttachmentDigests.push([rowIndex, attachmentId, digest]);
+                                }
+                            });
+                        });
+                        if (changedAttachmentDigests.length > 0) {
+                            result = Object.assign({}, result, { changedAttachmentDigests });
+                        }
                     } else {
                         result = await (storageInstance as any)[message.method](
                             message.params[0],

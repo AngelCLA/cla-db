@@ -571,6 +571,13 @@ export type WrappedRxStorageInstance<RxDocumentType, Internals, InstanceCreation
      * change events, but it always emits them before bulkWrite() resolves.
      */
     pendingWrites?: Set<Promise<unknown>>;
+    /**
+     * Writes the rows to the original storage instance as they are,
+     * without setting a new _rev and _meta.lwt.
+     * Used when the rows already come from another RxDatabase,
+     * like from the client of the remote storage.
+     */
+    bulkWriteUnchanged?: RxStorageInstance<RxDocumentType, Internals, InstanceCreationOptions>['bulkWrite'];
 };
 
 /**
@@ -605,9 +612,26 @@ export function getWrappedStorageInstance<
         return writePromise;
     }
 
+    function bulkWriteUnchanged(
+        rows: BulkWriteRow<RxDocType>[],
+        context: string
+    ) {
+        if (HOOKS.preStorageWrite.length > 0) {
+            runPluginHooks('preStorageWrite', {
+                storageInstance,
+                rows,
+                context
+            });
+        }
+        return trackPendingWrite(database.lockedRun(
+            () => storageInstance.bulkWrite(rows, context)
+        ));
+    }
+
     const ret: WrappedRxStorageInstance<RxDocType, Internals, InstanceCreationOptions> = {
         originalStorageInstance: storageInstance,
         pendingWrites,
+        bulkWriteUnchanged,
         schema: storageInstance.schema,
         internals: storageInstance.internals,
         collectionName: storageInstance.collectionName,
@@ -696,20 +720,7 @@ export function getWrappedStorageInstance<
                 }
             }
 
-            if (HOOKS.preStorageWrite.length > 0) {
-                runPluginHooks('preStorageWrite', {
-                    storageInstance: this.originalStorageInstance,
-                    rows: toStorageWriteRows,
-                    context
-                });
-            }
-
-            const writeResult = await trackPendingWrite(database.lockedRun(
-                () => storageInstance.bulkWrite(
-                    toStorageWriteRows,
-                    context
-                )
-            ));
+            const writeResult = await bulkWriteUnchanged(toStorageWriteRows, context);
 
             /**
              * The RxStorageInstance MUST NOT allow to insert already _deleted documents,
@@ -879,6 +890,14 @@ export function ensureRxStorageInstanceParamsAreCorrect(
     ) {
         throw newRxError('UT7', { args: { params } });
     }
+}
+
+export function applySkipAndLimitToCount(
+    count: number,
+    query: FilledMangoQuery<any>
+): number {
+    const countAfterSkip = Math.max(count - (query.skip || 0), 0);
+    return typeof query.limit === 'number' ? Math.min(countAfterSkip, query.limit) : countAfterSkip;
 }
 
 export function hasEncryption(jsonSchema: RxJsonSchema<any>): boolean {

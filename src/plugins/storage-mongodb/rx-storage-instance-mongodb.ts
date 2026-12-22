@@ -44,10 +44,11 @@ import {
     ObjectId,
     ClientSession
 } from 'mongodb';
-import { categorizeBulkWriteRows } from '../../rx-storage-helper.ts';
+import { applySkipAndLimitToCount, categorizeBulkWriteRows } from '../../rx-storage-helper.ts';
 import {
     MONGO_ID_SUBSTITUTE_FIELDNAME,
     MONGO_OPTIONS_DRIVER_INFO,
+    MONGO_PRIMARY_KEY_UNIQUE_INDEX_NAME,
     getMongoDBIndexName,
     prepareMongoDBQuery,
     swapMongoToRxDoc,
@@ -109,17 +110,27 @@ export class RxStorageInstanceMongoDB<RxDocType> implements RxStorageInstance<
             const arIndex = isMaybeReadonlyArray(index) ? index.slice(0) : [index];
             return arIndex;
         });
-        indexes.push([this.inMongoPrimaryPath]);
 
         this.mongoCollectionPromise = this.mongoDatabase.createCollection(collectionName)
             .then(async (mongoCollection: MongoCollection<any>) => {
-                await mongoCollection.createIndexes(
-                    indexes.map(index => {
+                await mongoCollection.createIndexes([
+                    ...indexes.map(index => {
                         const mongoIndex: any = {};
                         index.forEach(field => mongoIndex[field] = 1);
                         return { name: getMongoDBIndexName(index), key: mongoIndex };
-                    })
-                );
+                    }),
+                    /**
+                     * Parallel upserts of the same primary key
+                     * only end up in a single document when
+                     * the primary key has a unique index.
+                     * @link https://www.mongodb.com/docs/manual/reference/method/db.collection.findOneAndUpdate/#upsert-with-unique-index
+                     */
+                    {
+                        name: MONGO_PRIMARY_KEY_UNIQUE_INDEX_NAME,
+                        key: { [this.inMongoPrimaryPath]: 1 },
+                        unique: true
+                    }
+                ]);
 
                 /**
                  * TODO in a setup where multiple servers run node.js
@@ -389,7 +400,7 @@ export class RxStorageInstanceMongoDB<RxDocType> implements RxStorageInstance<
         const count = await mongoCollection.countDocuments(preparedQuery.mongoSelector);
         this.runningOperations.next(this.runningOperations.getValue() - 1);
         return {
-            count,
+            count: applySkipAndLimitToCount(count, originalPreparedQuery.query),
             mode: 'fast'
         };
     }
@@ -465,5 +476,6 @@ export async function createMongoDBStorageInstance<RxDocType>(
         settings,
         mongoClient
     );
+    await instance.mongoCollectionPromise;
     return instance;
 }

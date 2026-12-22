@@ -42,8 +42,6 @@ import {
 import { pushAtSortPosition } from 'array-push-at-sort-position';
 import { boundEQ, boundGE, boundGT, boundLE, boundLT } from '../storage-memory/binary-search-bounds.ts';
 
-export const RX_STORAGE_NAME_LOCALSTORAGE = 'localstorage';
-
 
 export type LocalstorageStorageInternals<RxDocType = any> = {
     indexes: ById<IndexMeta<RxDocType>>;
@@ -194,10 +192,6 @@ export class RxStorageInstanceLocalstorage<RxDocType> implements RxStorageInstan
         documentWrites: BulkWriteRow<RxDocType>[],
         context: string
     ): Promise<RxStorageBulkWriteResponse<RxDocType>> {
-        const ret: RxStorageBulkWriteResponse<RxDocType> = {
-            error: []
-        };
-
         /**
          * Pre-convert all Blob attachment data to base64 BEFORE
          * calling categorizeBulkWriteRows. localStorage has no transactions
@@ -219,7 +213,17 @@ export class RxStorageInstanceLocalstorage<RxDocType> implements RxStorageInstan
                 }
             })
         );
+        return runInCrossTabLock(this, () => this.bulkWriteWithBase64Attachments(documentWrites, context, attachmentBase64Map));
+    }
 
+    private bulkWriteWithBase64Attachments(
+        documentWrites: BulkWriteRow<RxDocType>[],
+        context: string,
+        attachmentBase64Map: Map<Blob, string>
+    ): Promise<RxStorageBulkWriteResponse<RxDocType>> {
+        const ret: RxStorageBulkWriteResponse<RxDocType> = {
+            error: []
+        };
         const docsInDb = new Map<RxDocumentData<RxDocType>[StringKeys<RxDocType>] | string, RxDocumentData<RxDocType>>();
         documentWrites.forEach(row => {
             const docId = row.document[this.primaryPath];
@@ -253,6 +257,7 @@ export class RxStorageInstanceLocalstorage<RxDocType> implements RxStorageInstan
 
                 // update the indexes
                 const docId = row.document[this.primaryPath] as string;
+                const docInDb = docsInDb.get(docId);
                 Object.values(this.internals.indexes).forEach((idx, i) => {
                     const indexValue = indexValues[i];
                     const newIndexString = idx.getIndexableString(row.document);
@@ -265,8 +270,8 @@ export class RxStorageInstanceLocalstorage<RxDocType> implements RxStorageInstan
                         sortByIndexStringComparator,
                         0
                     );
-                    if (row.previous) {
-                        const previousIndexString = idx.getIndexableString(row.previous);
+                    if (docInDb) {
+                        const previousIndexString = idx.getIndexableString(docInDb);
                         if (previousIndexString === newIndexString) {
                             /**
                              * Performance shortcut.
@@ -515,6 +520,10 @@ export class RxStorageInstanceLocalstorage<RxDocType> implements RxStorageInstan
         return this.changes$.asObservable();
     }
     cleanup(minimumDeletedTime: number): Promise<boolean> {
+        return runInCrossTabLock(this, () => this.cleanupNow(minimumDeletedTime));
+    }
+
+    private cleanupNow(minimumDeletedTime: number): Promise<boolean> {
         const maxDeletionTime = now() - minimumDeletedTime;
         const cleanupIndex = getCleanupIndex(this.primaryPath);
         const indexValue = this.getIndex(cleanupIndex);
@@ -600,7 +609,10 @@ export class RxStorageInstanceLocalstorage<RxDocType> implements RxStorageInstan
     remove(): Promise<void> {
         ensureNotRemoved(this);
         this.removed = true;
+        return runInCrossTabLock(this, () => this.removeNow());
+    }
 
+    private removeNow(): Promise<void> {
         // delete changes
         this.changeStreamSub.unsubscribe();
         this.localStorage.removeItem(this.changestreamStorageKey);
@@ -642,6 +654,24 @@ export class RxStorageInstanceLocalstorage<RxDocType> implements RxStorageInstan
         })();
         return this.closed;
     }
+}
+
+/**
+ * localStorage has no transactions, so the read-modify-write
+ * of the stored indexes must not run in parallel in other browser tabs.
+ */
+function runInCrossTabLock<T>(
+    instance: RxStorageInstanceLocalstorage<any>,
+    fn: () => Promise<T>
+): Promise<T> {
+    if (
+        instance.multiInstance &&
+        typeof navigator !== 'undefined' &&
+        navigator.locks
+    ) {
+        return navigator.locks.request(instance.docsKey, fn);
+    }
+    return fn();
 }
 
 export async function createLocalstorageStorageInstance<RxDocType>(
