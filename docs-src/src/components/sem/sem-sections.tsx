@@ -15,6 +15,7 @@ import { VideoBox } from '../video-box';
 import { SemArrow, SemCheckMarker, SemCrossMarker } from './sem-icons';
 import { NotificationBlock } from '../notification-block';
 import { IconWarning } from '../icons/warning';
+import { iconAlt } from '../icon-alt';
 export { AgentPrompt, DEFAULT_AGENT_PROMPT } from '../agent-prompt';
 
 /**
@@ -249,7 +250,7 @@ export function SplitHero(props: {
     }}>
         <div style={{ ...semStyles.inner, display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'center' }}>
             <div style={{ flex: '1 1 420px', minWidth: 0 }}>
-                {props.iconUrl ? <img src={props.iconUrl} alt="" style={{ display: 'block', height: 44, marginBottom: 18 }} /> : null}
+                {props.iconUrl ? <img src={props.iconUrl} alt={iconAlt(props.iconUrl)} aria-hidden style={{ display: 'block', height: 44, marginBottom: 18 }} /> : null}
                 {props.eyebrow ? <div style={semStyles.eyebrow}>{props.eyebrow}</div> : null}
                 <h1 className="sem-h1" style={{
                     fontSize: 44,
@@ -276,10 +277,18 @@ export function CenteredHero(props: {
     text: ReactNode;
     below?: ReactNode;
     visual?: ReactNode;
+    /**
+     * (optional) Maximum width of the visual in pixels. [default=860]
+     */
+    visualMaxWidth?: number;
+    /**
+     * (optional) Shows the hero without its background gradient. [default=false]
+     */
+    plainBackground?: boolean;
 }) {
     return <section className="rxui-hero-centered sem-hero" style={{
         ...semStyles.section,
-        background: 'radial-gradient(ellipse at 50% -10%, rgba(237, 22, 143, 0.30), transparent 60%), #0D0F18',
+        background: props.plainBackground ? '#0D0F18' : 'radial-gradient(ellipse at 50% -10%, rgba(237, 22, 143, 0.30), transparent 60%), #0D0F18',
         textAlign: 'center',
     }}>
         <div style={{ ...semStyles.inner, maxWidth: 860 }}>
@@ -288,7 +297,7 @@ export function CenteredHero(props: {
             <p style={{ ...semStyles.lead, fontSize: 19, marginBottom: 32 }}>{props.text}</p>
             {props.below}
         </div>
-        {props.visual ? <div style={{ ...semStyles.inner, maxWidth: 860, marginTop: 48, textAlign: 'left' }}>{props.visual}</div> : null}
+        {props.visual ? <div style={{ ...semStyles.inner, maxWidth: props.visualMaxWidth ?? 860, marginTop: 48, textAlign: 'left' }}>{props.visual}</div> : null}
     </section>;
 }
 
@@ -951,7 +960,7 @@ export function OfferCard(props: {
  * only loads after the click, so the page stays fast.
  */
 
-export function SemVideo(props: { videoId: string; title: string; duration: string; startAt?: number; thumbnail?: string; }) {
+export function SemVideo(props: { videoId: string; title: string; duration: string; uploadDate: string; startAt?: number; thumbnail?: string; }) {
     return <VideoBox
         className="rxui-video"
         dark={false}
@@ -960,6 +969,7 @@ export function SemVideo(props: { videoId: string; title: string; duration: stri
         videoId={props.videoId}
         title={props.title}
         duration={props.duration}
+        uploadDate={props.uploadDate}
         startAt={props.startAt}
         thumbnail={props.thumbnail}
         onOpen={() => triggerTrackingEvent('sem_video_open', 0.4)}
