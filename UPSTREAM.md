@@ -31,7 +31,7 @@ Every CLA DB release records the exact upstream version and commit in two places
 
 ## Exact 0.1.2 Ancestry
 
-The immutable foundation is RxDB `17.6.0+522`, `9d5849cf4c695ffc27d60e134b2039539e77a9b0`, still recorded in `package.json#claDb`. Storage compatibility remains `17.6.0`.
+The 0.1.2 foundation was RxDB `17.6.0+522`, `9d5849cf4c695ffc27d60e134b2039539e77a9b0`. This is historical ancestry; current upstream metadata is recorded in `package.json#claDb`.
 
 Nine additional upstream commits through `d08621c7e26859e017a78a9615f5951fd4803b18` were **merged**, via `515bb00884` and `e41bc43cfb`. They are not cherry-picks and do not replace the foundation metadata:
 
@@ -48,6 +48,14 @@ Nine additional upstream commits through `d08621c7e26859e017a78a9615f5951fd4803b
 | `d08621c7e26859e017a78a9615f5951fd4803b18` | Correct RxServer `startRxServer()` documentation |
 
 Reproduce the ancestry inventory with `git log --format='%H %s' 9d5849cf4c695ffc27d60e134b2039539e77a9b0..d08621c7e2`. Fork-specific changes are recorded separately in [CLA_CHANGELOG.md](./CLA_CHANGELOG.md), not attributed to these commits. Do not rewrite the original RxDB changelog.
+
+## Sync Through 17.7.2 Plus 70
+
+The current sync target is `cf21be1d7baa8059de7daec6d01c55325c9bc3dc`, 70 commits after RxDB `17.7.2`. `package.json#claDb` records this target and sets `upstreamVersion` to `17.7.2`. The previous foundation remains part of the history below. The `DM5` version check compares major versions; this alone does not prove storage interoperability. Run `scripts/verify-storage-compat.mjs` against the built candidate before release.
+
+Remote storage checks exact RxDB versions, so 17.6.0 and 17.7.2 clients and servers can reject each other. Coordinate remote client and server upgrades, and verify storage compatibility before deployment. The major-version `DM5` check does not establish remote protocol or data interoperability.
+
+The merge conflicts in `README.md`, `docs-src/docusaurus.config.ts`, and `docs-src/src/pages/index.tsx` retained the fork versions. The upstream `build.yml`, `main.yml`, `release.yml`, and `test-without-fix.yml` workflows remain removed. `package.json` keeps the CLA DB identity and fork-specific overrides while taking upstream dependency versions.
 
 ## Exact 0.1.3 Sync
 

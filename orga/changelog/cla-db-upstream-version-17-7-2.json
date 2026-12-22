@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "Align CLA DB's upstream version contract with RxDB 17.7.2 and retain cross-version storage verification.",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/commit/cf21be1d7baa8059de7daec6d01c55325c9bc3dc",
+            "linkText": "Upstream sync target"
+        }
+    ],
+    "priority": 5
+}
