@@ -26,7 +26,8 @@ export function PremiumBlock(props: {
                 <IconPremium />
                 </div>
                 <span>
-                    This plugin is part of <a href="/premium/">RxDB Premium</a>. It is not part of the default RxDB module.
+                    {/* CLA-DB: clarify that upstream RxDB Premium plugins are not included in this fork. */}
+                    This plugin belongs to upstream RxDB Premium and is not included in CLA DB (<code>@clatech/db</code>).
                 </span>
             </div>
             {props.children && <div style={{ marginTop: 6 }}>{props.children}</div>}

@@ -1,9 +1,5 @@
 export const replicationLinks = [
-  {
-    url: '/replication-server.html',
-    label: 'RxServer',
-    iconUrl: '/files/logo/logo.svg',
-  },
+  // CLA-DB: RxServer is not part of this fork.
   {
     url: '/replication-graphql.html',
     label: 'GraphQL',

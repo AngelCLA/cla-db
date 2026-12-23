@@ -3,18 +3,18 @@
 ## Overview
 
 CLA DB (`@clatech/db`) is a minimal, Apache 2.0 fork of [RxDB](https://github.com/pubkey/rxdb) maintained by CLA Tech.
-It provides a reactive, local-first NoSQL database engine for JavaScript and TypeScript. Browser and Node.js usage depends on the selected storage. Electron, React Native, Capacitor, Deno, and Bun remain integration targets, not a verified 0.1.3 support matrix. See [consumer and compatibility evidence](./release/0.1.2/COMPATIBILITY.md) for the published `0.1.2` release.
+It provides a reactive, local-first NoSQL database engine for JavaScript and TypeScript. Browser and Node.js usage depends on the selected storage, and package-manager lanes cover npm, pnpm, Yarn, Bun, and Deno in CI. Electron, React Native, and Capacitor remain integration targets, not verified `0.1.4` CI lanes. See [compatibility evidence](./release/0.1.4/COMPATIBILITY.md) for the published `0.1.4` release.
 
 - **Fork repository**: `https://github.com/AngelCLA/cla-db`
 - **Upstream repository**: `https://github.com/pubkey/rxdb`
-- **Upstream base (v0.1.0)**: RxDB `17.6.0+522` (commit `9d5849cf4c695ffc27d60e134b2039539e77a9b0`)
+- **Upstream base (v0.1.0)**: RxDB `17.6.0+522` (commit `9d5849cf4c695ffc27d60e134b2039539e77a9b0`); **current sync (v0.1.4)**: RxDB `17.7.2+70` (commit `cf21be1d7baa8059de7daec6d01c55325c9bc3dc`)
 - **Primary initial use case**: Field-sales credit furniture application requiring full offline operation, multi-collection domain modeling (>13 collections), local persistence across restarts, and deferred bidirectional synchronization.
 
 ## Design Principles
 
 1. **Minimal fork, maximum compatibility**: Keep diffs against upstream RxDB small, isolated, and clearly marked with `// CLA-DB:` comments.
 2. **Public API compatibility**: Preserve RxDB public APIs, plugin architecture (`addRxPlugin`), storage interfaces (`RxStorage` / `RxStorageInstance`), and replication protocol.
-3. **Storage-format compatibility**: Keep on-disk internal prefixes (`_rxdb_internal`, `rxdatabase_storage_local`, `BroadcastChannel('RxDB:|...')`) and `plugin.rxdb === true` intact. Decouple `package.json#version` (`0.1.3` candidate) from `RXDB_VERSION` (`17.6.0` via `package.json#claDb.upstreamVersion`) so on-disk compatibility checks in `src/rx-database-internal-store.ts` continue to recognize RxDB 17 format databases without `DM5` errors.
+3. **Storage-format compatibility**: Keep on-disk internal prefixes (`_rxdb_internal`, `rxdatabase_storage_local`, `BroadcastChannel('RxDB:|...')`) and `plugin.rxdb === true` intact. Decouple `package.json#version` (`0.1.4`) from `RXDB_VERSION` (`17.7.2` via `package.json#claDb.upstreamVersion`) so on-disk compatibility checks in `src/rx-database-internal-store.ts` continue to recognize RxDB 17 format databases without `DM5` errors.
 4. **Clean-room open-source boundary**: Do not include, copy, or reverse-engineer proprietary RxDB Premium plugins or falsify Premium flags.
 5. **External extensibility**: Build future CLA Tech adapters and tooling as separate packages over public core interfaces rather than embedding them in `src/`.
 

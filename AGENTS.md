@@ -3,7 +3,7 @@
 ## Project Overview
 - **Project**: CLA DB (`@clatech/db`), a minimal Apache 2.0 fork of [RxDB](https://github.com/pubkey/rxdb) maintained by CLA Tech.
 - **Repository**: `https://github.com/AngelCLA/cla-db`
-- **Upstream**: `https://github.com/pubkey/rxdb` (v0.1.0 base: RxDB `17.6.0+522`, commit `9d5849cf4c695ffc27d60e134b2039539e77a9b0`)
+- **Upstream**: `https://github.com/pubkey/rxdb` (current v0.1.4 sync: RxDB `17.7.2+70`, commit `cf21be1d7baa8059de7daec6d01c55325c9bc3dc`; initial v0.1.0 base: `17.6.0+522`, commit `9d5849cf4c695ffc27d60e134b2039539e77a9b0`)
 - **Language**: TypeScript (ES modules)
 - **State Management**: Reactive (RxJS Observables)
 - **Paths**: Source code in `src/`, tests in `test/`, fork docs at repo root (`SYSTEM_DESIGN.md`, `ROADMAP.md`, `UPSTREAM.md`, `CLA_CHANGELOG.md`, `CONTRIBUTING.md`), upstream docs source in `docs-src/`.
@@ -12,7 +12,7 @@
 - **Minimal fork, maximum compatibility**: Keep diffs against upstream RxDB small, isolated, and clearly marked with `// CLA-DB:` comments so future upstream merges stay clean.
 - **No proprietary code**: Never copy, port, or enable RxDB Premium proprietary plugins. Never falsify Premium flags or alter Premium license validation.
 - **Public API & storage compatibility**: Preserve RxDB public APIs, `OPEN_COLLECTIONS` cleanup tracking, `plugin.rxdb === true`, and internal storage prefixes (`_rxdb_internal`, `rxdatabase_storage_local`, `BroadcastChannel('RxDB:|...')`).
-- **Version decoupling**: `package.json#version` tracks CLA DB SemVer (`0.1.0`), while `RXDB_VERSION` is driven by `package.json#claDb.upstreamVersion` (`17.6.0`) via `scripts/update-version-variable.mjs` so on-disk compatibility checks (`DM5`) stay aligned with RxDB 17 format.
+- **Version decoupling**: `package.json#version` tracks CLA DB SemVer (`0.1.4`), while `RXDB_VERSION` is driven by `package.json#claDb.upstreamVersion` (`17.7.2`) via `scripts/update-version-variable.mjs` so on-disk compatibility checks (`DM5`) stay aligned with RxDB 17 format.
 - **External extensions only**: Future adapters (Cloudflare Workers + D1, R2, custom SQLite, custom OPFS, diagnostics, visual inspector) must be implemented as separate packages using public core interfaces, not added to `src/`.
 - **No automated publishing or force push**: Never auto-publish npm packages or GitHub releases, and never force push shared branches.
 - **Record fork changes**: Update `CLA_CHANGELOG.md` for every CLA DB modification and keep `package.json#claDb` aligned when syncing upstream (`UPSTREAM.md`).

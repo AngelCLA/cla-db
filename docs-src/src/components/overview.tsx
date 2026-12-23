@@ -176,9 +176,11 @@ export function Overview() {
         label: 'Replication',
         links: byLabel('Replication').links.filter(link => !isThirdParty(link))
     };
+    // CLA-DB: Server category is hidden in sidebars.js because RxServer is not in this fork.
+    const serverLinks = byLabel('Server')?.links ?? [];
     const server: OverviewCategory = {
         label: 'Server',
-        links: byLabel('Server').links.concat(byLabel('Replication').links.filter(isThirdParty))
+        links: serverLinks.concat(byLabel('Replication')?.links.filter(isThirdParty) ?? [])
     };
     return <>
         <StartButtons />
