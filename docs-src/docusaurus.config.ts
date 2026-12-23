@@ -472,6 +472,35 @@ Topic-specific documentation files:
                     changefreq: 'weekly',
                     priority: 0.5,
                     filename: 'sitemap.xml',
+                    ignorePatterns: [
+                        '/sem/**',
+                        '/consulting/**',
+                        '/premium/**',
+                        '/brand-guidelines/**',
+                        '/press/**',
+                        '/chat/**',
+                        '/chat-rules/**',
+                        '/legal-notice/**',
+                        '/privacy/**',
+                        '/license/**',
+                        '/license-preview/**',
+                        '/release/**',
+                        '/newsletter/**',
+                        '/survey/**',
+                        '/demo-submitted/**',
+                        '/service-submitted/**',
+                        '/premium-submitted/**',
+                        '/talk-to-maintainer-submitted/**',
+                        '/meeting/**',
+                        '/meeting-paid/**',
+                        '/meeting-paid-starter/**',
+                        '/jobs/**',
+                        '/jobs-en/**',
+                        '/rxui-react-components.html/**',
+                        '/markdown-page',
+                        '/markdown-page/**',
+                        '/articles/ideas.html',
+                    ],
                 },
                 docs: {
                     sidebarPath: './sidebars.js',
@@ -501,11 +530,14 @@ Topic-specific documentation files:
     themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     {
-        // Replace with your project's social card
-        // CLA-DB: no default og:image yet; a CLA DB social card is pending.
+        // CLA-DB: default social card for OpenGraph / Twitter.
+        image: 'img/cla-db-social-card.png',
         metadata: [
             { name: 'keywords', content: 'CLA DB, RxDB, JavaScript database, local-first, offline-first, reactive database, NoSQL, real-time sync, browser database, IndexedDB, TypeScript' },
             { property: 'og:type', content: 'website' },
+            { name: 'twitter:card', content: 'summary_large_image' },
+            { property: 'og:image', content: 'https://db.claangel.site/img/cla-db-social-card.png' },
+            { name: 'twitter:image', content: 'https://db.claangel.site/img/cla-db-social-card.png' },
         ],
         colorMode: {
             defaultMode: 'dark',

@@ -2,6 +2,7 @@ import React, { type ReactNode } from 'react';
 import Head from '@docusaurus/Head';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { useLocation } from '@docusaurus/router';
 import type { PageMetadata as PageMetadataOriginal } from '@docusaurus/theme-common';
 
 /**
@@ -25,6 +26,8 @@ type Props = Parameters<typeof PageMetadataOriginal>[0];
  * which is the only global lever for it.
  * @link https://github.com/pubkey/rxdb
  */
+const DEFAULT_SOCIAL_CARD = 'img/cla-db-social-card.png';
+
 export default function PageMetadata({
     title,
     description,
@@ -33,10 +36,13 @@ export default function PageMetadata({
     children,
 }: Props): ReactNode {
     const { siteConfig } = useDocusaurusContext();
+    const location = useLocation();
     // Use the raw page title without the appended site title suffix.
     // Fall back to the site title for pages that do not set a title.
     const pageTitle = title && title.trim().length > 0 ? title.trim() : siteConfig.title;
-    const pageImage = useBaseUrl(image, { absolute: true });
+    const resolvedImage = image ?? DEFAULT_SOCIAL_CARD;
+    const pageImage = useBaseUrl(resolvedImage, { absolute: true });
+    const canonicalUrl = siteConfig.url + location.pathname;
 
     return (
         <Head>
@@ -53,8 +59,12 @@ export default function PageMetadata({
                 />
             )}
 
-            {image && <meta property="og:image" content={pageImage} />}
-            {image && <meta name="twitter:image" content={pageImage} />}
+            <meta property="og:image" content={pageImage} />
+            <meta name="twitter:image" content={pageImage} />
+            <meta name="twitter:card" content="summary_large_image" />
+
+            <meta property="og:url" content={canonicalUrl} />
+            <link rel="canonical" href={canonicalUrl} />
 
             {children}
         </Head>

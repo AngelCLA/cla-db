@@ -4,13 +4,13 @@ const path = require('path');
 /**
  * Checks the markdown files of the documentation:
  * - The frontmatter title must fit into the <title> tag limit of
- *   search engines. Docusaurus appends ' | RxDB' (7 characters),
- *   so with a limit of 70 the title can have at most 63 characters.
+ *   search engines. Docusaurus appends ' | CLA DB' (9 characters),
+ *   so with a limit of 70 the title can have at most 61 characters.
  * - A page must not have more than one h1 heading.
  */
-const TITLE_SUFFIX = ' | RxDB';
+const TITLE_SUFFIX = ' | CLA DB';
 const MAX_TITLE_TAG_LENGTH = 70;
-const MAX_TITLE_LENGTH = MAX_TITLE_TAG_LENGTH - TITLE_SUFFIX.length;
+const MAX_TITLE_LENGTH = 61;
 
 const targetDir = path.join(__dirname, '../docs-src/docs');
 let hasError = false;

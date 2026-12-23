@@ -32,10 +32,6 @@ function findCategoryPath(items: PropSidebarItem[], permalink: string): PropSide
     return undefined;
 }
 
-/**
- * Pages under docs/articles/ already get BlogPosting structured data from the
- * ArticleByline, so they only need the breadcrumbs.
- */
 function isArticle(source: string): boolean {
     return source.includes('/docs/articles/');
 }
@@ -46,8 +42,8 @@ function isArticle(source: string): boolean {
  *   are disabled, so without this markup crawlers do not see where a page
  *   belongs. Sidebar categories have no page of their own, so they link to
  *   their first item, like a click on the category in the sidebar does.
- * - TechArticle with the title, description, image and the last git
- *   modification date for all pages that are not articles.
+ * - TechArticle (or Article for pages under docs/articles/) with the title,
+ *   description, image and the last git modification date.
  */
 export function DocJsonLd() {
     const { metadata, frontMatter } = useDoc();
@@ -84,21 +80,24 @@ export function DocJsonLd() {
     };
 
     const lastUpdatedAt = metadata.lastUpdatedAt;
-    const techArticleJsonLd = {
+    const socialImageUrl = imageUrl || siteConfig.url + '/img/cla-db-social-card.png';
+    const articleType = isArticle(metadata.source) ? 'Article' : 'TechArticle';
+    const articleJsonLd = {
         '@context': 'https://schema.org',
-        '@type': 'TechArticle',
+        '@type': articleType,
         headline: metadata.title,
         description: metadata.description,
         url: pageUrl,
         mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
-        ...(imagePath ? { image: imageUrl } : {}),
+        image: socialImageUrl,
         ...(lastUpdatedAt ? { dateModified: new Date(lastUpdatedAt).toISOString().slice(0, 10) } : {}),
         inLanguage: 'en',
         // Google lists author as a recommended property of Article types.
+        // CLA-DB: attribute the fork's documentation to CLA DB, not the upstream domain.
         author: {
             '@type': 'Organization',
-            name: 'RxDB',
-            url: 'https://rxdb.info',
+            name: 'CLA DB',
+            url: 'https://db.claangel.site',
         },
         about: {
             '@type': 'SoftwareApplication',
@@ -119,7 +118,7 @@ export function DocJsonLd() {
     return (
         <>
             <JsonLd data={breadcrumbJsonLd} />
-            {!isArticle(metadata.source) && <JsonLd data={techArticleJsonLd} />}
+            <JsonLd data={articleJsonLd} />
         </>
     );
 }

@@ -1,18 +1,18 @@
 export const NON_PREMIUM_COLLECTION_LIMIT = 13;
 
 /**
- * Descriptive page title for the two pages that stand alone in search results
- * and have no parent topic to give them context: the homepage and /consulting/.
+ * Descriptive page title for the homepage which stands alone in search results
+ * and has no parent topic to give it context.
  * Everywhere else the page sets its own topical title and Docusaurus appends
- * ` | RxDB` from the `title` in docusaurus.config.ts.
+ * ` | CLA DB` from the `title` in docusaurus.config.ts.
  */
 export const HOME_TITLE = 'CLA DB - JavaScript Database';
 
 /**
  * Title of the English /jobs-en/ page. Like HOME_TITLE it already names the brand, so the
- * swizzled TitleFormatter must not append the ` | RxDB` suffix to it.
+ * swizzled TitleFormatter must not append the ` | CLA DB` suffix to it.
  */
-export const JOBS_TITLE = 'Jobs & Open Positions at RxDB';
+export const JOBS_TITLE = 'Jobs & Open Positions at CLA DB';
 
 /**
  * Premium tier prices in dollars per month, billed annually.

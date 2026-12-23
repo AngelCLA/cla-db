@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://rxdb.info/sitemap.xml
+Sitemap: https://db.claangel.site/sitemap.xml
