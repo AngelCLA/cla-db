@@ -1,7 +1,7 @@
 ---
-title: Zero Latency Local First Apps with RxDB
+title: Build Zero Latency Local-First Apps with RxDB
 slug: zero-latency-local-first.html
-description: Build blazing-fast, zero-latency local first apps with RxDB. Gain instant UI responses, robust offline capabilities, end-to-end encryption, and data compression for streamlined performance.
+description: "Build zero-latency local-first apps with RxDB. Get instant UI responses, offline access, encryption, compression, and data sync."
 image: /headers/zero-latency-local-first.jpg
 ---
 

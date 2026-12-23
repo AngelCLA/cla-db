@@ -1,7 +1,7 @@
 ---
 title: Why Not Just Use SQLite? Plain SQLite vs RxDB on SQLite
 slug: plain-sqlite-vs-rxdb.html
-description: Compare plain SQLite with RxDB on top of SQLite. What you have to build yourself for live queries, sync, conflicts and migrations, and when plain SQLite is enough.
+description: "Compare plain SQLite with RxDB on SQLite. See what you must build for live queries, sync, conflicts, and when plain SQLite is enough."
 image: /headers/plain-sqlite-vs-rxdb.jpg
 ---
 

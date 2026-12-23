@@ -1,7 +1,7 @@
 ---
 title: RxDB as a Supabase Alternative - Offline-First and Reactive
 slug: supabase-alternative.html
-description: Compare RxDB and Supabase for local-first JavaScript applications. Learn why Supabase lacks offline support, how the RxDB Supabase replication plugin bridges that gap, and when to choose RxDB as a client-side database paired with a Supabase backend.
+description: "Compare RxDB and Supabase for local-first JavaScript apps. RxDB adds client-side offline storage, reactive queries, and backend freedom."
 image: /headers/alternatives/supabase-alternative.jpg
 ---
 

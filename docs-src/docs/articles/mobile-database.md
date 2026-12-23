@@ -1,7 +1,7 @@
 ---
 title: Mobile Database - How to Pick a Database for a Mobile App
 slug: mobile-database.html
-description: A mobile database stores the data of an app on the phone. Compare SQLite, Room, Core Data, Realm, Firestore, WatermelonDB, PowerSync and RxDB by platform, data model, offline support and sync.
+description: "Compare mobile databases for apps. See how SQLite, Room, Core Data, Realm, Firestore, WatermelonDB, PowerSync, and RxDB compare."
 image: /headers/mobile-database.jpg
 ---
 

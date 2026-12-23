@@ -1,7 +1,7 @@
 ---
-title: CouchDB Alternatives - Server Databases and RxDB on the Client
+title: CouchDB Alternatives for Server and Client Databases
 slug: couchdb-alternative.html
-description: Compare the alternatives to CouchDB. See which server databases replace it and how RxDB adds local queries, offline support, and sync on the client.
+description: "Compare the alternatives to CouchDB. See which server databases replace it and how RxDB adds local queries, offline support, and sync on the client."
 image: /headers/alternatives/couchdb-alternative.jpg
 ---
 

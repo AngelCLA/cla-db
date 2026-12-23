@@ -1,7 +1,7 @@
 ---
 title: RxDB as an AWS Amplify DataStore Alternative for Any Backend
 slug: aws-amplify-datastore-alternative.html
-description: Compare RxDB and AWS Amplify DataStore for offline-first JavaScript applications. Learn why RxDB is a strong alternative with pluggable backends, flexible storage, reactive queries, and no vendor lock-in.
+description: "Compare RxDB and AWS Amplify DataStore for offline-first JavaScript apps. RxDB offers pluggable backends, reactive queries, and no vendor lock-in."
 image: /headers/alternatives/aws-amplify-datastore-alternative.jpg
 ---
 

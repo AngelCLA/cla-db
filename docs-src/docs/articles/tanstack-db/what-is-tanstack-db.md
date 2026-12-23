@@ -1,7 +1,7 @@
 ---
-title: 'What Is TanStack DB? A Beginner''s Guide with Persistence'
+title: What Is TanStack DB? A Beginner's Guide with Persistence
 slug: what-is-tanstack-db.html
-description: TanStack DB is a reactive, in-memory client store with live queries and optimistic mutations. Learn what it is, how it works, and how to make it durable with RxDB.
+description: "TanStack DB is a reactive, in-memory client store with live queries and optimistic mutations. Learn how RxDB makes it durable and synced."
 image: /headers/what-is-tanstack-db.jpg
 ---
 

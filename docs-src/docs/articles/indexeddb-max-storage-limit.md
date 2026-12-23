@@ -1,7 +1,7 @@
 ---
-title: IndexedDB Max Storage Size Limit in Chrome, Firefox and Safari
+title: IndexedDB Max Storage Limit in Chrome, Firefox, Safari
 slug: indexeddb-max-storage-limit.html
-description: The IndexedDB storage limit per browser. Chrome and Safari allow up to 60% of the disk per origin, Firefox 10% or 10 GiB. How to check usage, handle QuotaExceededError and prevent eviction.
+description: "Learn the IndexedDB storage limit per browser. Chrome and Safari allow up to 60% of disk, Firefox 10% or 10 GiB, and how to handle quotas."
 image: /headers/indexeddb-max-storage-limit.jpg
 ---
 

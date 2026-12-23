@@ -1,7 +1,7 @@
 ---
-title: How to Build a Local-First App with Sync - A Step by Step Guide
+title: How to Build a Local-First App with Sync Step by Step
 slug: how-to-build-local-first-app.html
-description: Build a local-first app in six steps. Store data in a local database, render the UI from live queries, add the sync endpoints, and sync between devices with conflict handling.
+description: "Build a local-first app in six steps. Store data locally, render the UI from live queries, add sync endpoints, and handle conflicts."
 image: /headers/how-to-build-local-first-app.jpg
 ---
 

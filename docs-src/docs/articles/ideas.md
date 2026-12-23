@@ -1,6 +1,15 @@
-# ideas for articles
+---
+title: Draft Article Ideas and SEO Keywords for CLA DB
+slug: articles/ideas.html
+description: "Draft ideas and SEO keyword backlog for future CLA DB articles. Internal planning page, not linked from site navigation."
+image: /headers/overview.jpg
+---
 
+import Head from '@docusaurus/Head';
 
+<Head><meta name="robots" content="noindex, nofollow" /></Head>
+
+# Ideas for Articles
 - storing and searching through 1mio emails in a browser database
 - Finding the optimal way to shorten vector embeddings
 - Performance and quality of vector comparison functions (euclideanDistance etc)

@@ -1,7 +1,7 @@
 ---
 title: RxDB as a Meteor Alternative Without Framework Lock-In
 slug: meteor-alternative.html
-description: Compare RxDB and Meteor for local-first JavaScript applications. Learn why RxDB is a strong alternative for offline-first, reactive, framework-agnostic database needs.
+description: "Compare RxDB and Meteor for local-first JavaScript apps. RxDB is a framework-agnostic, offline-ready alternative without platform lock-in."
 image: /files/alternatives/meteor_text.svg
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: React Native Storage - How to Store Data in React Native
 slug: react-native-storage.html
-description: How to store data in a React Native app. Compare SecureStore, AsyncStorage, MMKV, SQLite and RxDB with code samples, documented limits, and a rule for which one to use.
+description: "Compare React Native storage options: SecureStore, AsyncStorage, MMKV, SQLite, and RxDB. See code samples, limits, and which to use."
 image: /headers/react-native-storage.jpg
 ---
 

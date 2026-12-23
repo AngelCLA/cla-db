@@ -1,7 +1,7 @@
 ---
 title: Why Local-First Software Is the Future and its Limitations
 slug: local-first-future.html
-description: Local-first software stores the primary copy of the data on the device of the user and syncs it in the background. What local-first means, why it is now practical, its benefits, and its limitations.
+description: "Local-first software stores data on the user's device and syncs in the background. Learn what it means, its benefits, and its limits."
 image: /headers/local-first-future.jpg
 ---
 

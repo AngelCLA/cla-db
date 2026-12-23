@@ -1,7 +1,7 @@
 ---
 title: Firebase Realtime Database Alternative for Your Own Backend
 slug: firebase-realtime-database-alternative.html
-description: Looking for a Firebase Realtime Database alternative? RxDB offers a fully offline, vendor-agnostic NoSQL solution with advanced conflict resolution and multi-platform support.
+description: "Find a Firebase Realtime Database alternative in RxDB. Get offline-first NoSQL storage, conflict handling, and multi-platform support."
 image: /headers/firebase-realtime-database-alternative.jpg
 ---
 

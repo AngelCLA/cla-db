@@ -1,7 +1,7 @@
 ---
-title: RxDB - The Ultimate JS Frontend Database
+title: RxDB - The Complete JavaScript Frontend Database
 slug: frontend-database.html
-description: Discover how RxDB, a powerful JavaScript frontend database, boosts offline access, caching, and real-time updates to supercharge your web apps.
+description: "Learn how RxDB improves JavaScript frontend databases with offline access, caching, reactive queries, and real-time UI updates."
 image: /headers/frontend-database.jpg
 ---
 

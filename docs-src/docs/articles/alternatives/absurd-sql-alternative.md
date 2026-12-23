@@ -1,7 +1,7 @@
 ---
 title: RxDB as an absurd-sql Alternative for JavaScript Apps
 slug: absurd-sql-alternative.html
-description: Looking beyond absurd-sql? RxDB offers schema validation, observable queries, replication, and pluggable storages like OPFS, IndexedDB, and SQLite without low-level SQL plumbing.
+description: "Compare absurd-sql with RxDB for browser apps. RxDB adds schema validation, observable queries, replication, and pluggable storage without raw SQL."
 image: /headers/absurd-sql-alternative.jpg
 ---
 

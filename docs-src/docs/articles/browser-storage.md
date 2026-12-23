@@ -1,7 +1,7 @@
 ---
 title: Browser Storage - Types, Limits, Security, and RxDB
 slug: browser-storage.html
-description: Browser storage is the set of APIs a website uses to store data on the user's device. Compare cookies, localStorage, sessionStorage, IndexedDB, the Cache API, and OPFS by size, speed, and security.
+description: "Compare browser storage APIs: cookies, localStorage, sessionStorage, IndexedDB, Cache, and OPFS. See their limits, speed, and security."
 image: /headers/browser-storage.jpg
 ---
 

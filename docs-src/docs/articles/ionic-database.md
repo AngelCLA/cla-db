@@ -1,7 +1,7 @@
 ---
-title: RxDB - The Perfect Ionic Database
+title: RxDB - The Complete Database for Ionic Apps
 slug: ionic-database.html
-description: Supercharge your Ionic hybrid apps with RxDB's offline-first database. Experience real-time sync, top performance, and easy replication.
+description: "Supercharge your Ionic hybrid apps with RxDB's offline-first database. Experience real-time sync, top performance, and easy replication."
 image: /headers/ionic-database.jpg
 ---
 

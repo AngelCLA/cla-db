@@ -1,7 +1,7 @@
 ---
 title: RxDB as a Database for React Applications
 slug: react-database.html
-description: Learn how the RxDB database supercharges React apps with offline access, real-time updates, and smooth data flow. Boost performance and engagement.
+description: "Learn how RxDB works as a database for React apps. It gives you offline access, live queries, and smooth data flow in React components."
 image: /headers/react-database.jpg
 ---
 
