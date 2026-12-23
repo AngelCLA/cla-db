@@ -5,6 +5,10 @@ For upstream RxDB history, see `CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Add Google Search Console site verification meta tag to `web/index.html`.
+
 ### Changed
 
 - Configure site-wide technical SEO for `db.claangel.site`: point `docs-src/static/CNAME` and `docs-src/static/robots.txt` sitemap to `https://db.claangel.site/sitemap.xml`, add default `cla-db-social-card.png` Open Graph and Twitter card metadata in `docs-src/docusaurus.config.ts` and `docs-src/src/theme/PageMetadata/index.tsx`, attribute `DocJsonLd` structured data to CLA DB (`Article` and `TechArticle`), and update `scripts/check-docs-titles.js`, `scripts/generate-header.ts`, and `scripts/notify-indexnow.mjs` for CLA DB.
