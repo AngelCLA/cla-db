@@ -1,16 +1,16 @@
 ---
-title: RxDB RxSchema - Design and Validate Schemas
+title: CLA DB Schema Reference - Keys and Indexes
 slug: rx-schema.html
-description: Learn how to define, secure, and validate your data in RxDB. Master primary keys, indexes, encryption, and more with the RxSchema approach.
+description: Define a CLA DB collection schema with JSON Schema. Set field types, choose a primary key and indexes, and pass the schema to addCollections().
 image: /headers/rx-schema.jpg
 ---
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import { FIELD_NAME_REGEX_STRING } from '../../src/plugins/dev-mode/check-schema';
 
-# RxSchema
+# CLA DB Schema (`RxSchema`) {#rxschema}
 
-Schemas define the structure of the documents of a collection. Which field should be used as the primary key, which fields should be used as indexes, and what should be encrypted. Every collection has its own schema. With RxDB, schemas are defined with the [JSON Schema](https://json-schema.org/blog/posts/rxdb-case-study) standard which you might know from other projects.
+A **CLA DB schema** defines the fields in a [collection](./rx-collection.md), including its primary key and optional indexes or encrypted fields. Each collection has its own schema, written in [JSON Schema](https://json-schema.org/) with database-specific settings. The [upstream RxDB case study](https://json-schema.org/blog/posts/rxdb-case-study) describes how the format was adopted.
 
 ## A Minimal Schema
 
@@ -142,17 +142,17 @@ The value of the primary key of the document must be a `string`, unique, final a
 To build the primary key from several fields, use a [composite primary key](#composite-primary-key).
 
 ## Indexes
-RxDB supports secondary indexes which are defined at the schema-level of the collection.
+Define secondary indexes in the collection schema.
 
 Indexes are only allowed on field types `string`, `integer` and `number`. Some RxStorages allow to use `boolean` fields as index.
 
-Depending on the field type, you must have set some meta attributes like `maxLength` or `minimum`. This is required so that RxDB
+Depending on the field type, you must have set some meta attributes like `maxLength` or `minimum`. This is required so that CLA DB
 is able to know the maximum string representation length of a field, which is needed to craft custom indexes in several `RxStorage` implementations.
 
 **Performance Note:** Having a large `maxLength` for indexed fields and primary keys can negatively impact performance and storage size on many storages. Therefore, you should only set it as large as strictly needed for your application.
 
 :::note
-RxDB will always append the `primaryKey` to all indexes to ensure a deterministic sort order of query results. You do not have to add the `primaryKey` to any index.
+CLA DB appends the `primaryKey` to all indexes to ensure a deterministic sort order of query results. You do not have to add the `primaryKey` to any index.
 :::
 
 ### Index-example
@@ -347,7 +347,7 @@ You can then find a document by using the relevant parts to create the composite
 
 // inserting with composite primary
 await myRxCollection.insert({
-    // id, <- do not set the id, it will be filled by RxDB
+    // id, <- do not set the id, CLA DB fills it
     firstName: 'foo',
     lastName: 'bar'
 });
@@ -364,13 +364,13 @@ const myRxDocument = await myRxCollection.findOne(id).exec();
 
 ### internalIndexes
 
-When you use RxDB on the server-side, you might want to use internalIndexes to speed up internal queries. [Read more](./rx-server.md#server-only-indexes)
+Use `internalIndexes` for queries you run directly on the storage when the index should not start with `_deleted`. For an upstream use case, see [RxDB server-only indexes](https://rxdb.info/rx-server.html#server-only-indexes).
 
 
 ### Non allowed properties
 
 The schema is not only used to validate objects before they are written into the database, but also used to map getters to observe and populate single fieldnames, key compression and other things. Therefore you can not use every schema which would be valid for the spec of [json-schema.org](http://json-schema.org/).
-For example, fieldnames must match the regex <code>{FIELD_NAME_REGEX_STRING}</code> and `additionalProperties` is always set to `false`. But don't worry, RxDB will instantly throw an error when you pass an invalid schema into it.
+For example, fieldnames must match the regex <code>{FIELD_NAME_REGEX_STRING}</code> and `additionalProperties` is always set to `false`. With [dev-mode](./dev-mode.md), CLA DB throws an error when you pass in an invalid schema.
 
 
 Also the following class properties of `RxDocument` cannot be used as top level fields because they would clash when the RxDocument property is accessed:
@@ -424,9 +424,9 @@ Also the following class properties of `RxDocument` cannot be used as top level 
 <FaqItem question="How can I store a Date?">
 
 <div>
-    With RxDB you can only store plain JSON data inside of a document. You cannot store a JavaScript `new Date()` instance directly. This is for performance reasons and because `Date` is a mutable object where changing it at any time might cause strange problems that are hard to debug.
+    CLA DB documents contain plain JSON data. Store a date as a string rather than a mutable JavaScript `Date` instance.
 
-    To store a date in RxDB, you have to define a string field with a `format` attribute:
+    To store a date, define a string field with a `format` attribute:
     ```json
     {
        "type": "string",
@@ -453,7 +453,7 @@ Also the following class properties of `RxDocument` cannot be used as top level 
 
     When you use a nullable type like `["string", "null"]`, you should always add that field to the `required` array. If a nullable field is not required, it can end up in three possible states: a string value, `null`, or `undefined` (not set). Having three states instead of two makes your code harder to reason about.
 
-    In RxDB it is recommended to **not** store `null` values at all. Instead, define the field as non-required and leave it `undefined` (not set) when there is no value. A field that is not listed in the `required` array can be omitted from a document. This approach works better with RxDB's internal handling and keeps your data cleaner:
+    Prefer omitting an optional field when no value is available. To allow this, leave the field out of the `required` array and do not add `null` to its type:
     ```ts
     {
         "version": 0,
@@ -479,8 +479,7 @@ Also the following class properties of `RxDocument` cannot be used as top level 
 <FaqItem question="How to store schemaless data?">
 
 <div>
-    By design, RxDB requires that every collection has a schema. This means you cannot create a truly "schema-less" collection where top-level fields are unknown at schema creation time. RxDB must know about all fields of a document at the top level to perform validation, index creation, and other internal optimizations.
-    However, there is a way to store data of arbitrary structure at sub-fields. To do this, define a property with `type: "object"` in your schema. For example:
+    Every CLA DB collection needs a schema with known top-level fields for validation and indexing. To store JSON with an arbitrary structure inside a field, define that field with `type: "object"`. For example:
     ```ts
     {
         "version": 0,
@@ -504,19 +503,19 @@ Also the following class properties of `RxDocument` cannot be used as top level 
 </div>
 
 </FaqItem>
-<FaqItem question="Why does RxDB automatically set additionalProperties: false at the top level">
+<FaqItem question="Why does CLA DB set additionalProperties: false at the top level?">
 
 <div>
-    RxDB automatically sets `additionalProperties: false` at the top level of a schema to ensure that all top-level fields are known in advance. This design choice offers several benefits:
+    CLA DB sets `additionalProperties: false` so all top-level fields are known in advance.
 
 - Prevents collisions with [RxDocument](./rx-document.md) class properties:
-RxDB documents have built-in class methods (e.g., .toJSON, .patch) at the top level. By forbidding unknown top-level properties, we avoid accidental naming collisions with these built-in methods.
+`RxDocument` has built-in methods such as `toJSON()` and `patch()` at the top level. By forbidding unknown top-level properties, we avoid accidental naming collisions with these built-in methods.
 
 - Avoids conflicts with user-defined ORM functions:
 Developers can add custom [ORM methods](./orm.md) to RxDocuments. If top-level properties were unbounded, a property name could accidentally conflict with a method name, leading to unexpected behavior.
 
 - Improves TypeScript typings:
-If RxDB didn't know about all top-level fields, the document type would effectively become `any`. That means a simple typo like `myDocument.toJOSN()` would only be caught at runtime, not at build time. By disallowing unknown properties, TypeScript can provide strict typing and catch errors sooner.
+Known fields let TypeScript catch typos such as `myDocument.toJOSN()` before the code runs.
 
 </div>
 
@@ -529,17 +528,17 @@ If RxDB didn't know about all top-level fields, the document type would effectiv
 
 This means you have created a collection before and added document-data to it.
 When you now just change the schema, it is likely that the new schema does not match the saved documents inside of the collection.
-This would cause strange bugs and would be hard to debug, so RxDB checks if your schema has changed and throws an error.
+CLA DB rejects opening an existing collection with a different schema for the same version.
 
 To change the schema in **production**-mode, do the following steps:
 
 - Increase the `version` by 1
-- Add the appropriate [migrationStrategies](https://pubkey.github.io/rxdb/migration-schema.html) so the saved data will be modified to match the new schema
+- Add the appropriate [migration strategies](./migration-schema.md) so the saved data will be modified to match the new schema
 
 <details>
     <summary>Why does the top-level schema complain about a missing `_id` primary key field?</summary>
 <div>
-    You encounter an error stating that the top-level schema is missing the `_id` primary key field during [replication](./replication.md). RxDB requires every schema to explicitly define the primary key property. Other databases use an implicit `_id` field. You must add the `_id` property to your schema manually if your backend expects it. You declare `_id` as a string type and set it as the `primaryKey` in your schema definition.
+    You encounter an error stating that the top-level schema is missing the `_id` primary key field during [replication](./replication.md). CLA DB requires every schema to explicitly define its primary key. Other databases use an implicit `_id` field. You must add the `_id` property to your schema manually if your backend expects it. You declare `_id` as a string type and set it as the `primaryKey` in your schema definition.
 </div>
 </details>
 

@@ -1,16 +1,16 @@
 ---
-title: Master Data - Create and Manage RxCollections
+title: CLA DB Collection Reference - The RxCollection API
 slug: rx-collection.html
-description: Discover how to create, manage, and migrate documents in RxCollections. Use real-time data flows, secure encryption, and powerful performance in RxDB.
+description: Create a CLA DB collection with a schema. Learn to insert, query, and observe documents, then close or remove the collection when you no longer need it.
 image: /headers/rx-collection.jpg
 ---
 
-import { NON_PREMIUM_COLLECTION_LIMIT } from '../src/constants';
 import { DATABASE_AND_COLLECTION_NAME_REGEX_STRING } from '../../src/plugins/dev-mode/unallowed-properties';
 import {Faq, FaqItem} from '@site/src/components/faq';
 
-# RxCollection
-A collection stores documents of the same type.
+# CLA DB Collection (`RxCollection`) {#rxcollection}
+
+A **CLA DB collection** is an `RxCollection` that stores documents with the same [schema](./rx-schema.md). Add collections to an [RxDatabase](./rx-database.md), then use each collection to write, [query](./rx-query.md), and observe its documents.
 
 ## Add a Collection
 
@@ -60,7 +60,7 @@ const myCollections = await myDatabase.addCollections({
 ```
 
 :::note
-Without the Premium Plugins, RxDB allows up to {NON_PREMIUM_COLLECTION_LIMIT} open collections in parallel. If you hit that limit, see the [FAQ on how to remove it](/rx-collection.html#faq).
+CLA DB does not enforce the upstream RxDB collection-count limit.
 :::
 
 ### name
@@ -69,7 +69,7 @@ The name uniquely identifies the collection and should be used to refine the col
 
 ### schema
 
-The schema defines how the documents of the collection are structured. RxDB uses a schema format, similar to [JSON schema](https://json-schema.org/). Read more about the RxDB schema format [here](./rx-schema.md).
+The [schema](./rx-schema.md) defines the structure of every document in the collection. It uses [JSON Schema](https://json-schema.org/) with settings such as `primaryKey` and `indexes`.
 
 ### ORM-functions
 With the parameters `statics`, `methods` and `attachments`, you can define ORM functions that are applied to each of these objects that belong to this collection. See [ORM/DRM](./orm.md).
@@ -118,7 +118,7 @@ const doc = await myDatabase.todos.insert({
 });
 ```
 
-Instead of plain document data, you can also pass an [RxDocument](./rx-document.md) instance, for example to copy a document into another collection with the same schema. RxDB then inserts the current data of that instance, same as when you pass `myRxDocument.toMutableJSON()`. The revision and the [attachments](./rx-attachment.md) of the given document are not copied. The same works for `insertIfNotExists()`, `bulkInsert()`, `upsert()`, `bulkUpsert()`, and `incrementalUpsert()`.
+Instead of plain document data, you can also pass an [RxDocument](./rx-document.md) instance, for example to copy a document into another collection with the same schema. CLA DB inserts the current data of that instance, same as when you pass `myRxDocument.toMutableJSON()`. The revision and the [attachments](./rx-attachment.md) of the given document are not copied. The same works for `insertIfNotExists()`, `bulkInsert()`, `upsert()`, `bulkUpsert()`, and `incrementalUpsert()`.
 
 ```js
 const doc = await myDatabase.todos.findOne('todo4').exec(true);
@@ -152,7 +152,7 @@ const result = await myDatabase.todos.bulkInsert([
     name: 'Set up replication',
     dueAt: '2026-01-03T14:15:00.000Z',
     priority: 10,
-    tags: ['rxdb', 'backend']
+    tags: ['cla-db', 'backend']
   },
   {
     id: 'todo4',
@@ -403,27 +403,9 @@ A removal works across multiple browser tabs. When another tab calls `remove()` 
     </div>
 
 </FaqItem>
-<FaqItem question={'How to remove the limit of ' + NON_PREMIUM_COLLECTION_LIMIT + ' collections?'}>
+<FaqItem question="Does CLA DB limit the number of open collections?">
 
-    <div>
-    In the open-source version of RxDB, the amount of RxCollections that can be open in parallel is limited to <code>{NON_PREMIUM_COLLECTION_LIMIT}</code>. The value comes from the `NON_PREMIUM_COLLECTION_LIMIT` constant in [`src/plugins/utils/utils-premium.ts`](https://github.com/pubkey/rxdb/blob/master/src/plugins/utils/utils-premium.ts).
-    The limit counts all open collections of all databases in the same JavaScript process. Closed collections do not count. When the limit is reached, RxDB waits a short time for other collections to close and then throws the error [`COL23`](./errors.md#COL23).
-
-    To remove the limit:
-
-    1. Purchase the [Premium Plugins <PremiumIcon />](/premium/) and install the `rxdb-premium` package.
-    2. Call `setPremiumFlag()` once, before you create the first database.
-    3. Create your databases and collections as usual.
-
-    ```ts
-    import { setPremiumFlag } from 'rxdb-premium/plugins/shared';
-    setPremiumFlag();
-
-    const myDatabase = await createRxDatabase({ /* ... */ });
-    ```
-
-    Before you remove the limit, check whether you need that many collections. Each RxCollection opens its own storage instance (for example its own IndexedDB object store or SQLite table) and keeps its own change stream and query cache. So the startup time and memory usage grow with every collection. When many collections store documents with a similar shape, store them in one collection with a `type` field and an index on it.
-    </div>
+No. CLA DB does not enforce the upstream `COL23` limit. Each open collection still has its own storage instance, change stream, and query cache, so opening more collections costs memory and startup time.
 
 </FaqItem>
 </Faq>

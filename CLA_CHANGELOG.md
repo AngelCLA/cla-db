@@ -20,6 +20,7 @@ For upstream RxDB history, see `CHANGELOG.md`.
 
 - Rewrite the reference overview, installation, and quickstart around CLA DB, `@clatech/db`, and its public storage and plugin examples.
 - Update the React, Vue, Angular, and Svelte reference guides to install CLA DB and use its public integration APIs.
+- Present the CLA DB database, schema, collection, document, and query APIs using `@clatech/db` imports and preserve inherited API identifiers.
 - Configure `docs-src/` with `baseUrl: '/docs/ref/'` (overridable via `DOCS_BASE_URL`), update internal asset and navigation helpers (`useBaseUrl`), and link back to `/docs` from the navbar and footer.
 - Align `web/docs.html`, `web/scripts/check-routes.mjs`, `web/src/components/Docs.tsx`, and `web/README.md` with version `0.1.4` and the `/docs/ref/` reference route.
 

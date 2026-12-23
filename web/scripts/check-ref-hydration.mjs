@@ -11,7 +11,7 @@ try {
     const page = await browser.newPage();
     for (const [path, heading, allowedPaths, currentDoc] of [
         ['/docs/ref/overview', 'CLA DB Documentation', ['/docs/ref/overview']],
-        ['/docs/ref/tutorials/typescript?check=1#declare-the-types', 'Using RxDB with TypeScript', ['/docs/ref/tutorials/typescript']],
+        ['/docs/ref/tutorials/typescript?check=1#declare-the-types', 'CLA DB with TypeScript', ['/docs/ref/tutorials/typescript']],
         ['/docs/ref/overview.html', 'CLA DB Documentation', ['/docs/ref/overview.html', '/docs/ref/overview']],
         ['/docs/ref/rx-storage-memory', 'Memory RxStorage', ['/docs/ref/rx-storage-memory'], '/docs/ref/rx-storage-memory.html'],
         ['/docs/ref/', 'CLA DB', ['/docs/ref/']]

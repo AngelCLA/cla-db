@@ -1,7 +1,7 @@
 ---
-title: RxDB RxQuery API - Mango Queries and More
+title: CLA DB Query Reference - Mango and the RxQuery API
 slug: rx-query.html
-description: Master RxQuery in RxDB - find, update, remove documents using Mango syntax, chained queries, real-time observations, indexing, and more.
+description: Find, count, and observe CLA DB documents with the RxQuery API. Write Mango selectors and use indexes to control how queries find matching documents.
 image: /headers/rx-query.jpg
 ---
 
@@ -10,11 +10,9 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 import {DocsAnimation} from '@site/src/components/docs-animation';
 import {ReactiveQuery} from '@site/src/components/animations/reactive-query';
 
-# RxQuery
+# CLA DB Query (`RxQuery`) {#rxquery}
 
-To find documents inside of an [RxCollection](./rx-collection.md), RxDB uses the RxQuery interface that handles all query operations: it serves as the main interface for fetching documents, relies on a MongoDB-like [Mango Query Syntax](./rx-query-examples.md), and provides three types of queries: [find()](#find), [findOne()](#findOne) and [count()](#count). By caching and de-duplicating results, RxQuery ensures efficient in-memory handling, and when queries are observed or re-run, the [EventReduce algorithm](https://github.com/pubkey/event-reduce) speeds up updates for a fast real-time experience and queries that run more than once.
-
-What makes RxDB different from most other databases is that every query is reactive.
+A **CLA DB query** is an `RxQuery` created by calling [find()](#find), [findOne()](#findOne), or [count()](#count) on a [collection](./rx-collection.md). Use [MongoDB-style (Mango) queries](./rx-query-examples.md) to select documents. Call `exec()` for a result once or subscribe to `$` for a new result whenever the matching data changes.
 
 <DocsAnimation subtitle="A reactive query emits a new result on every change">
 <ReactiveQuery />
@@ -131,7 +129,8 @@ Runs an [update](./rx-document.md#update) on every RxDocument of the query-resul
 ```js
 
 // to use the update() method, you need to add the update plugin.
-import { RxDBUpdatePlugin } from 'rxdb/plugins/update';
+import { addRxPlugin } from '@clatech/db';
+import { RxDBUpdatePlugin } from '@clatech/db/plugins/update';
 addRxPlugin(RxDBUpdatePlugin);
 
 const query = myDatabase.todos.find({
@@ -218,7 +217,7 @@ Returns `true` if the given document data matches the query.
 ```js
 const documentData = {
   id: 'todo1',
-  name: 'Learn RxDB',
+  name: 'Learn CLA DB',
   priority: 8
 };
 
@@ -244,7 +243,7 @@ myDatabase.todos.find({
 
 The `selector` of a query is written in the [Mango query syntax](./rx-query-examples.md). That page shows every supported operator with examples, including nested fields, array fields, regex queries, sorting, and pagination.
 
-RxDB stores and sends queries as JSON, so a query can only contain values that are valid JSON. `NaN`, `Infinity`, `-Infinity`, and `RegExp` objects are not allowed in the `selector`, `sort`, `skip`, `limit`, or `index` of a query. In [dev-mode](./dev-mode.md) such a query throws [`QU22`](./errors.md#QU22), or [`QU16`](./errors.md#QU16) for a `RegExp` object.
+CLA DB stores and sends queries as JSON, so a query can only contain values that are valid JSON. `NaN`, `Infinity`, `-Infinity`, and `RegExp` objects are not allowed in the `selector`, `sort`, `skip`, `limit`, or `index` of a query. In [dev-mode](./dev-mode.md) such a query throws [`QU22`](./errors.md#QU22), or [`QU16`](./errors.md#QU16) for a `RegExp` object.
 
 ```ts
 const results = await myDatabase.todos.find({
@@ -261,8 +260,8 @@ To use chained query methods instead, add the [query builder plugin](./query-bui
 
 ```ts
 // add the query builder plugin
-import { addRxPlugin } from 'rxdb';
-import { RxDBQueryBuilderPlugin } from 'rxdb/plugins/query-builder';
+import { addRxPlugin } from '@clatech/db';
+import { RxDBQueryBuilderPlugin } from '@clatech/db/plugins/query-builder';
 addRxPlugin(RxDBQueryBuilderPlugin);
 
 // now you can use chained query methods
@@ -270,11 +269,11 @@ const query = myDatabase.todos.find().where('priority').gt(5);
 const result = await query.exec();
 ```
 
-:::note RxDB will always append the primary key to the sort parameters
-For several performance optimizations, like the [EventReduce algorithm](https://github.com/pubkey/event-reduce), RxDB expects all queries to return a deterministic sort order that does not depend on the insert order of the documents. To ensure a deterministic ordering, RxDB will always append the primary key as last sort parameter to all queries and to all indexes.
+:::note The primary key breaks ties in sort order
+CLA DB appends the primary key to the query sort and index so documents with equal sort values still have a deterministic order. The [EventReduce algorithm](https://github.com/pubkey/event-reduce) relies on this order to update cached results.
 This works in contrast to most other databases where a query without sorting would return the documents in the order in which they had been inserted to the database.
 
-A query without `sort` is NOT sorted by the primary key. RxDB sorts it by the fields of the [index](./rx-schema.md#indexes) that fits the selector best, so that the query can run over that index. When no index fits the selector, the first index of the schema is used, and the primary key only when the schema has no indexes. Set `sort` explicitly when your code depends on the order of the results.
+A query without `sort` is NOT sorted by the primary key. CLA DB sorts it by the fields of the [index](./rx-schema.md#indexes) that fits the selector best, so that the query can run over that index. When no index fits the selector, the first index of the schema is used, and the primary key only when the schema has no indexes. Set `sort` explicitly when your code depends on the order of the results.
 :::
 
 
@@ -408,7 +407,7 @@ const database = await createRxDatabase({
 Read [`allowSlowCount`](#allowslowcount) for the cases where a slow count query makes sense.
 
 ## RxQuery instances are immutable
-Because RxDB is a reactive database, we can do heavy performance-optimisation on query-results which change over time. To be able to do this, RxQueries have to be immutable.
+`RxQuery` instances are immutable so CLA DB can reuse cached results as documents change.
 This means, when you have a `RxQuery` and run a `.where()` on it, the original RxQuery object is not changed. Instead the where-function returns a new `RxQuery`-Object with the changed where-field. Keep this in mind if you create RxQueries and change them afterwards.
 
 Example:
@@ -468,13 +467,13 @@ const query = myDatabase.todos
 
 ### `allowSlowCount`
 To allow non-fully-indexed count queries, you can also specify that by setting `allowSlowCount: true` when creating the database.
-Doing this is mostly not wanted, because it would run the counting on the storage without having the document stored in the RxDB document cache.
+Doing this is mostly not wanted, because it would run the counting on the storage without loading documents into the collection's document cache.
 This is only recommended if the RxStorage is running remotely like in a WebWorker and you do not always want to send the document-data between the worker and the main thread. In this case you might only need the count-result instead to save performance.
 
 
 ### Query the Storage Directly
 
-`exec()` returns `RxDocument` instances. RxDB creates and caches these instances, which costs time and memory when a query returns many documents that you only read once, for example for an export or a bulk computation. In that case you can skip the `RxDocument` layer and run the query against the [RxStorage](./rx-storage.md) instance of the collection with `collection.storageInstance.query()`.
+`exec()` returns `RxDocument` instances. CLA DB creates and caches these instances, which costs time and memory when a query returns many documents that you only read once, for example for an export or a bulk computation. In that case you can skip the `RxDocument` layer and run the query against the [RxStorage](./rx-storage.md) instance of the collection with `collection.storageInstance.query()`.
 
 `storageInstance.query()` needs a prepared query. Get it from a normal `RxQuery` with `getPreparedQuery()`. This normalizes the query, adds the `_deleted: false` condition so deleted documents are excluded, and calculates the query plan, the same way `exec()` does.
 
@@ -489,7 +488,7 @@ const result = await myDatabase.todos.storageInstance.query(preparedQuery);
 console.log(result.documents);
 /* > [{
     id: 'todo1',
-    name: 'Learn RxDB',
+    name: 'Learn CLA DB',
     priority: 8,
     _deleted: false,
     _attachments: {},
@@ -502,10 +501,10 @@ console.log(countResult.count);
 // > 2
 ```
 
-To build the prepared query without an `RxQuery`, use `normalizeMangoQuery()` and `prepareQuery()` from `rxdb` together with the filled schema of the collection (`myDatabase.todos.schema.jsonSchema`). The selector must then contain `_deleted: { $eq: false }` yourself.
+To build the prepared query without an `RxQuery`, use `normalizeMangoQuery()` and `prepareQuery()` from `@clatech/db` together with the filled schema of the collection (`myDatabase.todos.schema.jsonSchema`). The selector must then contain `_deleted: { $eq: false }` yourself.
 
 ```ts
-import { normalizeMangoQuery, prepareQuery } from 'rxdb';
+import { normalizeMangoQuery, prepareQuery } from '@clatech/db';
 
 const schema = myDatabase.todos.schema.jsonSchema;
 const preparedQuery = prepareQuery(
@@ -526,14 +525,14 @@ Keep in mind what you lose when you query the storage directly:
 
 - The results are plain `RxDocumentData` objects with the internal fields `_deleted`, `_attachments`, `_meta` and `_rev`. They have no [RxDocument](./rx-document.md) methods, no ORM methods and no getters for [population](./population.md).
 - The results are not reactive and not cached. There is no `$` observable and every call runs the query on the storage again.
-- The document cache of the collection is not used. Normally RxDB keeps one `RxDocument` instance per document revision and returns that same instance from every query. The storage returns new objects on every call instead, so when you run several raw queries, or mix them with normal queries, the same document can end up in memory multiple times.
+- The document cache of the collection is not used. Normally CLA DB keeps one `RxDocument` instance per document revision and returns that same instance from every query. The storage returns new objects on every call instead, so when you run several raw queries, or mix them with normal queries, the same document can end up in memory multiple times.
 - [Middleware](./middleware.md) hooks like `postCreate` do not run. Storage wrappers like [encryption](./encryption.md), [key compression](./key-compression.md) and schema validation still apply, because `collection.storageInstance` is the wrapped storage instance.
 
 ### liveQueryUpdateThrottleTime
 
 <BetaBlock since="17.1.0" />
 
-When set to a positive number (milliseconds), write-triggered live query updates are grouped with [RxJS auditTime](https://rxjs.dev/api/operators/auditTime) before `_ensureEqual()` runs. This limits how often RxDB re-evaluates a live query during write bursts, which avoids repeated full-result rebuilds for queries with large result sets.
+When set to a positive number (milliseconds), write-triggered live query updates are grouped with [RxJS auditTime](https://rxjs.dev/api/operators/auditTime) before `_ensureEqual()` runs. This limits how often CLA DB re-evaluates a live query during write bursts, which avoids repeated full-result rebuilds for queries with large result sets.
 
 The first query result is always emitted immediately so subscriptions still behave like a `BehaviorSubject` on startup. Only subsequent change-triggered reruns are throttled.
 
@@ -560,57 +559,57 @@ await myDatabase.addCollections({
 
 
 <Faq>
-<FaqItem question="What does limit: 0 return in an RxDB query?">
+<FaqItem question="What does limit: 0 return in a CLA DB query?">
 
 <div>
   A query with `limit: 0` returns zero documents, same as `LIMIT 0` in SQL databases. The limit is often calculated from variables in your own code, and when that calculation ends at `0`, fetching zero documents is the expected result instead of all documents of the collection. To get all documents, leave out the `limit`. A negative `limit` throws the error [`QU23`](./errors.md#QU23), also when [dev-mode](./dev-mode.md) is not used.
 </div>
 
 </FaqItem>
-<FaqItem question="Why does RxDB use the Mango query syntax instead of SQL?">
+<FaqItem question="Why does CLA DB use the Mango query syntax instead of SQL?">
 
 <div>
-  Like most other NoSQL databases, RxDB uses the JSON-based [Mango query syntax](https://github.com/cloudant/mango), similar to MongoDB. Mango queries work better with TypeScript than SQL strings, and they are composable, so you can transform them in code without joining strings. They can also be run fast with only a minimal query planner that picks the best index and operations. And NoSQL queries can be optimized with the [EventReduce](https://github.com/pubkey/event-reduce) algorithm, which improves the performance of observed and cached queries.
+  CLA DB uses the JSON-based [Mango query syntax](https://github.com/cloudant/mango), similar to MongoDB. Mango queries work better with TypeScript than SQL strings, and they are composable, so you can transform them in code without joining strings. They can also be run fast with only a minimal query planner that picks the best index and operations. And NoSQL queries can be optimized with the [EventReduce](https://github.com/pubkey/event-reduce) algorithm, which improves the performance of observed and cached queries.
 </div>
 
 </FaqItem>
-<FaqItem question="Can I specify which document fields are returned by an RxDB query?">
+<FaqItem question="Can I specify which document fields are returned by a CLA DB query?">
 
 <div>
-  No, RxDB does not support partial document retrieval. Because RxDB is a client-side database with limited memory, it caches and de-duplicates entire documents across multiple queries. Even if you only need a few fields, most storages must still fetch the entire JSON data, so subselecting fields would not significantly improve performance. Therefore, RxDB always returns full documents. If you only need certain fields, you can filter them out in your application code or consider storing just the necessary data in a separate collection.
+  No. CLA DB caches and reuses full documents across queries. If you only need certain fields, select them in your application code or store the data you need in a separate collection.
 </div>
 
 </FaqItem>
-<FaqItem question="Why doesn't RxDB support aggregations on queries?">
+<FaqItem question="Why does CLA DB omit query aggregations?">
 
 <div>
-  RxDB runs entirely on the client side. Any "aggregation" or data processing you might do within RxDB would still happen in the same JavaScript environment as your application code. Therefore, there's no real performance advantage or difference between doing the aggregation in RxDB vs. doing it in your own code after fetching the data. As a result, RxDB doesn't provide built-in aggregation methods. Instead, just query the documents you need and perform any calculations directly in your app's code.
+  CLA DB runs queries in your application's JavaScript environment. Fetch the documents you need and calculate aggregates in your application code.
 </div>
 
 </FaqItem>
-<FaqItem question="Why does RxDB not support cross-collection queries?">
+<FaqItem question="Does CLA DB support cross-collection queries?">
 
 <div>
-  RxDB is a client-side database and does not provide built-in cross-collection queries or transactions. Instead, you can execute multiple queries in your JavaScript code and combine their results as needed. Because everything runs in the same environment, this approach offers the same performance you would get if cross-collection queries were built in - without the added complexity.
+  No. Queries run against one collection at a time. Execute separate queries and combine their results in your application code.
 </div>
 
 </FaqItem>
-<FaqItem question="Why Doesn't RxDB Support Case-Insensitive Search?">
+<FaqItem question="How do I run a case-insensitive query?">
 
 <div>
-  RxDB relies on various storage engines as its backend, and these storage engines generally do not support case-insensitive search natively, like [IndexedDB](./rx-storage-indexeddb.md) or [FoundationDB](./rx-storage-foundationdb.md). This limitation arises from the design of these engines, which prioritize efficiency and flexibility for specific types of queries rather than universal features like case-insensitivity. Although RxDB does not offer built-in support for case-insensitive search, there are two common workarounds:
+  CLA DB has no case-insensitive option for an equality selector. For case-insensitive matching, choose one of these approaches:
   - **Store Data in a Meta-Field for Lowercase Search**: To enable case-insensitive search, you can store an additional field in your documents where the relevant text data is preprocessed and saved in lowercase.
 ```ts
 const document = {
   id: 'todo1',
-  name: 'Learn RxDB',
-  nameLowercase: 'learn rxdb' // Meta-field
+  name: 'Learn CLA DB',
+  nameLowercase: 'learn cla db' // Meta-field
 };
 await myDatabase.todos.insert(document);
 
 const query = myDatabase.todos.find({
   selector: {
-    nameLowercase: { $eq: 'learn rxdb' }
+    nameLowercase: { $eq: 'learn cla db' }
   }
 });
 ```
@@ -618,7 +617,7 @@ const query = myDatabase.todos.find({
 ```ts
 const query = myDatabase.todos.find({
   selector: {
-    name: { $regex: '^learn rxdb$', $options: 'i' } // Case-insensitive regex
+    name: { $regex: '^learn cla db$', $options: 'i' } // Case-insensitive regex
   }
 });
 ```

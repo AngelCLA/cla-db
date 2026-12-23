@@ -1,14 +1,13 @@
 ---
-title: RxDB RxDocument API - Insert, Find, Update
+title: CLA DB Document Reference - The RxDocument API
 slug: rx-document.html
-description: Master RxDB's RxDocument API. Insert, find, update, and remove documents for streamlined data handling in modern JavaScript applications.
+description: Read, update, and remove documents through the CLA DB RxDocument API. Learn how snapshots, incremental writes, and change subscriptions work.
 image: /headers/rx-document.jpg
 ---
 
-# RxDocument
-An RxDocument is an object which represents the data of a single JSON document stored in a [collection](./rx-collection.md). It can be compared to a single record in a relational database table. You get an `RxDocument` either as return on inserts/updates, or as result-set of [queries](./rx-query.md).
+# CLA DB Document (`RxDocument`) {#rxdocument}
 
-RxDB works on RxDocuments instead of plain JSON data to have more convenient operations on the documents. Also Documents that are fetched multiple times by different queries or operations are automatically de-duplicated by RxDB in memory.
+A **CLA DB document** is returned as an `RxDocument` when you insert or update a document in a [collection](./rx-collection.md), or fetch it with a [query](./rx-query.md). It gives you the fields from one revision and methods to observe or change the document.
 
 ## Read and Change a Document
 
@@ -17,7 +16,7 @@ Fetch a document, read its fields as properties, and write a change with `patch(
 ```ts
 const myDocument = await myDatabase.todos.findOne('todo1').exec(true);
 console.log(myDocument.name);
-// > 'Learn RxDB'
+// > 'Learn CLA DB'
 
 const updatedDocument = await myDocument.patch({ done: true });
 console.log(updatedDocument.done);
@@ -29,11 +28,11 @@ To insert a document into a collection, you have to call the collection's `.inse
 ```js
 await myDatabase.todos.insert({
   id: 'todo1',
-  name: 'Learn RxDB',
+  name: 'Learn CLA DB',
   done: false,
   dueAt: '2026-01-01T10:00:00.000Z',
   priority: 8,
-  tags: ['learning', 'rxdb'],
+  tags: ['learning', 'cla-db'],
   assignee: { name: 'Alice', email: 'alice@example.com' },
   subtasks: ['todo3']
 });
@@ -68,8 +67,8 @@ myDocument.get$('name')
     isName = newName;
   });
 
-await myDocument.incrementalPatch({name: 'Learn RxDB queries'});
-console.dir(isName); // isName is now 'Learn RxDB queries'
+await myDocument.incrementalPatch({name: 'Learn CLA DB queries'});
+console.dir(isName); // isName is now 'Learn CLA DB queries'
 
 // OR
 
@@ -125,9 +124,9 @@ All properties of an `RxDocument` are assigned as getters so you can also direct
 
   // Also usable with observables:
   myDocument.name$.subscribe(newName => console.log('name is: ' + newName));
-  // > 'name is: Learn RxDB'
-  await myDocument.incrementalPatch({name: 'Learn RxDB queries'});
-  // > 'name is: Learn RxDB queries'
+  // > 'name is: Learn CLA DB'
+  await myDocument.incrementalPatch({name: 'Learn CLA DB queries'});
+  // > 'name is: Learn CLA DB queries'
 
   // Observables also work on nested values.
   myDocument.assignee.name$.subscribe(name => console.log(name));
@@ -142,8 +141,8 @@ Updates the document based on the [Mongo update syntax](https://docs.mongodb.com
 /**
  * If not done before, you have to add the update plugin.
  */
-import { addRxPlugin } from 'rxdb';
-import { RxDBUpdatePlugin } from 'rxdb/plugins/update';
+import { addRxPlugin } from '@clatech/db';
+import { RxDBUpdatePlugin } from '@clatech/db/plugins/update';
 addRxPlugin(RxDBUpdatePlugin);
 
 await myDocument.update({
@@ -151,7 +150,7 @@ await myDocument.update({
         priority: 1 // increases priority by 1
     },
     $set: {
-        name: 'Learn RxDB queries' // sets name to 'Learn RxDB queries'
+        name: 'Learn CLA DB queries' // sets name to 'Learn CLA DB queries'
     }
 });
 ```
@@ -163,11 +162,11 @@ Updates a document's data based on a function that mutates the current data and 
 
 const changeFunction = (oldData) => {
     oldData.priority = oldData.priority + 1;
-    oldData.name = 'Learn RxDB queries';
+    oldData.name = 'Learn CLA DB queries';
     return oldData;
 }
 await myDocument.modify(changeFunction);
-console.log(myDocument.getLatest().name); // 'Learn RxDB queries'
+console.log(myDocument.getLatest().name); // 'Learn CLA DB queries'
 ```
 
 ### patch()
@@ -176,16 +175,16 @@ Overwrites the given attributes in the document's data.
 
 ```js
 await myDocument.patch({
-  name: 'Learn RxDB queries',
+  name: 'Learn CLA DB queries',
   note: undefined // setting an attribute to undefined will remove it
 });
-console.log(myDocument.getLatest().name); // 'Learn RxDB queries'
+console.log(myDocument.getLatest().name); // 'Learn CLA DB queries'
 ```
 
 
 ### Prevent conflicts with the incremental methods {#incrementalModify}
 
-Making a normal change to the non-latest version of an `RxDocument` will lead to a [`409 CONFLICT`](./errors.md#CONFLICT) error because RxDB
+Making a normal change to the non-latest version of an `RxDocument` will lead to a [`409 CONFLICT`](./errors.md#CONFLICT) error because CLA DB
 uses [revision checks](./transactions-conflicts-revisions.md) instead of transactions.
 
 To make a change to a document, no matter what the current state is, you can use the `incremental` methods:
@@ -283,7 +282,7 @@ Returns the document's data as plain JSON object. This will return an **immutabl
 const json = myDocument.toJSON();
 console.dir(json);
 /* { id: 'todo1',
-  name: 'Learn RxDB',
+  name: 'Learn CLA DB',
   done: false,
   priority: 8 ...
 */
@@ -295,7 +294,7 @@ You can also set `withMetaFields: true` to get additional meta fields like the r
 const json = myDocument.toJSON(true);
 console.dir(json);
 /* { id: 'todo1',
-  name: 'Learn RxDB',
+  name: 'Learn CLA DB',
   done: false,
   _deleted: false,
   _attachments: { ... },
@@ -311,7 +310,7 @@ Remember that deep cloning is expensive and should only be done when necessary.
 
 ```js
 const json = myDocument.toMutableJSON();
-json.name = 'Learn RxDB queries'; // The returned document can be mutated
+json.name = 'Learn CLA DB queries'; // The returned document can be mutated
 ```
 
 
@@ -342,16 +341,16 @@ console.log(doc.priority); // 8
 console.log(doc.getLatest().priority); // 10
 ```
 
-**RxDB de-duplicates document instances.** When the same document is fetched multiple times without any writes in between, RxDB returns the same instance to save memory. Once a write occurs, subsequent fetches return a new instance reflecting the updated state.
+**CLA DB reuses document instances.** Fetching the same revision more than once returns the same instance to save memory. Once a write occurs, subsequent fetches return a new instance reflecting the updated state.
 
-**Calling non-incremental write methods on an outdated instance throws a [`CONFLICT`](./errors.md#CONFLICT) error.** If you hold a reference to a document and another operation modifies that document in the meantime, calling `.patch()`, `.update()`, or `.modify()` on the outdated instance will fail with a conflict error. See [Transactions, Conflicts and Revisions](./transactions-conflicts-revisions.md) for details on how RxDB handles conflicts.
+**Calling non-incremental write methods on an outdated instance throws a [`CONFLICT`](./errors.md#CONFLICT) error.** If you hold a reference to a document and another operation modifies that document in the meantime, calling `.patch()`, `.update()`, or `.modify()` on the outdated instance will fail with a conflict error. See [Transactions, Conflicts and Revisions](./transactions-conflicts-revisions.md) for details on how CLA DB handles conflicts.
 
 To avoid this, either:
 - Use the [incremental methods](#incrementalModify) (`incrementalPatch`, `incrementalModify`, `incrementalUpdate`) which always fetch the latest state before applying changes.
 - Call `getLatest()` to get the current state before writing.
 - Re-query the collection to get a fresh document.
 
-**How long to keep a reference to an `RxDocument`.** Treat an `RxDocument` like plain JSON data - it is a snapshot valid at the time of retrieval. RxDB manages query result caching internally via [event-reduce](./rx-query.md), so you do not need to cache documents yourself. For components that display document data and need live updates, subscribe to the document's `$` observable instead of holding a static reference.
+**How long to keep a reference to an `RxDocument`.** Treat an `RxDocument` like plain JSON data - it is a snapshot valid at the time of retrieval. CLA DB manages query result caching internally via [event-reduce](./rx-query.md), so you do not need to cache documents yourself. For components that display document data and need live updates, subscribe to the document's `$` observable instead of holding a static reference.
 
 ## Advanced Operations
 
@@ -384,7 +383,7 @@ await doc.modify(data => {
 
 ## Revisions (`_rev`)
 
-Every stored document has a `_rev` field that RxDB sets on each write. You never set it yourself. Read it with `myDocument.revision` or `myDocument.toJSON(true)._rev`.
+Every stored document has a `_rev` field that CLA DB sets on each write. You never set it yourself. Read it with `myDocument.revision` or `myDocument.toJSON(true)._rev`.
 
 The revision string has the format `<height>-<token>`, for example `3-dwtwqbarqc`:
 
@@ -404,6 +403,6 @@ const doc2 = await doc.incrementalPatch({ priority: 2 });
 console.log(doc2.revision); // '2-dwtwqbarqc'
 ```
 
-RxDB uses the revision for optimistic concurrency control. Every write sends the previous document state together with the new one. The storage compares the `_rev` of the previous state with the `_rev` that is currently stored. When they differ, another write happened in the meantime and the write fails with a [`409 CONFLICT`](./errors.md#CONFLICT) error. This is why non-incremental methods like `patch()` throw on an outdated `RxDocument` instance, while the incremental methods retry with the latest state. Read more in [Transactions, Conflicts and Revisions](./transactions-conflicts-revisions.md).
+CLA DB uses the revision for optimistic concurrency control. Every write sends the previous document state together with the new one. The storage compares the `_rev` of the previous state with the `_rev` that is currently stored. When they differ, another write happened in the meantime and the write fails with a [`409 CONFLICT`](./errors.md#CONFLICT) error. This is why non-incremental methods like `patch()` throw on an outdated `RxDocument` instance, while the incremental methods retry with the latest state. Read more in [Transactions, Conflicts and Revisions](./transactions-conflicts-revisions.md).
 
 The `_rev` field is local to each client. By default it is stripped before documents are sent by the [replication](./replication.md) and the [conflict handler](./transactions-conflicts-revisions.md#custom-conflict-handler) does not see it. To detect conflicts between clients, the replication compares the assumed master state with the real master state instead. If your backend needs a version field, add your own field like `updatedAt` to the schema.
