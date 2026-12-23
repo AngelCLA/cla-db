@@ -528,12 +528,14 @@ body {
     transform: scale(1.1);
 }
 
+/* CLA-DB: use relative paths so Rspack resolves these into bundled assets
+   when the docs are served under /docs/ref/. */
 .navbar-icon-discord {
-    background: no-repeat center/contain url('/img/community-links/discord-logo.svg');
+    background: no-repeat center/contain url('../../static/img/community-links/discord-logo.svg');
 }
 
 .navbar-icon-github {
-    background: no-repeat center/contain url('/img/community-links/github-logo.svg');
+    background: no-repeat center/contain url('../../static/img/community-links/github-logo.svg');
 }
 
 /* Breadcrumbs */

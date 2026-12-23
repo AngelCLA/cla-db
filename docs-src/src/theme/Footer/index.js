@@ -1,23 +1,31 @@
 import React from 'react';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 
 // CLA-DB: rebranded footer for the CLA DB fork. The RxDB premium/support,
 // newsletter and social links were removed; only destinations that exist for
 // the fork remain. The inherited RxDB documentation stays linked as upstream.
 
 export default function FooterWrapper() {
+  const logoUrl = useBaseUrl('/files/logo/cla-db-mark.svg');
+  const homeUrl = useBaseUrl('/');
+  const docsUrl = useBaseUrl('/overview.html');
+  const syncUrl = useBaseUrl('/replication.html');
+  const storageUrl = useBaseUrl('/rx-storage.html');
+  const llmsUrl = useBaseUrl('/llms.txt');
 
   const footerConfig = {
     navLinks: [
+      // CLA-DB: internal links use useBaseUrl so they work under /docs/ref/.
       {
         label: 'Docs',
-        href: '/overview.html'
+        href: docsUrl,
       },
       {
-        href: '/replication.html',
+        href: syncUrl,
         label: 'Sync',
       },
       {
-        href: '/rx-storage.html',
+        href: storageUrl,
         label: 'Storages',
       },
       {
@@ -48,7 +56,12 @@ export default function FooterWrapper() {
       {
         label: 'llms.txt',
         target: '_blank',
-        href: '/llms.txt',
+        href: llmsUrl,
+      },
+      // CLA-DB: link back to the Spanish guide at /docs, outside baseUrl.
+      {
+        label: 'Guía (ES)',
+        href: '/docs',
       },
     ],
   };
@@ -67,11 +80,11 @@ export default function FooterWrapper() {
               <span>
                 <a
                   variant="text"
-                  href="/"
+                  href={homeUrl}
                   className="footer-logo-button"
                   aria-label="CLA DB"
                 >
-                  <img src="/files/logo/cla-db-mark.svg" alt="CLA DB" loading="lazy" width="32" height="32" className='width-140-120' />
+                  <img src={logoUrl} alt="CLA DB" loading="lazy" width="32" height="32" className='width-140-120' />
                   <b style={{ marginLeft: 10 }}>CLA DB</b>
                 </a>
                 <div className="footer-community-links">

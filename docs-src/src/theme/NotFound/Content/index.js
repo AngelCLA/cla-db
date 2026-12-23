@@ -2,17 +2,21 @@ import React from 'react';
 import clsx from 'clsx';
 import Translate from '@docusaurus/Translate';
 import Heading from '@theme/Heading';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 // CLA-DB: replaced the RxDB GlitchLogo animation with the CLA DB mark and
 // removed the SearchBar, which was deleted together with the Algolia config.
 export default function NotFoundContent({ className }) {
+  const homeUrl = useBaseUrl('/');
+  const logoUrl = useBaseUrl('/files/logo/cla-db-mark.svg');
+  const docsUrl = useBaseUrl('/overview.html');
   return (
     <main className={clsx('container margin-vert--xl', className)}>
       <div className="row">
         <div className="col col--6 col--offset-3">
           <Heading as="h1" className="hero__title">
-            <a href="/">
+            <a href={homeUrl}>
               <div style={{ textAlign: 'center' }}>
-                <img src="/files/logo/cla-db-mark.svg" alt="CLA DB" width={60} height={60} />
+                <img src={logoUrl} alt="CLA DB" width={60} height={60} />
               </div>
             </a>
             <Translate
@@ -34,7 +38,7 @@ export default function NotFoundContent({ className }) {
           <div className="ul-container">
             <ul>
               <li>
-                <a href="/overview.html">CLA DB Documentation</a>
+                <a href={docsUrl}>CLA DB Documentation</a>
               </li>
               <li>
                 <a href="https://github.com/AngelCLA/cla-db">CLA DB at GitHub</a>

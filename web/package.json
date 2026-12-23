@@ -6,7 +6,8 @@
   "description": "Public site and documentation for CLA DB (@clatech/db)",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/build-ref-docs.mjs",
+    "build:ref": "node scripts/build-ref-docs.mjs",
     "preview": "vite preview",
     "check": "node --import ./scripts/register-css-stub.mjs --import tsx scripts/check-render.tsx && node --import ./scripts/register-css-stub.mjs --import tsx scripts/check-docs.tsx",
     "check:routes": "node scripts/check-routes.mjs",

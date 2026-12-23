@@ -1,5 +1,6 @@
 import Layout from '@theme/Layout';
 import Head from '@docusaurus/Head';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import React from 'react';
 import { HOME_TITLE } from '../constants';
 
@@ -33,6 +34,9 @@ export default function Home(props: HomeProps) {
     const description = sem
         ? sem.metaDescription
         : 'CLA DB is a minimal Apache 2.0 fork of RxDB: a local-first, reactive NoSQL database for JavaScript applications with offline support and explicit replication.';
+    // CLA-DB: resolve internal asset paths against baseUrl so they work under /docs/ref/.
+    const logoUrl = useBaseUrl('/files/logo/cla-db-mark.svg');
+    const docsUrl = useBaseUrl('/overview.html');
     return (
         <Layout
             title={title}
@@ -40,13 +44,14 @@ export default function Home(props: HomeProps) {
         >
             <Head>
                 {sem ? <meta name="robots" content="noindex, nofollow" /> : null}
-                <link rel="canonical" href="https://db.claangel.site/" />
+                {/* CLA-DB: canonical URL points to the deployed docs/ref path. */}
+                <link rel="canonical" href="https://db.claangel.site/docs/ref/" />
             </Head>
             <main>
                 <div className="block dark" style={{ paddingTop: 80, paddingBottom: 80 }}>
                     <div className="content centered" style={{ textAlign: 'center' }}>
                         <img
-                            src="/files/logo/cla-db-mark.svg"
+                            src={logoUrl}
                             alt="CLA DB"
                             width={80}
                             height={80}
@@ -66,11 +71,10 @@ export default function Home(props: HomeProps) {
                             See the <a href={`${repoUrl}/blob/master/README.md`}>consumer README and evidence</a> for tested boundaries.
                         </p>
                         <p>
-                            <code>npm install @clatech/db rxjs</code> installs published 0.1.1.
-                            Version 0.1.2 is an unpublished candidate tarball preview, not a certified release.
+                            <code>npm install @clatech/db rxjs</code> installs published 0.1.4.
                         </p>
                         <div className="buttons" style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
-                            <a className="button button--primary button--lg" href="/overview.html">
+                            <a className="button button--primary button--lg" href={docsUrl}>
                                 Read the docs
                             </a>
                             <a className="button button--secondary button--lg" href={repoUrl} target="_blank" rel="noopener">

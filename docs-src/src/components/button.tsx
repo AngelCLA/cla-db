@@ -4,6 +4,7 @@ import {
   MouseEventHandler,
   useState,
 } from 'react';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import { iconAlt } from './icon-alt';
 
 type ButtonProps = {
@@ -73,6 +74,11 @@ export function Button({
   const [mousePos, setMousePos] = useState<{ x: number; y: number; } | null>(
     null
   );
+  // CLA-DB: resolve internal icon paths against baseUrl for /docs/ref/.
+  const resolvedIcon = useBaseUrl(typeof icon === 'string' ? icon : '');
+  const iconSrc = typeof icon === 'string' && icon.startsWith('/')
+    ? resolvedIcon
+    : icon;
 
   const mergedClassName = `padding-button rxui-button${primary ? '' : ' rxui-button-secondary'}${className ? ` ${className}` : ''}`;
 
@@ -129,10 +135,10 @@ export function Button({
     <>
       {icon && (
         <span style={iconStyle}>
-          {typeof icon === 'string' ? (
+          {typeof iconSrc === 'string' ? (
             <img
-              src={icon}
-              alt={iconAlt(icon)}
+              src={iconSrc}
+              alt={iconAlt(typeof icon === 'string' ? icon : iconSrc)}
               aria-hidden
               style={{ width: 20, height: 20, display: 'inline-block' }}
               loading="lazy"

@@ -80,7 +80,9 @@ export function DocJsonLd() {
     };
 
     const lastUpdatedAt = metadata.lastUpdatedAt;
-    const socialImageUrl = imageUrl || siteConfig.url + '/img/cla-db-social-card.png';
+    // CLA-DB: resolve the fallback social image against baseUrl so /docs/ref/ is included.
+    const fallbackSocialImageUrl = useBaseUrl('/img/cla-db-social-card.png', { absolute: true });
+    const socialImageUrl = imageUrl || fallbackSocialImageUrl;
     const articleType = isArticle(metadata.source) ? 'Article' : 'TechArticle';
     const articleJsonLd = {
         '@context': 'https://schema.org',
@@ -104,13 +106,14 @@ export function DocJsonLd() {
             name: 'CLA DB',
             url: siteConfig.url + '/',
         },
+        // CLA-DB: logo URL must include /docs/ref/.
         publisher: {
             '@type': 'Organization',
             name: 'CLA DB',
             url: siteConfig.url,
             logo: {
                 '@type': 'ImageObject',
-                url: siteConfig.url + '/files/logo/cla-db-mark.svg',
+                url: useBaseUrl('/files/logo/cla-db-mark.svg', { absolute: true }),
             },
         },
     };

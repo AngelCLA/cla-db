@@ -1,4 +1,5 @@
 import React from 'react';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 
 /**
  * Intrinsic aspect ratio of files/logo/rxdb_javascript_database.svg
@@ -24,11 +25,13 @@ export function RxdbLogo({
     href = 'https://rxdb.info/',
 }: RxdbLogoProps) {
     const height = Math.round(width / LOGO_ASPECT_RATIO);
+    // CLA-DB: resolve the logo against baseUrl so it works under /docs/ref/.
+    const logoUrl = useBaseUrl('/files/logo/rxdb_javascript_database.svg');
     return (
         <p className="rxui-rxdb-logo" style={{ textAlign: 'center' }}>
             <a href={href}>
                 <img
-                    src="/files/logo/rxdb_javascript_database.svg"
+                    src={logoUrl}
                     alt={alt}
                     width={width}
                     height={height}
