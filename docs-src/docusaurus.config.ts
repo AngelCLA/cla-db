@@ -208,6 +208,8 @@ const config: Config = {
         locales: ['en'],
     },
     clientModules: [
+        // CLA-DB: support the clean URLs that Cloudflare Pages serves.
+        './src/client-modules/extensionless-doc-routes.ts',
         './src/client-modules/prefetch-on-hover.ts',
     ],
     plugins: [
