@@ -209,11 +209,14 @@ export class RxQueryBase<
                 shareReplay(RXJS_SHARE_REPLAY_DEFAULTS),
                 // do not proceed if result set has not changed.
                 distinctUntilChanged((prev: RxQuerySingleResult<RxDocType> | null, curr: RxQuerySingleResult<RxDocType> | null) => {
-                    if (prev && prev.time === ensureNotFalsy(curr).time) {
-                        return true;
-                    } else {
+                    if (!prev) {
                         return false;
                     }
+                    const current = ensureNotFalsy(curr);
+                    return prev.time === current.time || (
+                        prev.count === current.count &&
+                        prev.documents.every((doc, index) => doc === current.documents[index])
+                    );
                 }),
                 filter((result: RxQuerySingleResult<RxDocType> | null) => !!result),
                 /**
@@ -380,7 +383,7 @@ export class RxQueryBase<
                     counter: this.collection._changeEventBuffer.getCounter()
                 };
             }
-        } else if (this.mangoQuery.limit !== 0) {
+        } else if (this.normalizedQuery.limit !== 0) {
             const resultWindowBuffer = getResultWindowBuffer<RxDocType>(this as any);
             if (resultWindowBuffer) {
                 /**
@@ -888,10 +891,14 @@ function __ensureEqual<RxDocType>(
                     }
                 });
                 if (newCount !== previousCount) {
-                    ret = true; // true because results changed
-                    rxQuery._setResultData(newCount as any);
+                    if (rxQuery.normalizedQuery.skip || typeof rxQuery.normalizedQuery.limit === 'number') {
+                        mustReExec = true;
+                    } else {
+                        ret = true; // true because results changed
+                        rxQuery._setResultData(newCount as any);
+                    }
                 }
-            } else if (rxQuery.mangoQuery.limit !== 0) {
+            } else if (rxQuery.normalizedQuery.limit !== 0) {
                 // 'find' or 'findOne' query, with limit 0 no event can change the empty result
                 const resultWindowBuffer = getResultWindowBuffer<RxDocType>(rxQuery as any);
                 const eventReduceResult = resultWindowBuffer ? calculateNewResultsWithResultWindowBuffer(

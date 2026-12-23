@@ -1,4 +1,5 @@
 import assert from 'assert';
+import { firstValueFrom } from 'rxjs';
 import config from './config.ts';
 import AsyncTestUtil, { assertThrows, wait, waitUntil } from 'async-test-util';
 
@@ -32,6 +33,7 @@ import {
     INTERNAL_CONTEXT_COLLECTION,
     RxStorage,
     RxJsonSchema,
+    RxDatabase,
     deepEqual,
     now
 } from '../../plugins/core/index.mjs';
@@ -51,7 +53,11 @@ import {
 import { RxDBMigrationPlugin } from '../../plugins/migration-schema/index.mjs';
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
 import { replicateRxCollection } from '../../plugins/replication/index.mjs';
-import { ensureReplicationHasNoErrors } from '../../plugins/test-utils/index.mjs';
+import {
+    ensureReplicationHasNoErrors,
+    getEncryptedStorage,
+    getPassword
+} from '../../plugins/test-utils/index.mjs';
 import { SimpleHumanAgeDocumentType } from '../../src/plugins/test-utils/schema-objects.ts';
 import { RxDBLeaderElectionPlugin } from '../../plugins/leader-election/index.mjs';
 import { RxDBUpdatePlugin } from '../../plugins/update/index.mjs';
@@ -369,6 +375,77 @@ describe('migration-schema.test.ts', function () {
                     assert.strictEqual(docsAfter.length, 0);
                     await db.remove();
                 }
+            });
+            it('should migrate the documents of a collection that was removed after a finished migration and added again', async () => {
+                const dbName = randomToken(10);
+                const getSchema = (version: number): RxJsonSchema<{ id: string; value: number; }> => ({
+                    version,
+                    primaryKey: 'id',
+                    type: 'object',
+                    properties: {
+                        id: {
+                            type: 'string',
+                            maxLength: 100
+                        },
+                        value: {
+                            type: 'number'
+                        }
+                    },
+                    required: ['id', 'value']
+                });
+                const migrationStrategies = {
+                    1: (oldDoc: any) => {
+                        oldDoc.value = oldDoc.value + 100;
+                        return oldDoc;
+                    }
+                };
+                const insertDocuments = async (db: RxDatabase) => {
+                    await db.addCollections({
+                        items: {
+                            schema: getSchema(0)
+                        }
+                    });
+                    await db.items.bulkInsert(
+                        new Array(5).fill(0).map((_v, i) => ({ id: 'doc' + i, value: i }))
+                    );
+                    await db.close();
+                };
+
+                await insertDocuments(await createRxDatabase({
+                    name: dbName,
+                    storage: config.storage.getStorage()
+                }));
+                const db1 = await createRxDatabase({
+                    name: dbName,
+                    storage: config.storage.getStorage()
+                });
+                await db1.addCollections({
+                    items: {
+                        schema: getSchema(1),
+                        migrationStrategies
+                    }
+                });
+                assert.strictEqual(await db1.items.count().exec(), 5);
+                await db1.items.remove();
+                await insertDocuments(db1);
+
+                const db2 = await createRxDatabase({
+                    name: dbName,
+                    storage: config.storage.getStorage()
+                });
+                await db2.addCollections({
+                    items: {
+                        schema: getSchema(1),
+                        migrationStrategies
+                    }
+                });
+                const docs = await db2.items.find().exec();
+                assert.deepStrictEqual(
+                    docs.map(d => d.value).sort((a, b) => a - b),
+                    [100, 101, 102, 103, 104]
+                );
+                await db2.items.insert({ id: 'new', value: 1 });
+                await db2.remove();
             });
         });
         describe('.migrate()', () => {
@@ -965,6 +1042,81 @@ describe('migration-schema.test.ts', function () {
                 assert.strictEqual(needed, true);
                 col.database.close();
             });
+            it('must allow writes directly after addCollections() with autoMigrate: false when nothing has to be migrated', async () => {
+                const db = await createRxDatabase({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                    multiInstance: false
+                });
+                await db.addCollections({
+                    humans: {
+                        schema: schemas.simpleHumanV3,
+                        autoMigrate: false,
+                        migrationStrategies: {
+                            1: (doc: any) => doc,
+                            2: (doc: any) => doc,
+                            3: (doc: any) => doc
+                        }
+                    }
+                });
+                await db.humans.insert(schemaObjects.simpleHumanV3Data());
+                const docs = await db.humans.find().exec();
+                assert.strictEqual(docs.length, 1);
+                await db.close();
+            });
+        });
+    });
+    describe('collections that are removed while the database stays open', () => {
+        it('should not keep the migration state of a removed collection', async function () {
+            this.timeout(60 * 1000);
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const databaseOnCloseBefore = db.onClose.length;
+
+            /**
+             * The collection is created and removed in its own function scope
+             * so that only the WeakRef points to it afterwards.
+             */
+            async function addAndRemoveCollection(): Promise<WeakRef<RxCollection>> {
+                const collections = await db.addCollections({
+                    foobar: {
+                        schema: schemas.simpleHumanV3,
+                        migrationStrategies: {
+                            1: (doc: any) => doc,
+                            2: (doc: any) => doc,
+                            3: (doc: any) => doc
+                        }
+                    }
+                });
+                await collections.foobar.insert(schemaObjects.simpleHumanV3Data());
+                const ref = new WeakRef(collections.foobar);
+                await collections.foobar.remove();
+                return ref;
+            }
+            const weakRefs: WeakRef<RxCollection>[] = [];
+            for (let i = 0; i < 3; i++) {
+                weakRefs.push(await addAndRemoveCollection());
+            }
+            assert.strictEqual(db.onClose.length, databaseOnCloseBefore);
+            assert.strictEqual((await firstValueFrom(db.migrationStates())).length, 0);
+
+            const gc = global.gc;
+            if (gc && !config.storage.name.includes('random-delay')) {
+                const intervalId = setInterval(() => gc(), 100);
+                try {
+                    await waitUntil(
+                        () => weakRefs.every(ref => !ref.deref()),
+                        10 * 1000,
+                        100
+                    );
+                } finally {
+                    clearInterval(intervalId);
+                }
+            }
+
+            await db.close();
         });
     });
     describe('RxDatabase.migrationStates()', () => {
@@ -1288,6 +1440,146 @@ describe('migration-schema.test.ts', function () {
                 await db2.close();
             }
         });
+        it('should migrate the assumed master state of an attachment that the strategy has changed to an attachment stub', async () => {
+            if (!config.storage.hasAttachments) {
+                return;
+            }
+            if (isDeno && config.storage.name === 'dexie') {
+                return;
+            }
+            type TodoDocType = {
+                id: string;
+                name: string;
+            };
+            const getTodoSchema = (version: number): RxJsonSchema<TodoDocType> => ({
+                version,
+                primaryKey: 'id',
+                type: 'object',
+                properties: {
+                    id: {
+                        type: 'string',
+                        maxLength: 100
+                    },
+                    name: {
+                        type: 'string'
+                    }
+                },
+                required: ['id', 'name'],
+                attachments: {}
+            });
+
+            const remoteDb = await createRxDatabase<{ todos: RxCollection<TodoDocType>; }>({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            await remoteDb.addCollections({
+                todos: {
+                    schema: getTodoSchema(0)
+                }
+            });
+            const remoteHandler = rxStorageInstanceToReplicationHandler(
+                remoteDb.todos.storageInstance,
+                remoteDb.todos.conflictHandler,
+                remoteDb.token
+            );
+            const pushedRows: any[] = [];
+            const startReplication = (collection: RxCollection<TodoDocType>) => {
+                const repState = replicateRxCollection<TodoDocType, any>({
+                    collection,
+                    replicationIdentifier: 'migrate-assumed-master-state-attachments',
+                    live: false,
+                    waitForLeadership: false,
+                    pull: {
+                        handler: remoteHandler.masterChangesSince
+                    },
+                    push: {
+                        handler: (rows) => {
+                            pushedRows.push(...rows);
+                            return remoteHandler.masterWrite(rows);
+                        }
+                    }
+                });
+                ensureReplicationHasNoErrors(repState);
+                return repState;
+            };
+
+            const name = randomToken(10);
+            const db = await createRxDatabase<{ todos: RxCollection<TodoDocType>; }>({
+                name,
+                storage: config.storage.getStorage()
+            });
+            await db.addCollections({
+                todos: {
+                    schema: getTodoSchema(0)
+                }
+            });
+            const doc = await db.todos.insert({ id: 'todo1', name: 'Learn RxDB' });
+            await doc.putAttachment({
+                id: 'file.txt',
+                data: createBlob('old', 'text/plain'),
+                type: 'text/plain'
+            });
+            const repStateBeforeMigration = startReplication(db.todos);
+            await repStateBeforeMigration.awaitInitialReplication();
+            await repStateBeforeMigration.cancel();
+            await db.close();
+
+            /**
+             * The server runs the same migration.
+             */
+            const newData = 'new data of the attachment';
+            const remoteDoc = await remoteDb.todos.findOne('todo1').exec(true);
+            await remoteDoc.putAttachment({
+                id: 'file.txt',
+                data: createBlob(newData, 'text/plain'),
+                type: 'text/plain'
+            });
+            const remoteAttachment = ensureNotFalsy(
+                (await remoteDb.todos.findOne('todo1').exec(true)).getAttachment('file.txt')
+            );
+
+            const db2 = await createRxDatabase<{ todos: RxCollection<TodoDocType>; }>({
+                name,
+                storage: config.storage.getStorage()
+            });
+            await db2.addCollections({
+                todos: {
+                    schema: getTodoSchema(1),
+                    migrationStrategies: {
+                        1: async (oldDoc: any) => {
+                            oldDoc._attachments['file.txt'].data = await createBlob(newData, 'text/plain');
+                            return oldDoc;
+                        }
+                    }
+                }
+            });
+            const doc2 = await db2.todos.findOne('todo1').exec(true);
+            await doc2.incrementalPatch({ name: 'changed locally' });
+
+            pushedRows.length = 0;
+            const repStateAfterMigration = startReplication(db2.todos);
+            await repStateAfterMigration.awaitInitialReplication();
+            await repStateAfterMigration.cancel();
+
+            assert.strictEqual(pushedRows.length, 1);
+            assert.deepStrictEqual(
+                pushedRows[0].assumedMasterState._attachments,
+                {
+                    'file.txt': {
+                        digest: remoteAttachment.digest,
+                        length: remoteAttachment.length,
+                        type: 'text/plain'
+                    }
+                }
+            );
+            assert.strictEqual(
+                (await remoteDb.todos.findOne('todo1').exec(true)).name,
+                'changed locally'
+            );
+
+            await db2.close();
+            await remoteDb.close();
+        });
         /**
          * @link https://github.com/pubkey/rxdb/pull/7204
          */
@@ -1403,6 +1695,80 @@ describe('migration-schema.test.ts', function () {
             const items = await collections2.mycollection.find().exec();
             assert.strictEqual(items.length, 0);
             await db2.close();
+        });
+        [
+            { name: 'adds', encrypted0: [] as string[], encrypted1: ['note'] },
+            { name: 'removes', encrypted0: ['note'], encrypted1: [] as string[] }
+        ].forEach(variant => {
+            it('should continue the replication when the migration ' + variant.name + ' encrypted fields', async () => {
+                const storage = getEncryptedStorage();
+                const password = await getPassword();
+                const name = randomToken(10);
+                type TodoDocType = { id: string; name: string; note?: string; };
+                const todoSchema = (version: number, encrypted: string[]): RxJsonSchema<TodoDocType> => ({
+                    version,
+                    primaryKey: 'id',
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string', maxLength: 100 },
+                        name: { type: 'string' },
+                        note: { type: 'string' }
+                    },
+                    required: ['id', 'name'],
+                    encrypted
+                });
+                const assumedMasterStates: any[] = [];
+                const errors: any[] = [];
+                function startReplication(collection: RxCollection<TodoDocType>) {
+                    const state = replicateRxCollection<TodoDocType, any>({
+                        collection,
+                        replicationIdentifier: 'replicate-encrypted-' + name,
+                        live: false,
+                        waitForLeadership: false,
+                        pull: {
+                            handler: () => Promise.resolve({ checkpoint: null, documents: [] })
+                        },
+                        push: {
+                            handler: (rows) => {
+                                rows.forEach(row => assumedMasterStates.push(row.assumedMasterState));
+                                return Promise.resolve([]);
+                            }
+                        }
+                    });
+                    state.error$.subscribe(err => errors.push(err));
+                    return state;
+                }
+
+                const db = await createRxDatabase({ name, storage, password, multiInstance: false });
+                await db.addCollections({ todos: { schema: todoSchema(0, variant.encrypted0) } });
+                await db.todos.insert({ id: 'todo1', name: 'Learn RxDB', note: 'secret' });
+                const replicationState = startReplication(db.todos);
+                await replicationState.awaitInitialReplication();
+                await replicationState.cancel();
+                await db.close();
+
+                const db2 = await createRxDatabase({ name, storage, password, multiInstance: false });
+                await db2.addCollections({
+                    todos: {
+                        schema: todoSchema(1, variant.encrypted1),
+                        migrationStrategies: { 1: (docData: any) => docData }
+                    }
+                });
+                const doc = await db2.todos.findOne('todo1').exec(true);
+                await doc.incrementalPatch({ name: 'changed' });
+                const replicationState2 = startReplication(db2.todos);
+                await Promise.race([
+                    replicationState2.awaitInitialReplication(),
+                    wait(3000)
+                ]);
+                await replicationState2.cancel();
+
+                assert.deepStrictEqual(errors.map(err => err.code), []);
+                assert.strictEqual(assumedMasterStates.length, 2);
+                assert.strictEqual(assumedMasterStates[1].name, 'Learn RxDB');
+                assert.strictEqual(assumedMasterStates[1].note, 'secret');
+                await db2.close();
+            });
         });
     });
 
@@ -3974,6 +4340,45 @@ describe('migration-schema.test.ts', function () {
                 await closePromise;
                 assert.strictEqual(await isSettled(startPromise), true, 'startMigration() must settle');
                 await state.db.close();
+
+                await ensureMigrationContinuesAfterReopen(dbName, storage);
+            });
+            it('must settle close() when the database is closed while the replication state of the collection is migrated', async () => {
+                const dbName = randomToken(10);
+                const storage = config.storage.getStorage();
+                await createClosingTestState(dbName, storage);
+
+                const dbWithReplication = await createRxDatabase({
+                    name: dbName,
+                    storage
+                });
+                await dbWithReplication.addCollections({
+                    items: { schema: schema0 }
+                });
+                const replicationState = replicateRxCollection<any, any>({
+                    collection: dbWithReplication.items,
+                    replicationIdentifier: 'close-during-migration',
+                    live: false,
+                    waitForLeadership: false,
+                    push: {
+                        handler: () => Promise.resolve([])
+                    }
+                });
+                ensureReplicationHasNoErrors(replicationState);
+                await replicationState.awaitInitialReplication();
+                await replicationState.cancel();
+                await dbWithReplication.close();
+
+                const state = await openWithHeldStrategy(dbName, storage);
+                const startPromise = state.db.items.startMigration();
+                startPromise.catch(() => { });
+                await state.started;
+
+                const closePromise = state.db.close();
+                await Promise.race([closePromise, wait(100)]);
+                state.release();
+                assert.strictEqual(await isSettled(closePromise), true, 'close() must settle');
+                assert.strictEqual(await isSettled(startPromise), true, 'startMigration() must settle');
 
                 await ensureMigrationContinuesAfterReopen(dbName, storage);
             });

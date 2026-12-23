@@ -53,6 +53,7 @@ import type {
 import {
     getSingleDocument,
     hasEncryption,
+    stripAttachmentsDataFromDocument,
     observeSingle,
     writeSingle
 } from '../../rx-storage-helper.ts';
@@ -114,6 +115,7 @@ export class RxMigrationState {
      */
     public openStorageInstances = new Set<RxStorageInstance<any, any, any>>();
     public canceled: boolean = false;
+    private replicationsStopped: Promise<unknown> = PROMISE_RESOLVE_TRUE;
     private resolveCanceled: () => void = () => { };
     /**
      * Resolves when the migration is canceled,
@@ -138,6 +140,7 @@ export class RxMigrationState {
     });
     public broadcastChannel?: BroadcastChannel;
     public heartbeatInterval?: ReturnType<typeof setInterval>;
+    private readonly cancelOnClose = () => this.cancel();
     constructor(
         public readonly collection: RxCollection,
         public readonly migrationStrategies: NumberFunctionMap,
@@ -173,6 +176,12 @@ export class RxMigrationState {
              */
             distinctUntilChanged((a, b) => deepEqual(a, b)),
             /**
+             * The replay must be placed before the async concatMap(),
+             * otherwise a new subscriber would get the previous status replayed
+             * while the newer status still waits inside of the concatMap().
+             */
+            shareReplay(RXJS_SHARE_REPLAY_DEFAULTS),
+            /**
              * When another instance has finished the migration,
              * the write block must be released before the DONE status
              * reaches any subscriber, so that writes directly after
@@ -181,8 +190,7 @@ export class RxMigrationState {
             concatMap(async (status) => {
                 await this.releaseWriteBlockWhenDoneElsewhere(status);
                 return status;
-            }),
-            shareReplay(RXJS_SHARE_REPLAY_DEFAULTS)
+            })
         );
     }
 
@@ -242,8 +250,8 @@ export class RxMigrationState {
          * This must be done before the first await, because close() only
          * calls the handlers that are registered at the time it is called.
          */
-        this.collection.onClose.push(() => this.cancel());
-        this.database.onClose.push(() => this.cancel());
+        this.collection.onClose.push(this.cancelOnClose);
+        this.database.onClose.push(this.cancelOnClose);
 
         const must = await this.mustMigrate;
         if (!must) {
@@ -273,6 +281,7 @@ export class RxMigrationState {
         } finally {
             this.stopHeartbeat();
             if (this.canceled) {
+                await this.replicationsStopped;
                 await this.closeOpenStorageInstances();
             }
             /**
@@ -431,6 +440,9 @@ export class RxMigrationState {
                         connectedInstance.newStorage,
                         batchSize
                     );
+                    if (this.canceled) {
+                        return;
+                    }
                     this.openStorageInstances.delete(connectedInstance.newStorage);
                     await connectedInstance.newStorage.close();
                 })
@@ -785,7 +797,7 @@ export class RxMigrationState {
                                         };
                                     }
                                 }
-                                const migratedDocData: RxReplicationWriteToMasterRow<any> = await migrateDocumentData(
+                                let migratedDocData = await migrateDocumentData(
                                     this.collection,
                                     oldStorage.schema.version,
                                     newDocData
@@ -801,16 +813,18 @@ export class RxMigrationState {
 
                                 /**
                                  * The replication protocol stores the assumed master state
-                                 * without the _attachments field when the collection has no attachments.
+                                 * with attachment stubs without the attachment data,
+                                 * or without the _attachments field when the collection has no attachments.
                                  * The migrated assumed master state must have the same shape
                                  * because it is sent to the push handler which might compare it
                                  * with the master document.
                                  */
-                                if (
-                                    newStorage.schema.title === META_INSTANCE_SCHEMA_TITLE &&
-                                    !this.collection.schema.jsonSchema.attachments
-                                ) {
-                                    delete (migratedDocData as any)._attachments;
+                                if (newStorage.schema.title === META_INSTANCE_SCHEMA_TITLE) {
+                                    if (this.collection.schema.jsonSchema.attachments) {
+                                        migratedDocData = stripAttachmentsDataFromDocument(migratedDocData);
+                                    } else {
+                                        delete (migratedDocData as any)._attachments;
+                                    }
                                 }
 
                                 const newRow: RxReplicationWriteToMasterRow<any> = {
@@ -921,7 +935,7 @@ export class RxMigrationState {
         this.stopHeartbeat();
         const interrupted = this.collection.migrationInProgress;
         this.collection.migrationInProgress = false;
-        await Promise.all(
+        this.replicationsStopped = Promise.all(
             Array.from(this.replicationStates.values())
                 .map(async (state) => {
                     await cancelRxStorageReplication(state).catch(() => { });
@@ -944,6 +958,13 @@ export class RxMigrationState {
                     }
                 })
         );
+        await this.replicationsStopped;
+        [this.collection.onClose, this.database.onClose].forEach(onClose => {
+            const index = onClose.indexOf(this.cancelOnClose);
+            if (index !== -1) {
+                onClose.splice(index, 1);
+            }
+        });
         await this.updateStatusQueue.catch(() => { });
 
         /**
@@ -1015,7 +1036,7 @@ export class RxMigrationState {
 
                         const newSchema = getRxReplicationMetaInstanceSchema(
                             clone(this.collection.schema.jsonSchema),
-                            hasEncryption(connectedStorage.schema)
+                            hasEncryption(this.collection.schema.jsonSchema)
                         );
                         newSchema.version = this.collection.schema.version;
                         const [oldStorage, newStorage] = await Promise.all([

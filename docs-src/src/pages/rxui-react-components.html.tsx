@@ -393,7 +393,7 @@ const GROUPS: ComponentGroup[] = [
                 className: 'rxui-video-box',
                 name: 'VideoBox',
                 file: 'video-box.tsx',
-                code: '<VideoBox videoId="tj7AaDDHv2g" title="RxDB in 100 Seconds" duration="01:28" dark />\n<VideoBox size="large" hideTitle ... />',
+                code: '<VideoBox videoId="tj7AaDDHv2g" title="RxDB in 100 Seconds" duration="01:28" uploadDate="2026-05-04" dark />\n<VideoBox size="large" hideTitle ... />',
                 demo: <div style={{ display: 'grid', gap: 24, justifyItems: 'center' }}>
                     <VideoBox {...YOUTUBE_VIDEO_MAIN} dark={true} />
                     <div style={{ width: '100%', maxWidth: 640 }}>
@@ -412,8 +412,8 @@ const GROUPS: ComponentGroup[] = [
                 className: 'rxui-centered-image',
                 name: 'CenteredImage',
                 file: 'centered-image.tsx',
-                code: '<CenteredImage src="/files/logo/logo_text_white.svg" alt="RxDB logo" width={240} />',
-                demo: <CenteredImage src="/files/logo/logo_text_white.svg" alt="RxDB logo" width={240} />
+                code: '<CenteredImage src="/files/logo/logo_text_white.svg" alt="RxDB logo" width={240} height={85} />',
+                demo: <CenteredImage src="/files/logo/logo_text_white.svg" alt="RxDB logo" width={240} height={85} />
             },
             {
                 className: 'rxui-rxdb-logo',

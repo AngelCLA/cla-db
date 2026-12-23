@@ -14,7 +14,8 @@ import {
     Observable,
     share,
     Subject,
-    Subscription
+    Subscription,
+    take
 } from 'rxjs';
 import type {
     BulkWriteRow,
@@ -22,9 +23,11 @@ import type {
     ReplicationPullHandlerResult,
     ReplicationPullOptions,
     ReplicationPushOptions,
+    ReplicationAwaitOnCancel,
     RxCollection,
     RxDocumentData,
     RxError,
+    RxDatabase,
     RxDocument,
     RxJsonSchema,
     RxReplicationConflict,
@@ -425,31 +428,27 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                      */
                     const useRowsOrNull = await Promise.all(
                         rows.map(async (row) => {
-                            row.newDocumentState = await pushModifier(row.newDocumentState);
-                            if (row.newDocumentState === null) {
+                            const newDocumentState = await pushModifier(row.newDocumentState);
+                            if (newDocumentState === null) {
+                                row.newDocumentState = null as any;
                                 return null;
                             }
-                            if (row.assumedMasterState) {
-                                row.assumedMasterState = await pushModifier(row.assumedMasterState);
-                            }
+                            const assumedMasterState = row.assumedMasterState ? await pushModifier(row.assumedMasterState) : undefined;
                             /**
-                             * The deletedField swap must not mutate the original row,
+                             * The original row must not be mutated,
                              * because that row is later forwarded to processed.up
                              * which feeds sent$. sent$ is typed as
                              * Observable<WithDeleted<RxDocType>> and must always emit
-                             * documents in the WithDeleted format with `_deleted: boolean`,
-                             * never the master-format `deletedField`.
+                             * documents in the format of the collection,
+                             * never the master format of the push modifier or the `deletedField`.
                              */
-                            if (this.deletedField !== '_deleted') {
-                                return {
-                                    ...row,
-                                    newDocumentState: swapDefaultDeletedTodeletedField(this.deletedField, row.newDocumentState) as any,
-                                    assumedMasterState: row.assumedMasterState
-                                        ? swapDefaultDeletedTodeletedField(this.deletedField, row.assumedMasterState) as any
-                                        : undefined
-                                };
-                            }
-                            return row;
+                            return {
+                                ...row,
+                                newDocumentState: swapDefaultDeletedTodeletedField(this.deletedField, newDocumentState) as any,
+                                assumedMasterState: assumedMasterState
+                                    ? swapDefaultDeletedTodeletedField(this.deletedField, assumedMasterState) as any
+                                    : undefined
+                            };
                         })
                     ).catch((err: any | Error | Error[]) => {
                         this.cancelOnModifierError(newRxError('RC_PUSH', {
@@ -501,7 +500,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                             await awaitRetry(this.collection, ensureNotFalsy(this.retryTime));
                         }
                     }
-                    if (this.isStoppedOrPaused()) {
+                    if (!done || this.isStopped()) {
                         return MASTER_WRITE_NOT_SENT;
                     }
 
@@ -600,6 +599,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
             if (!hasFinished) {
                 return;
             }
+            this.nonLiveRunFinished = true;
             await this._cancel();
         }
         this.callOnStart();
@@ -652,11 +652,80 @@ export class RxReplicationState<RxDocType, CheckpointType> {
         return this.isPaused() || this.isStopped();
     }
 
-    async awaitInitialReplication(): Promise<void> {
-        await this.startPromise;
-        return awaitRxStorageReplicationFirstInSync(
-            ensureNotFalsy(this.internalReplicationState)
+    /**
+     * Returns a promise that resolves when the initial replication is done.
+     * When the initial replication was done before the replication
+     * was canceled or removed, it resolves.
+     * Otherwise onCancel defines what happens on cancel() or remove():
+     * - 'pending' (default): the promise never resolves
+     * - 'resolve': the promise resolves
+     * - 'reject': the promise rejects with RC_CANCELED
+     */
+    awaitInitialReplication(onCancel: ReplicationAwaitOnCancel = 'pending'): Promise<void> {
+        return this.awaitUnlessCanceled(
+            (async () => {
+                await this.startPromise;
+                await awaitRxStorageReplicationFirstInSync(
+                    ensureNotFalsy(this.internalReplicationState)
+                );
+            })(),
+            () => {
+                const internalState = this.internalReplicationState;
+                return !!internalState &&
+                    internalState.firstSyncDone.down.getValue() &&
+                    internalState.firstSyncDone.up.getValue();
+            },
+            onCancel,
+            undefined
         );
+    }
+
+    /**
+     * Settles the promise of awaitInSync() and awaitInitialReplication()
+     * depending on onCancel when cancel() or remove() was called
+     * before the awaited state was reached.
+     */
+    private awaitUnlessCanceled<T>(
+        awaited: Promise<T>,
+        isReachedDespiteCancel: () => boolean,
+        onCancel: ReplicationAwaitOnCancel,
+        valueOnCancel: T
+    ): Promise<T> {
+        return new Promise<T>((resolve, reject) => {
+            const isCanceled = () => this.stopRequested$.getValue() && !isReachedDespiteCancel();
+            const sub = this.stopRequested$.pipe(
+                filter(stopRequested => stopRequested),
+                take(1)
+            ).subscribe(() => {
+                if (!isCanceled()) {
+                    return;
+                }
+                if (onCancel === 'resolve') {
+                    resolve(valueOnCancel);
+                } else if (onCancel === 'reject') {
+                    reject(newRxError('RC_CANCELED', {
+                        collection: this.collection.name,
+                        args: {
+                            replicationIdentifier: this.replicationIdentifier
+                        }
+                    }));
+                }
+            });
+            awaited.then(
+                value => {
+                    if (!isCanceled()) {
+                        sub.unsubscribe();
+                        resolve(value);
+                    }
+                },
+                error => {
+                    if (!isCanceled()) {
+                        sub.unsubscribe();
+                        reject(error);
+                    }
+                }
+            );
+        });
     }
 
     /**
@@ -664,12 +733,35 @@ export class RxReplicationState<RxDocType, CheckpointType> {
      * - All local data is replicated with the remote
      * - No replication cycle is running or in retry-state
      *
+     * onCancel defines what happens when cancel() or remove()
+     * is called before or while the promise is awaited:
+     * - 'resolve': the promise resolves with true
+     * - 'pending': the promise never resolves
+     * - 'reject': the promise rejects with RC_CANCELED
+     * Without onCancel, the promise resolves with true when the replication
+     * had finished its initial replication before it was canceled,
+     * otherwise it never resolves.
+     * A non-live replication that has finished its run,
+     * and was canceled automatically because of that, stays in sync.
+     *
      * WARNING: Using this function directly in a multi-tab browser application
      * is dangerous because only the leading instance will ever be replicated,
      * so this promise will not resolve in the other tabs.
      * For multi-tab support you should set and observe a flag in a local document.
      */
-    async awaitInSync(): Promise<true> {
+    awaitInSync(onCancel?: ReplicationAwaitOnCancel): Promise<true> {
+        if (!onCancel) {
+            return this.awaitInSyncState();
+        }
+        return this.awaitUnlessCanceled<true>(
+            this.awaitInSyncState(),
+            () => this.nonLiveRunFinished,
+            onCancel,
+            true
+        );
+    }
+
+    private async awaitInSyncState(): Promise<true> {
         await this.startPromise;
         await awaitRxStorageReplicationFirstInSync(ensureNotFalsy(this.internalReplicationState));
 
@@ -852,6 +944,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
 
 
     async cancel() {
+        this.stopRequested$.next(true);
         this.callOnStopRequested();
         this.startQueue = this.startQueue.catch(() => { }).then(async () => {
             await this._cancel(this.removeRequested);
@@ -864,6 +957,18 @@ export class RxReplicationState<RxDocType, CheckpointType> {
      * The meta instance must then stay open until remove() has deleted its data.
      */
     private removeRequested = false;
+
+    /**
+     * True when a non-live replication has finished its run
+     * and was canceled automatically because of that.
+     */
+    private nonLiveRunFinished = false;
+
+    /**
+     * True as soon as cancel() or remove() was called,
+     * which is before isStopped() returns true.
+     */
+    private stopRequested$ = new BehaviorSubject<boolean>(false);
 
     async _cancel(doNotClose = false): Promise<any> {
         if (this.isStopped()) {
@@ -974,6 +1079,9 @@ export class RxReplicationState<RxDocType, CheckpointType> {
 }
 
 
+/**
+ * Documentation: https://rxdb.info/replicate-rx-collection.html
+ */
 export function replicateRxCollection<RxDocType, CheckpointType>(
     {
         replicationIdentifier,
@@ -1054,6 +1162,22 @@ export function replicateRxCollection<RxDocType, CheckpointType>(
 }
 
 
+const WAITING_FOR_LEADERSHIP_BY_DATABASE: WeakMap<RxDatabase, Set<() => void>> = new WeakMap();
+export function getWaitingForLeadership(database: RxDatabase): Set<() => void> {
+    return getFromMapOrCreate(
+        WAITING_FOR_LEADERSHIP_BY_DATABASE,
+        database,
+        () => {
+            const callbacks = new Set<() => void>();
+            database.waitForLeadership().then(() => {
+                WAITING_FOR_LEADERSHIP_BY_DATABASE.delete(database);
+                callbacks.forEach(fn => fn());
+            });
+            return callbacks;
+        }
+    );
+}
+
 export function startReplicationOnLeaderShip(
     waitForLeadership: boolean,
     replicationState: RxReplicationState<any, any>
@@ -1062,8 +1186,17 @@ export function startReplicationOnLeaderShip(
      * Always await this Promise to ensure that the current instance
      * is leader when waitForLeadership=true
      */
-    const mustWaitForLeadership = waitForLeadership && replicationState.collection.database.multiInstance;
-    const waitTillRun: Promise<any> = mustWaitForLeadership ? replicationState.collection.database.waitForLeadership() : PROMISE_RESOLVE_TRUE;
+    const database = replicationState.collection.database;
+    const mustWaitForLeadership = waitForLeadership && database.multiInstance;
+    const waitTillRun: Promise<any> = mustWaitForLeadership ? new Promise<void>(res => {
+        /**
+         * The leadership promise of a non-leader can stay pending forever,
+         * so the callback must be removable on cancel.
+         */
+        const waiting = getWaitingForLeadership(database);
+        waiting.add(res);
+        replicationState.onCancel.push(() => waiting.delete(res));
+    }) : PROMISE_RESOLVE_TRUE;
     return waitTillRun.then(() => {
         if (replicationState.isStopped()) {
             return;

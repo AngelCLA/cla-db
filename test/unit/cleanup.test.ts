@@ -101,6 +101,71 @@ describe('cleanup.test.js', () => {
 
             await db.close();
         });
+        it('should release closed collections of an instance that is not the leader', async function () {
+            const gc = global.gc;
+            if (
+                !gc ||
+                !config.storage.hasMultiInstance ||
+                config.storage.name.includes('random-delay')
+            ) {
+                return;
+            }
+            this.timeout(60 * 1000);
+            const name = randomToken(10);
+            const storage = config.storage.getStorage();
+            const cleanupPolicy = {
+                minimumCollectionAge: 0
+            };
+            const leaderDb = await createRxDatabase({
+                name,
+                storage,
+                ignoreDuplicate: true,
+                cleanupPolicy
+            });
+            await leaderDb.waitForLeadership();
+            const otherDb = await createRxDatabase({
+                name,
+                storage,
+                ignoreDuplicate: true,
+                cleanupPolicy
+            });
+            assert.strictEqual(otherDb.isLeader(), false);
+
+            /**
+             * The collection is created and closed in its own function scope
+             * so that only the WeakRef points to it afterwards.
+             */
+            async function addAndCloseCollection(collectionName: string): Promise<WeakRef<object>> {
+                const cols = await otherDb.addCollections({
+                    [collectionName]: {
+                        schema: schemas.human
+                    }
+                });
+                const collection = cols[collectionName];
+                const ref = new WeakRef(collection);
+                await wait(50);
+                await collection.close();
+                return ref;
+            }
+            const weakRefs: WeakRef<object>[] = [];
+            for (let i = 0; i < 3; i++) {
+                weakRefs.push(await addAndCloseCollection('humans' + i));
+            }
+
+            const intervalId = setInterval(() => gc(), 100);
+            try {
+                await waitUntil(
+                    () => weakRefs.every(ref => !ref.deref()),
+                    10 * 1000,
+                    100
+                );
+            } finally {
+                clearInterval(intervalId);
+            }
+
+            await otherDb.close();
+            await leaderDb.close();
+        });
     });
     describe('cleanup and replication', () => {
         if (!config.storage.hasReplication) {
@@ -429,6 +494,43 @@ describe('cleanup.test.js', () => {
             const stored = await collection.findOne(docData.passportId).exec(true);
             assert.strictEqual(stored.firstName, 'upserted');
             assert.strictEqual(stored.age, 40);
+
+            await db.close();
+        });
+        it('incrementalUpsert() must write the document when its deleted state was purged by the cleanup', async () => {
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const cols = await db.addCollections({
+                humans: {
+                    schema: schemas.human
+                }
+            });
+            const collection: RxCollection<HumanDocumentType> = cols.humans;
+
+            await collection.bulkInsert([
+                schemaObjects.humanData('a', 10),
+                schemaObjects.humanData('b', 20),
+                schemaObjects.humanData('c', 30)
+            ]);
+            const doc = await collection.findOne('a').exec(true);
+            await doc.remove();
+            await collection.cleanup(0);
+
+            const docData = schemaObjects.humanData('a', 40);
+            docData.firstName = 'upserted';
+            await collection.incrementalUpsert(docData);
+
+            const stored = await collection.findOne('a').exec(true);
+            assert.strictEqual(stored.firstName, 'upserted');
+            const all = await collection.find({ sort: [{ passportId: 'asc' }] }).exec();
+            assert.deepStrictEqual(all.map(d => d.passportId), ['a', 'b', 'c']);
+            assert.strictEqual(await collection.count().exec(), 3);
+
+            await stored.incrementalPatch({ age: 50 });
+            const afterPatch = await collection.findOne('a').exec(true);
+            assert.strictEqual(afterPatch.age, 50);
 
             await db.close();
         });

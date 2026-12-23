@@ -211,6 +211,52 @@ describe('reactive-document.test.js', () => {
     });
     describe('.get$()', () => {
         describe('positive', () => {
+            it('should emit undefined for a missing free-form key that ends with $ or _', async () => {
+                const db = await createRxDatabase<{ todos: RxCollection<{ id: string; meta: any; }>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                });
+                const cols = await db.addCollections({
+                    todos: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                meta: {
+                                    type: 'object'
+                                }
+                            },
+                            required: ['id', 'meta']
+                        }
+                    }
+                });
+                const doc = await cols.todos.insert({
+                    id: 'todo1',
+                    meta: {}
+                });
+                const emitted: any[] = [];
+                const errors: any[] = [];
+                const sub1 = doc.get$('meta.price$').subscribe((v: any) => emitted.push(v));
+                const sub2 = doc.get$('meta.user_').subscribe({
+                    next: () => { },
+                    error: (err: any) => errors.push(err)
+                });
+                await doc.incrementalPatch({ meta: { price$: 3 } });
+                await doc.incrementalPatch({ meta: {} });
+                await AsyncTestUtil.waitUntil(() => emitted.length === 3);
+
+                assert.deepStrictEqual(emitted, [undefined, 3, undefined]);
+                assert.deepStrictEqual(errors, []);
+
+                sub1.unsubscribe();
+                sub2.unsubscribe();
+                await db.close();
+            });
             it('should observe a field of an object without defined properties', async () => {
                 const db = await createRxDatabase<{ todos: RxCollection<{ id: string; meta: any; }>; }>({
                     name: randomToken(10),
@@ -345,6 +391,129 @@ describe('reactive-document.test.js', () => {
 
                 await db.close();
             });
+            it('should observe a field of an object that is defined inside of anyOf, oneOf or allOf', async () => {
+                const db = await createRxDatabase<{ todos: RxCollection<{ id: string; assignee: any; reviewer: any; owner: any; }>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                });
+                const personSchema = {
+                    type: 'object',
+                    properties: {
+                        name: {
+                            type: 'string'
+                        }
+                    }
+                } as const;
+                const cols = await db.addCollections({
+                    todos: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                assignee: {
+                                    anyOf: [
+                                        personSchema,
+                                        {
+                                            type: 'string'
+                                        }
+                                    ]
+                                },
+                                reviewer: {
+                                    oneOf: [
+                                        personSchema,
+                                        {
+                                            type: 'string'
+                                        }
+                                    ]
+                                },
+                                owner: {
+                                    allOf: [
+                                        personSchema
+                                    ]
+                                }
+                            },
+                            required: ['id']
+                        }
+                    }
+                });
+                const doc = await cols.todos.insert({
+                    id: 'todo1',
+                    assignee: {
+                        name: 'Alice'
+                    },
+                    reviewer: {
+                        name: 'Bob'
+                    },
+                    owner: {
+                        name: 'Carol'
+                    }
+                });
+
+                assert.strictEqual(await firstValueFrom(doc.get$('assignee.name')), 'Alice');
+                assert.strictEqual(await firstValueFrom(doc.get$('reviewer.name')), 'Bob');
+                assert.strictEqual(await firstValueFrom(doc.get$('owner.name')), 'Carol');
+
+                await AsyncTestUtil.assertThrows(
+                    () => doc.get$('assignee.nmae'),
+                    'RxError',
+                    'DOC4'
+                );
+
+                await db.close();
+            });
+            it('should observe a field inside of a nested object field named item', async () => {
+                const db = await createRxDatabase<{ orders: RxCollection<{ id: string; order: { item: { name: string; }; }; }>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                });
+                const cols = await db.addCollections({
+                    orders: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                order: {
+                                    type: 'object',
+                                    properties: {
+                                        item: {
+                                            type: 'object',
+                                            properties: {
+                                                name: {
+                                                    type: 'string'
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            required: ['id', 'order']
+                        }
+                    }
+                });
+                const doc = await cols.orders.insert({
+                    id: 'order1',
+                    order: {
+                        item: {
+                            name: 'book'
+                        }
+                    }
+                });
+
+                assert.strictEqual(await firstValueFrom(doc.get$('order.item.name')), 'book');
+                assert.strictEqual(await firstValueFrom((doc.order.item as any).name$), 'book');
+
+                await db.close();
+            });
         });
         describe('negative', () => {
             it('primary cannot be observed', async () => {
@@ -387,6 +556,54 @@ describe('reactive-document.test.js', () => {
                     'DOC4'
                 );
                 await c.database.close();
+            });
+            it('fields inside of array items cannot be observed', async () => {
+                const db = await createRxDatabase<{ todos: RxCollection<{ id: string; subtasks: { name: string; }[]; }>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                });
+                const cols = await db.addCollections({
+                    todos: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                subtasks: {
+                                    type: 'array',
+                                    items: {
+                                        type: 'object',
+                                        properties: {
+                                            name: {
+                                                type: 'string'
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            required: ['id', 'subtasks']
+                        }
+                    }
+                });
+                const doc = await cols.todos.insert({
+                    id: 'todo1',
+                    subtasks: [{ name: 'a' }]
+                });
+                await AsyncTestUtil.assertThrows(
+                    () => doc.get$('subtasks.item.name'),
+                    'RxError',
+                    'DOC1'
+                );
+                await AsyncTestUtil.assertThrows(
+                    () => doc.get$('subtasks.0.name'),
+                    'RxError',
+                    'DOC1'
+                );
+                await db.close();
             });
         });
     });

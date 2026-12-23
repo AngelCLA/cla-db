@@ -19,7 +19,7 @@ import {
     filter,
     map,
     startWith,
-    mergeMap
+    concatMap
 } from 'rxjs';
 import { Observable } from 'rxjs';
 
@@ -79,8 +79,11 @@ export async function upsertLocal<DocData extends Record<string, any> = any, Rea
             if (!docDataFromCache) {
                 // create new one
                 return await this.insertLocal(id, data);
-            } else if (docDataFromCache._deleted) {
-                // document was deleted before, un-delete it via the write queue
+            } else {
+                /**
+                 * Update the existing document. The write can run on a deleted state,
+                 * for example when a remove was queued before, so it also un-deletes it.
+                 */
                 const writeResult = await state.incrementalWriteQueue.addWrite(
                     docDataFromCache,
                     (docData: any) => {
@@ -90,12 +93,6 @@ export async function upsertLocal<DocData extends Record<string, any> = any, Rea
                     }
                 );
                 return state.docCache.getCachedRxDocument(writeResult) as any;
-            } else {
-                // update existing
-                const existing = state.docCache.getCachedRxDocument(docDataFromCache) as any;
-                return await existing.incrementalModify(() => {
-                    return data;
-                });
             }
         } catch (error: any) {
             const err = error && error.code === 'CONFLICT' ? error.parameters.writeError : error;
@@ -176,7 +173,7 @@ export function getLocal$<DocData = any, Reactivity = unknown>(this: RxCollectio
     const parentIsDatabase = isRxDatabase(this);
     return this.$.pipe(
         startWith(null),
-        mergeMap(async (cE: RxChangeEvent<RxLocalDocumentData> | null) => {
+        concatMap(async (cE: RxChangeEvent<RxLocalDocumentData> | null) => {
             if (cE) {
                 return {
                     changeEvent: cE
@@ -188,7 +185,7 @@ export function getLocal$<DocData = any, Reactivity = unknown>(this: RxCollectio
                 };
             }
         }),
-        mergeMap(async (changeEventOrDoc: { changeEvent?: RxChangeEvent<RxLocalDocumentData>; doc?: any }) => {
+        concatMap(async (changeEventOrDoc: { changeEvent?: RxChangeEvent<RxLocalDocumentData>; doc?: any }) => {
             if (changeEventOrDoc.changeEvent) {
                 const cE = changeEventOrDoc.changeEvent;
                 if (

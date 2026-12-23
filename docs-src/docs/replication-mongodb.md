@@ -98,6 +98,7 @@ that runs in the cloud:
         videoId="bBA9rUdqmgY"
         title="Create MongoDB Atlas Server"
         duration="19:55"
+        uploadDate="2022-09-20"
     />
 </center>
 
@@ -134,6 +135,15 @@ must be enabled. This is not required if you
 have an insert/update-only collection where
 no documents are deleted ever.
 :::
+
+When the primary key of your RxDB collection is not the `_id` field, create a unique index on it. Without the index, two clients that insert a document with the same primary key at the same time both get their write accepted and the collection contains the document twice.
+
+```ts
+await mongoDatabase.collection('my-collection').createIndex(
+    { myPrimaryKey: 1 },
+    { unique: true }
+);
+```
 
 
 ### Create a RxDB Database and Collection

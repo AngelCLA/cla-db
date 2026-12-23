@@ -1,0 +1,5 @@
+{
+  "text": "Preserve object shorthand equality when chaining query builder operators.",
+  "links": [],
+  "priority": 3
+}

@@ -33,7 +33,7 @@ export function load(app, name, version, options = {}) {
     // The caller passes the asserted artifact version, never a literal, so a stale pin cannot pass.
     assert.equal(require(`${name}/package.json`).version, version, `${name} installed in ${app} must be ${version}`);
     const core = { ...require(name), ...require(`${name}/plugins/storage-dexie`) };
-    assert.equal(core.RXDB_VERSION, '17.6.0', 'The storage compatibility version must stay 17.6.0');
+    assert.equal(core.RXDB_VERSION, options.storageVersion, 'The storage compatibility version must match the installed release');
     // Only the reader needs the migration plugin, so a baseline without it is not a gap.
     if (options.migration) core.addRxPlugin(require(`${name}/plugins/migration-schema`).RxDBMigrationSchemaPlugin);
     return core;

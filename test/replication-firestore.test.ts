@@ -27,7 +27,7 @@ import {
 } from '../plugins/test-utils/index.mjs';
 
 import { RxDBDevModePlugin } from '../plugins/dev-mode/index.mjs';
-import { waitUntil } from 'async-test-util';
+import { wait, waitUntil } from 'async-test-util';
 
 import {
     CollectionReference,
@@ -436,6 +436,87 @@ describe('replication-firestore.test.ts', function () {
             assert.strictEqual(serverDoc.serverOnly, 'keep-me');
 
             await collection.database.close();
+        });
+        it('should push a local change of a document that has an id field on the server which is not in the schema', async () => {
+            const firestoreState = getFirestoreState();
+            await setDoc(
+                DocRef(firestoreState.collection, 'stray-id'),
+                { ...makeFirestoreHumanDocument(schemaObjects.humanData('stray-id', 35)), _deleted: false }
+            );
+            const collection = await humansCollection.create(0);
+            await syncOnce(collection, firestoreState);
+
+            const doc = await collection.findOne('stray-id').exec(true);
+            await doc.incrementalPatch({ age: 50 });
+
+            const replicationState = replicateFirestore({
+                replicationIdentifier: firestoreState.projectId,
+                collection,
+                firestore: firestoreState,
+                live: false,
+                pull: {},
+                push: {}
+            });
+            const errors: any[] = [];
+            replicationState.error$.subscribe(err => errors.push(err));
+            await Promise.race([
+                replicationState.awaitInitialReplication(),
+                wait(5000)
+            ]);
+            await replicationState.cancel();
+            assert.deepStrictEqual(errors.map(err => err.code), []);
+
+            const docsOnServer = await getAllDocsOfFirestore(firestoreState);
+            const serverDoc: any = ensureNotFalsy(docsOnServer.find(d => d.id === 'stray-id'));
+            assert.strictEqual(serverDoc.age, 50);
+
+            await collection.database.close();
+        });
+        it('should not remove a field named id that is not the primary key', async () => {
+            const firestoreState: FirestoreOptions<any> = getFirestoreState();
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            await db.addCollections({
+                items: {
+                    schema: {
+                        version: 0,
+                        primaryKey: 'key',
+                        type: 'object',
+                        properties: {
+                            key: { type: 'string', maxLength: 100 },
+                            id: { type: 'string' },
+                            name: { type: 'string' }
+                        },
+                        required: ['key', 'name']
+                    }
+                }
+            });
+            await db.items.insert({ key: 'k1', id: 'external-id-1', name: 'foo' });
+            await syncOnce(db.items, firestoreState);
+            await syncOnce(db.items, firestoreState);
+
+            const docOnServer = ensureNotFalsy(
+                (await getDocs(query(firestoreState.collection))).docs.find(d => d.id === 'k1')
+            ).data();
+            assert.strictEqual(docOnServer.id, 'external-id-1');
+
+            const localDoc = await db.items.findOne('k1').exec(true);
+            assert.strictEqual(localDoc.id, 'external-id-1');
+
+            await localDoc.incrementalPatch({ name: 'bar' });
+            await syncOnce(db.items, firestoreState);
+            const docOnServerAfterUpdate = ensureNotFalsy(
+                (await getDocs(query(firestoreState.collection))).docs.find(d => d.id === 'k1')
+            ).data();
+            assert.strictEqual(docOnServerAfterUpdate.name, 'bar');
+            assert.strictEqual(docOnServerAfterUpdate.id, 'external-id-1');
+            const localDocAfterUpdate = await db.items.findOne('k1').exec(true);
+            assert.strictEqual(localDocAfterUpdate.id, 'external-id-1');
+            assert.strictEqual(localDocAfterUpdate.name, 'bar');
+
+            await db.close();
         });
         it('replicates all docs with identical serverTimestamp from the server', async () => {
             const firestoreState = getFirestoreState();

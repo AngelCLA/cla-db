@@ -1,5 +1,5 @@
 ---
-title: Alternatives for realtime local-first JavaScript applications and local databases
+title: Alternatives for Local-First JavaScript Apps and Databases
 slug: alternatives.html
 description: Explore real-time, local-first JS alternatives to RxDB. Compare Firebase, Meteor, AWS, CouchDB, and more for robust, seamless web/mobile app development.
 image: /headers/alternatives.jpg
@@ -203,7 +203,7 @@ The last commit for hoodie was one year ago and the website (hood.ie) is offline
 LokiJS is a JavaScript embeddable, in-memory database. And because everything is handled in-memory, LokiJS has awesome performance when mutating or querying data. You can still persist to a permanent storage (IndexedDB, Filesystem etc.) with one of the provided storage adapters. The persistence happens after a timeout is reached after a write, or before the JavaScript process exits. This also means you could loose data when the JavaScript process exits ungracefully like when the power of the device is shut down or the browser crashes.
 While the project is not that active anymore, it is more *finished* than *unmaintained*.
 
-In the past, RxDB supported using [LokiJS as RxStorage](./rx-storage-lokijs.md) but because the LokiJS is not maintained anymore and had too many issues, this storage option was removed in RxDB version 16.
+In the past, RxDB supported using [LokiJS as RxStorage](/rx-storage-lokijs.html) but because the LokiJS is not maintained anymore and had too many issues, this storage option was removed in RxDB version 16.
 
 [Read more about why RxDB is a good alternative to LokiJS](./articles/alternatives/lokijs-alternative.md).
 
@@ -279,7 +279,7 @@ While it is has different caching features for offline usage, compared to RxDB i
 
 ### Replicache 
 
-Replicache is a client-side sync framework for building realtime, collaborative, [local-first](./articles/local-first-future.md) web apps. It claims to work with most backend stacks. In contrast to other local first tools, replicache does not work like a local database. Instead it runs on so called `mutators` that unify behavior on the client and server side. So instead of implementing and calling REST routes on both sides of your stack, you will implement mutators that define a specific delta behavior based on the input data. To observe data in replicache, there are `subscriptions` that notify your frontend application about changes to the state.
+Replicache is a client-side sync framework for building realtime, collaborative, [local-first](./articles/local-first-future.md) web apps. It claims to work with most backend stacks. In contrast to other local first tools, replicache does not work like a [local database](./articles/local-database.md). Instead it runs on so called `mutators` that unify behavior on the client and server side. So instead of implementing and calling REST routes on both sides of your stack, you will implement mutators that define a specific delta behavior based on the input data. To observe data in replicache, there are `subscriptions` that notify your frontend application about changes to the state.
 Replicache can be used in most frontend technologies like browsers, React/Remix, NextJS/Vercel and React Native. While Replicache can be installed and used from npm, the Replicache source code is not open source and the Replicache github repo does not allow you to inspect or debug it. Still you can use replicache for in non-commercial projects, or for companies with < $200k revenue (ARR) and < $500k in funding. (2024: Replicache will be free and Rocicorp are working on a new Zerosync product to succeed Replicache and Reflect.)
 
 [Read more about why RxDB is a good alternative to Replicache](./articles/alternatives/replicache-alternative.md).
@@ -333,6 +333,6 @@ Convex is a reactive backend for TypeScript apps. Queries and mutations are Type
 
 [Read more about why RxDB is a good alternative to Convex](./articles/alternatives/convex-alternative.md).
 
-# Read further
+## Read further
 
 - [Offline First Database Comparison](https://github.com/pubkey/client-side-databases)

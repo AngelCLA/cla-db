@@ -281,11 +281,10 @@ async function importDumpRxCollection<RxDocType>(
                  * that are not in the dump are kept.
                  */
                 document._meta = previous._meta;
-                document._attachments = Object.assign(
-                    {},
-                    previous._attachments,
-                    attachments
-                );
+                document._attachments = {
+                    ...previous._attachments,
+                    ...attachments
+                };
                 return {
                     previous,
                     document
@@ -315,6 +314,9 @@ async function importDumpRxCollection<RxDocType>(
     return writeResult;
 }
 
+/**
+ * Documentation: https://rxdb.info/json-import-export.html
+ */
 export const RxDBJsonDumpPlugin: RxPlugin = {
     name: 'json-dump',
     rxdb: true,

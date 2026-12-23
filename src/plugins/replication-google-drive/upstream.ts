@@ -1,6 +1,6 @@
 import { RxReplicationWriteToMasterRow, WithDeletedAndAttachments } from '../../index.ts';
 import { newRxError, newRxFetchError } from '../../rx-error.ts';
-import { stripAllAttachmentDataForComparison } from '../../replication-protocol/helper.ts';
+import { addUnchangedAttachmentsData, stripAllAttachmentDataForComparison } from '../../replication-protocol/helper.ts';
 import { deepEqual, ensureNotFalsy } from '../utils/index.ts';
 import { fetchDocumentContents, getDocumentFiles, insertDocumentFiles, updateDocumentFiles } from './document-handling.ts';
 import { docIdFromFileName, DRIVE_MAX_BULK_SIZE, fillFileIfEtagMatches, getFileEtag } from './google-drive-helper.ts';
@@ -54,19 +54,22 @@ export async function fetchConflicts<RxDocType>(
         if (fileId) {
             fileContent = contentsByFileId.byId[fileId];
         }
-        if (row.assumedMasterState) {
+        if (!fileContent) {
+            nonConflicts.push(row);
+        } else if (row.assumedMasterState) {
             if (!deepEqual(
                 stripAllAttachmentDataForComparison(row.assumedMasterState),
                 stripAllAttachmentDataForComparison(fileContent)
             )) {
-                conflicts.push(ensureNotFalsy(fileContent));
+                conflicts.push(fileContent);
             } else {
-                nonConflicts.push(row);
+                nonConflicts.push({
+                    ...row,
+                    newDocumentState: addUnchangedAttachmentsData(row.newDocumentState, fileContent)
+                });
             }
-        } else if (fileContent) {
-            conflicts.push(fileContent);
         } else {
-            nonConflicts.push(row);
+            conflicts.push(fileContent);
         }
     });
 
@@ -152,6 +155,13 @@ export async function readWalContent<RxDocType>(
     rows: RxReplicationWriteToMasterRow<RxDocType>[] | undefined;
 }> {
     const walFileId = init.walFile.fileId;
+
+    /**
+     * Read the etag from the metadata before downloading the content,
+     * see readJsonFileContent() for why the ETag of the download is not used.
+     */
+    const etag = await getFileEtag(googleDriveOptions, walFileId);
+
     const contentUrl =
         googleDriveOptions.apiEndpoint +
         `/drive/v2/files/${encodeURIComponent(walFileId)}?alt=media`;
@@ -166,10 +176,6 @@ export async function readWalContent<RxDocType>(
     if (!res.ok) {
         throw await newRxFetchError(res);
     }
-    const etag = ensureNotFalsy(
-        res.headers.get("etag"),
-        "etag missing on WAL read"
-    );
 
     const text = await res.text();
 

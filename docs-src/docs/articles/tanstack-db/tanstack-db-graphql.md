@@ -16,7 +16,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## How TanStack DB Talks to GraphQL
 
-It does not, and that is the point. TanStack DB never contacts your backend. The RxDB collection underneath handles storage and replication, and the RxDB [Sync Engine](../../replication.md) needs three endpoints: a pull handler that returns documents changed after a checkpoint, a push handler that accepts local writes and returns conflicts, and an optional pull stream for realtime events. The [GraphQL replication plugin](../../replication-graphql.md) maps these to a GraphQL `Query`, a `Mutation`, and a `Subscription`.
+It does not, and that is the point. TanStack DB never contacts your backend. The RxDB collection underneath handles storage and replication, and the RxDB [Sync Engine](../../replication.md) needs two endpoints: a pull handler that returns documents changed after a checkpoint and a push handler that accepts local writes and returns conflicts. An optional pull stream adds realtime events. The [GraphQL replication plugin](../../replication-graphql.md) maps these to a GraphQL `Query`, a `Mutation`, and a `Subscription`.
 
 Every document that arrives through replication is written to the local [RxStorage](../../rx-storage.md) first and then streams into the TanStack DB collection through RxDB's change feed. Every local mutation on the TanStack DB collection is persisted to RxDB and pushed to the GraphQL server in the background. Your components only ever see the TanStack DB collection.
 
@@ -331,7 +331,7 @@ One GraphQL-specific detail: GraphQL returns `null` for optional fields that do 
 
 ## Offline Behavior
 
-All reads and writes go against the local database first, so the app keeps working without a connection. Mutations made through TanStack DB are persisted to the local [RxStorage](../../rx-storage.md) immediately. When the client is offline, the push simply fails and is retried after `retryTime`, and the retry is skipped when an offline-to-online switch is detected. After reconnecting, the replication catches up through checkpoint iteration, so no server change is lost even when the websocket missed events.
+All reads and writes go against the [local database](../local-database.md) first, so the app keeps working without a connection. Mutations made through TanStack DB are persisted to the local [RxStorage](../../rx-storage.md) immediately. When the client is offline, the push simply fails and is retried after `retryTime`, and the retry is skipped when an offline-to-online switch is detected. After reconnecting, the replication catches up through checkpoint iteration, so no server change is lost even when the websocket missed events.
 
 Conflicts are resolved on the client. When the server rejects a push because another client changed the same document, the conflicting server state is returned by `pushTodo` and RxDB runs the collection's [conflict handler](../../transactions-conflicts-revisions.md). The broader offline pattern is described in [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md), and multi-tab behavior in [Multi-Tab Sync for TanStack DB](./tanstack-db-multi-tab.md).
 

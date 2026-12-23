@@ -23,7 +23,7 @@ import type {
  * This is an interface that abstracts the storage engine.
  * This allows us to use RxDB with different storage engines.
  *
- * @link https://rxdb.info/rx-storage.html
+ * Documentation: https://rxdb.info/rx-storage.html
  * @link https://github.com/pubkey/rxdb/issues/1636
  */
 
@@ -38,6 +38,9 @@ import type {
  * This will ensure that the storage can exchange data
  * when it is a WebWorker or a WASM process or data is send via BroadcastChannel.
  * The only exception is the WebSocket transport, which serializes at its boundary.
+ * Documentation: https://rxdb.info/rx-storage.html
+ * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
+ * Pricing and license of the RxDB Premium storages: https://rxdb.info/premium/
  */
 export interface RxStorage<Internals, InstanceCreationOptions> {
     /**
@@ -219,9 +222,10 @@ export interface RxStorageInstance<
      * Returns the amount of non-deleted documents
      * that match the given query.
      * Must return the same amount as if the equivalent query()
-     * was run and the result array length measured.
-     * For example with .count({limit: 3}) must return the same
-     * as .query({limit: 3}).documents.length .
+     * was run and the result array length measured,
+     * so the skip and limit of the query must be respected.
+     * For example .count({skip: 2, limit: 3}) must return the same
+     * as .query({skip: 2, limit: 3}).documents.length .
      */
     count(
         preparedQuery: PreparedQuery<RxDocType>

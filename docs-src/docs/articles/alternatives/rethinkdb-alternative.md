@@ -1,5 +1,5 @@
 ---
-title: RxDB as a RethinkDB Alternative - Offline-First, Client-Side Reactive Database
+title: RxDB as a RethinkDB Alternative - Offline-First and Reactive
 slug: rethinkdb-alternative.html
 description: Compare RxDB and RethinkDB for realtime JavaScript applications. Learn why RxDB is a strong alternative with true offline-first support, client-side reactive queries, flexible backends, and active long-term maintenance.
 image: /headers/alternatives/rethinkdb-alternative.jpg
@@ -99,7 +99,7 @@ ReQL is specific to RethinkDB. Knowledge of ReQL does not transfer to other data
 
 ---
 
-The numbers reflect this. As of July 30, 2026, the `rethinkdb` package was downloaded 65,703 times on npm in the last 30 days compared to 270,494 downloads of `rxdb` ([npm trends](https://npmtrends.com/rethinkdb-vs-rxdb)).
+The numbers reflect this. As of December 10, 2026, the `rethinkdb` package was downloaded 108,156 times on npm in the last 30 days compared to 563,671 downloads of `rxdb` ([npm trends](https://npmtrends.com/rethinkdb-vs-rxdb)).
 
 ## How RxDB Approaches the Same Problems
 
@@ -158,7 +158,7 @@ When a user opens an RxDB application without network access, every feature work
 
 When network connectivity becomes available, RxDB's replication plugins synchronize local changes with the remote backend in the background. When the user goes offline again, the local database continues working. This is the [offline-first architecture](../../offline-first.md) pattern.
 
-<CenteredImage src="/files/offline-ready.png" alt="Offline-ready application with RxDB" width={400} />
+<CenteredImage src="/files/offline-ready.png" alt="Offline-ready application with RxDB" width={400} height={364} />
 
 RethinkDB's architecture cannot deliver this. Data lives on the server, so offline means no data. There is no path to genuine offline-first operation without adding a separate local storage layer and writing the reconciliation logic yourself, at which point RethinkDB is just a backend, not a realtime client database.
 
@@ -247,7 +247,7 @@ const db = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageSharedWorker({
         // path to the file copied from node_modules/rxdb-premium/dist/workers
-        workerInput: '/indexeddb.shared-worker.js'
+        workerInput: '/indexeddb.worker.js'
     })
 });
 ```

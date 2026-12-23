@@ -65,6 +65,9 @@ export class RxNatsReplicationState<RxDocType> extends RxReplicationState<RxDocT
 
 
 
+/**
+ * Documentation: https://rxdb.info/replication-nats.html
+ */
 export function replicateNats<RxDocType>(
     options: NatsSyncOptions<RxDocType>
 ): RxNatsReplicationState<RxDocType> {
@@ -116,12 +119,19 @@ export function replicateNats<RxDocType>(
 
                 /**
                  * The consumer starts at the already pulled message of the checkpoint.
+                 * Only the pending messages are fetched, so that the fetch ends
+                 * as soon as all of them are delivered instead of waiting for the expiry.
                  */
+                const pending = (await consumer.info()).num_pending;
+                if (pending === 0) {
+                    return {
+                        documents: [],
+                        checkpoint: newCheckpoint
+                    };
+                }
                 const fetchedMessages = await consumer.fetch({
-                    max_messages: lastPulledCheckpoint ? batchSize + 1 : batchSize
+                    max_messages: Math.min(pending, lastPulledCheckpoint ? batchSize + 1 : batchSize)
                 });
-                await (fetchedMessages as any).signal;
-                await fetchedMessages.close();
 
                 /**
                  * Multiple messages of the same document are all returned in sequence order,
@@ -231,10 +241,14 @@ export function replicateNats<RxDocType>(
                                         getNatsDocumentSubject(options.subjectPrefix, docId),
                                         jc.encode(writeRow.newDocumentState),
                                         {
-                                            expect: remoteDocState && !legacyDocState ? {
+                                            /**
+                                             * The sequence 0 makes the server reject the write
+                                             * when another client has inserted the document in the meantime.
+                                             */
+                                            expect: {
                                                 streamName: options.streamName,
-                                                lastSubjectSequence: remoteDocState.seq
-                                            } : undefined
+                                                lastSubjectSequence: remoteDocState && !legacyDocState ? remoteDocState.seq : 0
+                                            }
                                         }
                                     );
                                     if (legacyDocState) {

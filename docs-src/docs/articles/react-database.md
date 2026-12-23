@@ -5,6 +5,7 @@ description: Learn how the RxDB database supercharges React apps with offline ac
 image: /headers/react-database.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {CenteredImage} from '@site/src/components/centered-image';
 
 # RxDB as a Database for React Applications
@@ -56,7 +57,7 @@ await db.heroes.find({
 ### Multi-Tab Support
 Web applications often operate in multiple browser tabs or windows. RxDB accommodates this scenario by offering built-in multi-tab support. It ensures that data changes made in one tab are efficiently propagated to other tabs, maintaining data consistency and providing a seamless experience for users interacting with the application across different tabs.
 
-<CenteredImage src="../files/multiwindow.gif" alt="multi tab support" width={450} />
+<CenteredImage src="../files/multiwindow.gif" alt="multi tab support" width={450} height={284} />
 
 ### RxDB vs. Other React Database Options
 While considering database options for React applications, RxDB stands out due to its unique combination of reactive programming and database capabilities. Unlike traditional solutions such as IndexedDB or Web Storage, which provide basic data storage, RxDB offers a dedicated database solution with advanced features. Additionally, while state management libraries like Redux and MobX can be adapted for database use, RxDB provides an integrated solution specifically designed for handling data.
@@ -82,7 +83,7 @@ const db = await createRxDatabase({
   storage: getRxStorageLocalstorage(),       // <- RxStorage
   password: 'myPassword',             // <- password (optional)
   multiInstance: true,                // <- multiInstance (optional, default: true)
-  eventReduce: true,                  // <- eventReduce (optional, default: false)
+  eventReduce: true,                  // <- eventReduce (optional, default: true)
   cleanupPolicy: {}                   // <- custom cleanup policy (optional) 
 });
 ```
@@ -92,7 +93,9 @@ The [rxdb-hooks](https://github.com/cvara/rxdb-hooks) package provides a set of 
 
 ```ts
 const collection = useRxCollection('characters');
-const query = collection.find().where('affiliation').equals('Jedi');
+const query = collection.find({
+  selector: { affiliation: 'Jedi' }
+});
 const {
   result: characters,
   isFetching,
@@ -132,7 +135,7 @@ The offline-first approach is a fundamental principle of RxDB's design. When dea
 
 RxDB offers a range of [replication plugins](../replication.md) that facilitate data synchronization between clients and servers. These plugins support various synchronization strategies, such as one-way replication, two-way replication, and custom [conflict resolution](../transactions-conflicts-revisions.md). Developers can select the appropriate plugin based on their application's synchronization requirements.
 
-<CenteredImage src="../files/database-replication.png" alt="database replication" width={200} />
+<CenteredImage src="../files/database-replication.png" alt="database replication" width={200} height={200} />
 
 ### Advanced RxDB Features and Techniques
 [Encryption](../encryption.md) of Local Data
@@ -149,6 +152,31 @@ RxDB enables developers to subscribe to change streams, which emit events whenev
 
 ## Conclusion
 In the realm of React application development, efficient data management is pivotal to delivering a seamless and engaging user experience. RxDB emerges as a compelling solution, seamlessly integrating reactive programming principles with sophisticated database capabilities. By adopting RxDB, React developers can harness its powerful features, including reactive data handling, offline-first support, and real-time synchronization. With RxDB as a foundational pillar, React applications can excel in responsiveness, scalability, and data integrity. As the landscape of web development continues to evolve, RxDB remains a steadfast companion for creating robust and dynamic React applications.
+
+## FAQ
+
+<Faq>
+<FaqItem question="What is the best database for React?">
+
+It depends on where the data lives. For data on a server, React works with any backend database through an API. For data on the client, the options are localStorage for small values, IndexedDB, or a database like RxDB that adds queries, hooks, and sync. RxDB fits when the app has to work offline or show changes in realtime.
+
+</FaqItem>
+<FaqItem question="Does React have a built-in database?">
+
+No. React is a UI library and only holds state in memory, which is lost on a page reload. Data that has to survive a reload is stored in the browser storage or on a server.
+
+</FaqItem>
+<FaqItem question="How do I use RxDB in a React component?">
+
+RxDB has a [React plugin](../react.md) with hooks. The `useLiveRxQuery` hook from `rxdb/plugins/react` runs a query and renders the component again each time the query result changes.
+
+</FaqItem>
+<FaqItem question="Can I use the same database in React and React Native?">
+
+Yes. RxDB uses the same schema, queries, and replication in both. Only the storage differs: IndexedDB or localStorage in the browser, and SQLite in [React Native](../react-native-database.md).
+
+</FaqItem>
+</Faq>
 
 ## Follow Up
 To explore more about RxDB and leverage its capabilities for browser database development, check out the following resources:

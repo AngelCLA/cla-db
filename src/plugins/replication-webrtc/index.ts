@@ -4,8 +4,10 @@ import {
     filter,
     firstValueFrom,
     map,
+    retry,
     Subject,
-    Subscription
+    Subscription,
+    tap
 } from 'rxjs';
 import { addRxPlugin } from '../../plugin.ts';
 import { rxStorageInstanceToReplicationHandler } from '../../replication-protocol/index.ts';
@@ -61,6 +63,9 @@ const WEBRTC_MASTER_METHODS: string[] = [
     'masterWrite'
 ];
 
+/**
+ * Documentation: https://rxdb.info/replication-webrtc.html
+ */
 export async function replicateWebRTC<RxDocType, PeerType>(
     options: SyncOptionsWebRTC<RxDocType, PeerType>
 ): Promise<RxWebRTCReplicationPool<RxDocType, PeerType>> {
@@ -216,7 +221,19 @@ export async function replicateWebRTC<RxDocType, PeerType>(
             if (isMaster) {
                 subs.push(
                     masterHandler.masterChangeStream$.pipe(
-                        concatMap(ev => serializeAttachmentsOfPullResult(ev))
+                        concatMap(ev => serializeAttachmentsOfPullResult(ev)),
+                        tap({
+                            error: (err: any) => {
+                                pool.error$.next(newRxError('RC_WEBRTC_PEER', {
+                                    error: errorToPlainJson(err)
+                                }));
+                                sendToPeer(peer, {
+                                    id: 'masterChangeStream$',
+                                    result: 'RESYNC'
+                                });
+                            }
+                        }),
+                        retry()
                     ).subscribe((ev: any) => {
                         sendToPeer(peer, {
                             id: 'masterChangeStream$',
@@ -305,13 +322,14 @@ export class RxWebRTCReplicationPool<RxDocType, PeerType> {
     connectedPeers = new Set<PeerType>();
 
     public error$ = new Subject<RxError | RxTypeError>();
+    private cancelOnCollectionClose = () => this.cancel();
 
     constructor(
         public readonly collection: RxCollection<RxDocType, any, any, any>,
         public readonly options: SyncOptionsWebRTC<RxDocType, PeerType>,
         public readonly connectionHandler: WebRTCConnectionHandler<PeerType>
     ) {
-        this.collection.onClose.push(() => this.cancel());
+        this.collection.onClose.push(this.cancelOnCollectionClose);
         this.masterReplicationHandler = rxStorageInstanceToReplicationHandler(
             collection.storageInstance,
             collection.conflictHandler,
@@ -409,6 +427,7 @@ export class RxWebRTCReplicationPool<RxDocType, PeerType> {
             return;
         }
         this.canceled = true;
+        this.collection.onClose = this.collection.onClose.filter((fn: unknown) => fn !== this.cancelOnCollectionClose);
         this.subs.forEach((sub: Subscription) => sub.unsubscribe());
         this.connectedPeers.clear();
         this.peerValidity.clear();

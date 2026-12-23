@@ -97,6 +97,11 @@ const sidebars = {
         },
         {
           type: 'doc',
+          id: 'storage-per-runtime',
+          label: 'Storage per Runtime'
+        },
+        {
+          type: 'doc',
           id: 'rx-storage-localstorage',
           label: 'LocalStorage (Browser)'
         },
@@ -688,11 +693,15 @@ const sidebars = {
         'articles/browser-database',
         'articles/rxdb-vs-sqlite-wasm-vs-pglite',
         'articles/local-first-future',
+        'articles/how-to-build-local-first-app',
+        'articles/offline-first-react-native-app',
+        'articles/react-native-storage',
         'why-nosql',
         'downsides-of-offline-first',
         'nodejs-database',
         'offline-first',
         'react-native-database',
+        'articles/expo-database',
         'articles/angular-database',
         'articles/browser-storage',
         'articles/data-base',
@@ -740,6 +749,7 @@ const sidebars = {
         'articles/generic-prompts',
         'articles/electron-sqlite',
         'articles/sqlite-sync',
+        'articles/plain-sqlite-vs-rxdb',
         'articles/realm-to-rxdb-migration'
       ],
     },

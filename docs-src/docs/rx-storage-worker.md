@@ -91,7 +91,8 @@ const database = await createRxDatabase({
     storage: getRxStorageWorker(
         {
             /**
-             * Path to where the copied file from node_modules/rxdb/dist/workers
+             * Path where the copied file from
+             * node_modules/rxdb-premium/dist/workers
              * is reachable from the webserver.
              */
             workerInput: '/indexeddb.worker.js'
@@ -113,7 +114,8 @@ const projectRootPath = path.resolve(
     '../../' // path from webpack-config to the root folder of the repo
 );
 const babelConfig = require(path.join(projectRootPath, 'babel.config'));
-const baseDir = './dist/workers/'; // output path
+// input folder that contains the transpiled worker files
+const baseDir = './dist/esm/workers/';
 module.exports = {
     target: 'webworker',
     entry: {

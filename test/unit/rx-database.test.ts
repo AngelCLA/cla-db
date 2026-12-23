@@ -15,7 +15,8 @@ import {
     RxCollectionEvent,
     dbCount,
     DEFAULT_EVENT_REDUCE_OPTIONS,
-    ensureNotFalsy
+    ensureNotFalsy,
+    DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP
 } from '../../plugins/core/index.mjs';
 
 import AsyncTestUtil, { waitUntil } from 'async-test-util';
@@ -89,6 +90,31 @@ describe('rx-database.test.ts', () => {
 
                 db.close();
                 db2.close();
+            });
+            it('2 instances on same storage created in parallel (if ignoreDuplicate is true)', async () => {
+                if (!config.storage.hasMultiInstance) {
+                    return;
+                }
+                const name = randomToken(10);
+                const dbs = await Promise.all(
+                    new Array(2)
+                        .fill(0)
+                        .map(async () => {
+                            const db = await createRxDatabase({
+                                name,
+                                storage: config.storage.getStorage(),
+                                multiInstance: true,
+                                eventReduce: true,
+                                ignoreDuplicate: true,
+                                localDocuments: true
+                            });
+                            await db.storageToken;
+                            return db;
+                        })
+                );
+                assert.strictEqual(await dbs[0].storageToken, await dbs[1].storageToken);
+
+                await Promise.all(dbs.map(db => db.close()));
             });
             it('2 instances on same adapter -> ignoreDuplicate is false but first db gets closed', async () => {
                 const name = randomToken(10);
@@ -355,6 +381,32 @@ describe('rx-database.test.ts', () => {
                 );
                 assert.strictEqual(db.closed, false);
                 await db.close();
+            });
+            it('isRxDatabaseFirstTimeInstantiated() must throw DB1 when the database is opened with another password', async () => {
+                if (!config.storage.hasPersistence) {
+                    return;
+                }
+                const name = randomToken(10);
+                const storage = config.storage.getStorage();
+                const db = await createRxDatabase({
+                    name,
+                    storage,
+                    password: await getPassword()
+                });
+                await db.storageToken;
+                await db.close();
+
+                const db2 = await createRxDatabase({
+                    name,
+                    storage,
+                    password: await getPassword()
+                });
+                await AsyncTestUtil.assertThrows(
+                    () => isRxDatabaseFirstTimeInstantiated(db2),
+                    'RxError',
+                    'DB1'
+                );
+                await db2.close();
             });
         });
     });
@@ -898,6 +950,29 @@ describe('rx-database.test.ts', () => {
                     'onClose error'
                 );
                 assert.strictEqual(db.closed, true);
+            });
+            it('should not keep an entry per database name after close() and remove()', async () => {
+                const names: string[] = [];
+                for (let i = 0; i < 4; i++) {
+                    const name = randomToken(10);
+                    names.push(name);
+                    const db = await createRxDatabase({
+                        name,
+                        storage: config.storage.getStorage()
+                    });
+                    await db.addCollections({
+                        foobar: {
+                            schema: schemas.human
+                        }
+                    });
+                    if (i % 2 === 0) {
+                        await db.close();
+                    } else {
+                        await db.remove();
+                    }
+                }
+                const keptNames = names.filter(name => Array.from(DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.keys()).some(key => key.endsWith('|' + name)));
+                assert.deepStrictEqual(keptNames, []);
             });
         });
     });

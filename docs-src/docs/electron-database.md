@@ -1,5 +1,5 @@
 ---
-title: Electron Database - Storage adapters for SQLite, Filesystem and In-Memory
+title: Electron Database - SQLite, Filesystem and In-Memory Storage
 slug: electron-database.html
 description: Harness the database power of SQLite, Filesystem, and in-memory storage in Electron with RxDB. Build fast, offline-first apps that sync in real time.
 image: /headers/electron-database.jpg
@@ -14,7 +14,7 @@ Because the desktop application runs on the client's device, it is suitable to u
 While there are many options to store data in Electron, for complex realtime apps using [RxDB](https://rxdb.info/) is recommended because it is a database made for UI-based client-side application, not a server-side database.
 When you build your desktop app with a Rust core and the webview of the operating system instead of a bundled Chromium, read the [Tauri database guide](./tauri-database.md).
 
-<CenteredImage src="./files/icons/electron.svg" alt="Electron" width={70} />
+<CenteredImage src="./files/icons/electron.svg" alt="Electron" width={70} height={70} />
 
 ## Databases for Electron
 
@@ -55,7 +55,7 @@ Because of the [flexible storage](https://rxdb.info/rx-storage.html) layer of Rx
 - The [Node.js Filesystem](./rx-storage-filesystem-node.md)
 
 It is recommended to use the [SQLite RxStorage](./rx-storage-sqlite.md) because it has the best performance and is the easiest to set up. However it is part of the [<PremiumIcon /> Premium Plugins](/premium/) which must be purchased, so to try out RxDB with Electron, you might want to use one of the other options. To start with RxDB, I would recommend using the LocalStorage [RxStorage](./rx-storage.md) in the renderer processes. Because RxDB is able to broadcast the database state between browser tabs, having multiple renderer processes is not a problem like it would be when you use plain IndexedDB without RxDB.
-In production, you would always run the RxStorage in the main process with the [RxStorage Electron IpcRenderer & IpcMain](./electron.md#rxstorage-electron-ipcrenderer--ipcmain) plugins.
+See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on Electron and the other runtimes. In production, you would always run the RxStorage in the main process with the [RxStorage Electron IpcRenderer & IpcMain](./electron.md#rxstorage-electron-ipcrenderer--ipcmain) plugins.
 
 First, you have to install all dependencies via `npm install rxdb rxjs`.
 Then you can assemble the RxStorage and create a database with it:

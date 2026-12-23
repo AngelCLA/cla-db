@@ -1,5 +1,5 @@
 ---
-title: RxDB as an AWS Amplify DataStore Alternative - Backend-Agnostic, Offline-First
+title: RxDB as an AWS Amplify DataStore Alternative for Any Backend
 slug: aws-amplify-datastore-alternative.html
 description: Compare RxDB and AWS Amplify DataStore for offline-first JavaScript applications. Learn why RxDB is a strong alternative with pluggable backends, flexible storage, reactive queries, and no vendor lock-in.
 image: /headers/alternatives/aws-amplify-datastore-alternative.jpg
@@ -216,7 +216,7 @@ RxDB uses the [event-reduce](https://github.com/pubkey/event-reduce) algorithm i
 
 ---
 
-Both projects are under active development. As of July 30, 2026, [Amplify](https://github.com/aws-amplify/amplify-js) has 9,555 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296.
+Both projects are under active development. As of December 10, 2026, [Amplify](https://github.com/aws-amplify/amplify-js) has 9,555 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449.
 
 ## How RxDB Covers the DataStore Use Case
 
@@ -363,7 +363,7 @@ const db = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageSharedWorker({
         // path to the file copied from node_modules/rxdb-premium/dist/workers
-        workerInput: '/indexeddb.shared-worker.js'
+        workerInput: '/indexeddb.worker.js'
     })
 });
 ```

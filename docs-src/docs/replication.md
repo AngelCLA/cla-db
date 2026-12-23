@@ -1,7 +1,7 @@
 ---
 title: RxDB realtime Sync Engine for Local-First Apps
 slug: replication.html
-description: Replicate data in real-time with RxDB's offline-first Sync Engine. Learn about efficient syncing, conflict resolution, and advanced multi-tab support.
+description: Learn how the RxDB Sync Engine replicates data between clients and any backend in realtime, how it works offline, and how conflicts are resolved.
 image: /headers/replication.jpg
 ---
 
@@ -12,7 +12,7 @@ import {ReplicationPushPull} from '@site/src/components/animations/replication-p
 
 # <HeadlineWithIcon h1 icon={<IconGear />}>RxDB's realtime Sync Engine for Local-First Apps</HeadlineWithIcon>
 
-The RxDB Sync Engine provides the ability to sync the database state in **realtime** between the clients and the server.
+The **RxDB Sync Engine** is the replication protocol of [RxDB](https://rxdb.info/). It syncs the database state in **realtime** between the clients and the server: writes on the client are pushed to the backend, and changes from the backend are pulled to the client.
 
 The backend server does not have to be an RxDB instance; you can build a replication with **any infrastructure**.
 For example you can replicate with a [custom GraphQL endpoint](./replication-graphql.md) or an [HTTP server](./replication-http.md) on top of a PostgreSQL or MongoDB database.
@@ -29,7 +29,7 @@ This page explains how the Sync Engine works. The options to start a replication
 
 In contrast to other (server-side) database replication protocols, the RxDB Sync Engine was designed with these goals in mind:
 
-- **Easy to Understand**: The sync engine works in a simple "git-like" way that is easy to understand for an average developer. You only have to understand how three simple endpoints work.
+- **Easy to Understand**: The sync engine works in a simple "git-like" way that is easy to understand for an average developer. You only have to understand how two simple endpoints work, one to pull and one to push changes. A third endpoint that streams changes is optional and adds realtime updates.
 - **Complex Parts are in RxDB, not in the Backend**: The complex parts of the Sync Engine, like [conflict handling](./transactions-conflicts-revisions.md#replication-conflicts) or offline-online switches, are implemented inside of RxDB itself. This makes creating a compatible backend very easy.
 - **Compatible with any Backend**: Because the complex parts are in RxDB, the backend can be "dumb" which makes the protocol compatible to almost every backend. No matter if you use PostgreSQL, MongoDB or anything else.
 - **Performance is optimized for Client Devices and Browsers**: By grouping updates and fetches into batches, it is faster to transfer and easier to compress. Client devices and browsers can also process this data faster, for example running `JSON.parse()` on a chunk of data is faster than calling it once per row. Same goes for how client side storage like [IndexedDB](./rx-storage-indexeddb.md) or [OPFS](./rx-storage-opfs.md) works where writing data in bulks is faster.
@@ -173,8 +173,7 @@ Instead of writing the handlers yourself, you can also use one of the replicatio
 
 For better performance, the replication runs only in one instance when RxDB is used in multiple browser tabs or Node.js processes.
 By setting `waitForLeadership: false` you can enforce that each tab runs its own replication cycles.
-If used in a multi instance setting, so when at database creation `multiInstance: false` was not set,
-you need to import the [leader election plugin](./leader-election.md) so that RxDB can know how many instances exist and which browser tab should run the replication.
+In a multi instance setting, so when at database creation `multiInstance: false` was not set, RxDB uses the [leader election plugin](./leader-election.md) to decide which browser tab runs the replication. `replicateRxCollection()` adds that plugin by itself, so you do not have to import it.
 
 ## Security
 

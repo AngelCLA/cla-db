@@ -184,6 +184,51 @@ describe('rx-schema.test.ts', () => {
                         required: ['id']
                     });
                 });
+                it('validate example values that contain keys which are not valid field names', () => {
+                    checkSchema({
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            settings: {
+                                type: 'object',
+                                example: {
+                                    'dark-mode': {
+                                        enabled: true
+                                    }
+                                },
+                                additionalProperties: true
+                            }
+                        },
+                        required: ['id']
+                    });
+                });
+                it('validate a field named example with an invalid nested field name', () => {
+                    assert.throws(() => checkSchema({
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            example: {
+                                type: 'object',
+                                properties: {
+                                    'bad-name': {
+                                        type: 'string'
+                                    }
+                                }
+                            }
+                        },
+                        required: ['id']
+                    }), 'RxError');
+                });
                 it('validate point', () => {
                     checkSchema(schemas.point);
                 });
@@ -562,6 +607,30 @@ describe('rx-schema.test.ts', () => {
                         }
                     }), 'RxError', 'SC1');
                 });
+                it('should not allow a minus in fieldnames and must not name it as allowed in the error message', () => {
+                    let error: any;
+                    try {
+                        checkSchema({
+                            title: 'schema',
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                'my-field': {
+                                    type: 'string'
+                                }
+                            }
+                        });
+                    } catch (err) {
+                        error = err;
+                    }
+                    assert.strictEqual(error.code, 'SC1');
+                    assert.ok(error.message.includes('must start with a letter'), error.message);
+                });
                 it('should not allow square brackets in fieldnames', async () => {
                     await assertThrows(() => checkSchema({
                         title: 'schema',
@@ -711,6 +780,35 @@ describe('rx-schema.test.ts', () => {
                             }
                         }
                     }));
+                });
+                it('throw SC7 when a falsy default is set on a non-first-level field', () => {
+                    [false, 0, '', null].forEach(defaultValue => {
+                        assert.throws(
+                            () => checkSchema({
+                                version: 0,
+                                primaryKey: 'id',
+                                type: 'object',
+                                properties: {
+                                    id: {
+                                        type: 'string',
+                                        maxLength: 100
+                                    },
+                                    nested: {
+                                        type: 'object',
+                                        properties: {
+                                            done: {
+                                                type: ['boolean', 'number', 'string', 'null'],
+                                                default: defaultValue
+                                            } as any
+                                        }
+                                    }
+                                },
+                                required: ['id']
+                            }),
+                            (err: any) => err.code === 'SC7',
+                            'default: ' + JSON.stringify(defaultValue)
+                        );
+                    });
                 });
                 it('throw when _id is not primary', () => {
                     assert.throws(() => checkSchema({

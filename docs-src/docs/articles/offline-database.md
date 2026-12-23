@@ -28,7 +28,7 @@ Storing data on the client is not only about surviving network outages. It chang
 
 Applications that call a remote server for every interaction show loading spinners while the user waits. With an offline database, reads and writes happen locally and respond in under a millisecond, which enables a [zero-latency user experience](./zero-latency-local-first.md). The user clicks, and the UI updates in the same frame. There is nothing to wait for.
 
-<CenteredImage src="/files/loading-spinner-not-needed.gif" alt="loading spinner not needed" width={300} />
+<CenteredImage src="/files/loading-spinner-not-needed.gif" alt="loading spinner not needed" width={300} height={198} />
 
 ### 2. The App Works Without a Network
 
@@ -42,7 +42,7 @@ RxDB queries are observable. When the underlying data changes, either through a 
 
 Many web apps mishandle data across multiple browser tabs. With an offline database, all tabs of the same origin share one local state. When the user completes a to-do item in one tab, every other tab reflects the change instantly. RxDB handles this out of the box, and its [leader election](../leader-election.md) makes sure that background work like replication runs in exactly one tab at a time.
 
-<CenteredImage src="/files/multiwindow.gif" alt="RxDB multi tab" width={450} />
+<CenteredImage src="/files/multiwindow.gif" alt="RxDB multi tab" width={450} height={284} />
 
 ### 5. Reduced Server Load
 
@@ -111,7 +111,7 @@ RxDB replicates data with its own [Sync Engine](../replication.md), a protocol t
 
 On the document level, the replication works like git. The client is a fork of the server state. Local writes pile up on the fork, and the client pushes them to the server together with the last known server state. When the server state has moved on in the meantime, the push is rejected and the client resolves the [conflict](../transactions-conflicts-revisions.md) locally before pushing again. **All conflicts are resolved on the client**, with a conflict handler you can customize per collection. The default handler drops the local state in favor of the server state, so a device that was offline for months cannot silently overwrite newer changes from other users.
 
-On the transfer level, your backend only has to provide three endpoints:
+On the transfer level, your backend has to provide two endpoints. A third endpoint for realtime updates is optional:
 
 - **Pull handler**: returns all documents that changed after a given checkpoint, in batches.
 - **Push handler**: accepts batches of client writes and returns the current server state of any conflicting documents.
@@ -260,12 +260,12 @@ A cache stores temporary copies of server responses and treats the server as the
 </FaqItem>
 <FaqItem question="Is IndexedDB an offline database?">
 
-No, not on its own. [IndexedDB](../rx-storage-indexeddb.md) is a low-level browser storage API without sync, observable queries, or a schema. An offline database builds these features on top of a storage. RxDB uses IndexedDB as one of several [RxStorage](../rx-storage.md) options and adds replication, reactivity, encryption, and Mango queries.
+No, not on its own. [IndexedDB](../rx-storage-indexeddb.md) is a low-level [browser storage](./browser-storage.md) API without sync, observable queries, or a schema. An offline database builds these features on top of a storage. RxDB uses IndexedDB as one of several [RxStorage](../rx-storage.md) options and adds replication, reactivity, encryption, and Mango queries.
 
 </FaqItem>
 <FaqItem question="How does an offline database sync data with the server?">
 
-RxDB syncs through its [Sync Engine](../replication.md), which needs only three endpoints on the backend: a pull handler for changed documents after a checkpoint, a push handler for client writes, and an event stream for live changes. All transfers run in batches, and conflicts are resolved on the client. This works with any backend, from a REST API over [GraphQL](../replication-graphql.md) to services like [Supabase](../replication-supabase.md) or [Firestore](../replication-firestore.md).
+RxDB syncs through its [Sync Engine](../replication.md), which needs only two endpoints on the backend: a pull handler for changed documents after a checkpoint and a push handler for client writes. An optional event stream adds live changes. All transfers run in batches, and conflicts are resolved on the client. This works with any backend, from a REST API over [GraphQL](../replication-graphql.md) to services like [Supabase](../replication-supabase.md) or [Firestore](../replication-firestore.md).
 
 </FaqItem>
 <FaqItem question="What happens when two users edit the same document while offline?">
@@ -289,6 +289,7 @@ RxDB is a strong choice when you need one codebase across platforms, because it 
 
 - Start building with the [RxDB Quickstart](../quickstart.md).
 - Read how the [Sync Engine](../replication.md) replicates with any backend.
+- Follow a step by step guide: [How to Build a Local-First App with Sync](./how-to-build-local-first-app.md) for the web, or [How to Build an Offline-First React Native App with Sync](./offline-first-react-native-app.md) for mobile.
 - Learn why [offline-first](../offline-first.md) improves user experience and where it has [downsides](../downsides-of-offline-first.md).
 - Explore the [local-first movement](./local-first-future.md) and [zero-latency apps](./zero-latency-local-first.md).
 - Ask questions in the [RxDB Chat](/chat/) and leave a star ⭐ on [GitHub](/code/).

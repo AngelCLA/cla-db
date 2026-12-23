@@ -31,7 +31,18 @@ The replication uses the Microsoft Graph API.
 
 ### Enable Microsoft Graph API
 
-You need to register your application in the [Azure portal](https://portal.azure.com/) and create credentials (OAuth 2.0 Client ID) with `Files.ReadWrite` permissions for your application.
+You need to register your application in the [Microsoft Entra admin center](https://entra.microsoft.com/) (or the [Azure portal](https://portal.azure.com/)) and give it the `Files.ReadWrite` permission. The registration gives you the **Application (client) ID** that your app uses to sign in the user.
+
+1. **Open the app registrations.** In the [Microsoft Entra admin center](https://entra.microsoft.com/) go to **Entra ID** > **App registrations** and click **New registration**. In the Azure portal the same page is at **Microsoft Entra ID** > **App registrations** > **New registration**.
+2. **Register the app.** Fill in the form and click **Register**:
+    - **Name**: the name users see on the Microsoft sign-in page.
+    - **Supported account types**: choose **Accounts in any organizational directory and personal Microsoft accounts** so that users of personal OneDrive and OneDrive for Business can sign in.
+    - **Redirect URI**: select the platform **Single-page application (SPA)** and enter the page Microsoft redirects back to after login, for example `http://localhost:8080/index.html`. It must match the `redirect_uri` your app sends exactly.
+3. **Copy the client ID.** The **Overview** page of the new registration shows the **Application (client) ID**, a GUID like `00000000-0000-0000-0000-000000000000`. Pass it as `clientId` to `@azure/msal-browser`, or as `client_id` when you build the authorize URL yourself.
+4. **Add the permission.** Go to **API permissions** > **Add a permission** > **Microsoft Graph** > **Delegated permissions**, search for `Files.ReadWrite`, check it and click **Add permissions**. Users consent to it on their first sign-in. In organizations that block user consent, an admin has to click **Grant admin consent** on the same page.
+5. **Add more redirect URIs.** Go to **Authentication** and add every page your app signs in from, for example the URL of your production site, under the **Single-page application** platform. When you use the implicit flow (`response_type=token`) instead of MSAL, also check **Access tokens (used for implicit flows)** under **Implicit grant and hybrid flows** and click **Save**. MSAL uses the authorization code flow with PKCE and does not need this setting.
+
+Changes to the registration can take a few minutes to take effect. Notice that Microsoft renames these menu entries from time to time, so the labels in your portal can differ slightly.
 
 ### Authenticate the User
 
@@ -85,6 +96,8 @@ To achieve real-time updates, this plugin uses **WebRTC** to signal changes betw
 2.  Other devices detect these files, read the WebRTC connection data, and establish a direct P2P connection with each other.
 3.  When a device makes a write, it sends a "RESYNC" signal via WebRTC to all connected peers to notify them about the change.
 
+Each device deletes the signal files that are older than one day when it starts the signaling, so the `signaling` folder does not grow forever.
+
 The signaling and the WebRTC connections are closed on [`pause()`](./rx-replication-state.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
 
 ### Polyfill for Node.js
@@ -112,8 +125,9 @@ const replicationState = await replicateMicrosoftOneDrive({
     - The plugin will ensure this folder exists.
     - It must **not** be the root folder.
     - It creates subfolders `docs` (for data) and `signaling` (for WebRTC).
-- **apiEndpoint** `string` (optional): Defaults to `https://graph.microsoft.com/v1.0/me/drive`. Useful for mocking or proxies.
-- **transactionTimeout** `number` (optional): Default `10000` (10s). The plugin uses a `transaction.json` file in OneDrive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
+- **apiEndpoint** `string` (optional): Defaults to `https://graph.microsoft.com/v1.0`. Useful for mocking or proxies.
+- **driveId** `string` (optional): Defaults to `me/drive`. The drive path that is appended to the `apiEndpoint`, so the requests go to `https://graph.microsoft.com/v1.0/me/drive` by default.
+- **transactionTimeout** `number` (optional): Default `60000` (60s). The plugin uses a `transaction.json` file in OneDrive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
 
 ### pull & push
 
@@ -123,11 +137,11 @@ Standard RxDB [replication options](./replicate-rx-collection.md#options) for ba
 
 ### File Mapping
 - Each RxDB document corresponds to **one JSON file** in the `docs` subfolder.
-- The filename is `[primaryKey].json`.
-- This simple mapping makes it easy to inspect or backup data manually.
+- The filename is the primary key with `.json` at the end. OneDrive compares names without case and does not allow some characters, so the primary key is encoded: lower case letters, digits and `-_.` stay as they are, an upper case letter `X` becomes `!x`, and any other character becomes `~` with the four hex digits of its UTF-16 code unit. For example `User-A` is stored as `!user-!a.json`.
+- Keep the primary keys short. Every encoded character makes the file name longer, and OneDrive limits the length of names and paths.
 
 ### Checkpointing
-- The replication relies on the `lastModifiedDateTime` of files in Microsoft OneDrive.
+- The replication relies on the `lastModifiedDateTime` of files in Microsoft OneDrive. It only has seconds, so the checkpoint also stores the `eTag` of the files that were already pulled at that time.
 
 ### Conflict Resolution
 - Conflicts are handled using the standard RxDB [conflict handling](./transactions-conflicts-revisions.md#replication-conflicts) strategies.

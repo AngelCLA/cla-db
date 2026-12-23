@@ -1,5 +1,5 @@
 ---
-title: RxDB as a Yjs Alternative for Local-First Apps with Queries and Persistence
+title: RxDB as a Yjs Alternative with Queries and Persistence
 slug: yjs-alternative.html
 description: Compare Yjs and RxDB for local-first apps. Learn when to use a CRDT runtime, when to pick a queryable database, and how to combine them.
 image: /headers/yjs-alternative.jpg
@@ -43,7 +43,7 @@ Yjs was designed as a CRDT runtime, not a database. The following gaps appear on
 
 ### No Query Engine
 
-Yjs ships shared types like `Y.Map` and `Y.Array`, but there is no query language. Filtering, sorting, joining, or paginating data means iterating over shared types in JavaScript and building the result set by hand. There is no equivalent of `collection.find({ status: 'open' }).sort({ updatedAt: -1 })`.
+Yjs ships shared types like `Y.Map` and `Y.Array`, but there is no query language. Filtering, sorting, joining, or paginating data means iterating over shared types in JavaScript and building the result set by hand. There is no equivalent of `collection.find({ selector: { done: false }, sort: [{ dueAt: 'desc' }] })`.
 
 ### No Schema or Validation
 
@@ -65,7 +65,7 @@ Persistence is delegated to providers like `y-indexeddb` or `y-leveldb`. Each pr
 
 Yjs sync moves the entire update stream of a `Y.Doc`. That works for one shared document. For an app with thousands of independent records (orders, messages, contacts), you either pack everything into one giant `Y.Doc` and pay for it on every load, or you manage many small docs and write your own catalog, fan-out, and authorization layer.
 
-Both projects are under active development. As of July 30, 2026, [Yjs](https://github.com/yjs/yjs) has 22,263 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296.
+Both projects are under active development. As of December 10, 2026, [Yjs](https://github.com/yjs/yjs) has 23,123 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449.
 
 ## Where RxDB Fits
 
@@ -118,8 +118,10 @@ await myDatabase.todos.insert({
 });
 
 const openTodos$ = myDatabase.todos
-  .find({ selector: { done: false } })
-  .sort({ dueAt: 'asc' })
+  .find({
+    selector: { done: false },
+    sort: [{ dueAt: 'asc' }]
+  })
   .$;
 
 openTodos$.subscribe(todos => {

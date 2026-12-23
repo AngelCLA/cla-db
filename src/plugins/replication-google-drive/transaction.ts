@@ -6,7 +6,7 @@ import {
     fillFileIfEtagMatches,
     readJsonFileContent
 } from './google-drive-helper.ts';
-import { newRxError } from '../../rx-error.ts';
+import { newRxError, newRxFetchError } from '../../rx-error.ts';
 import { DriveStructure } from './init.ts';
 import { ensureNotFalsy, now, promiseWait } from '../utils/index.ts';
 import { processWalFile } from './upstream.ts';
@@ -130,6 +130,13 @@ export async function isTransactionTimedOut(
             }
         }
     );
+    if (!request.ok) {
+        throw await newRxFetchError(request, {
+            args: {
+                fileId: init.transactionFile.fileId
+            }
+        });
+    }
     const data = await request.json();
 
     const dateHeader = request.headers.get('date');
@@ -213,13 +220,17 @@ export async function runInTransaction<T>(
     runAfter?: () => any
 ): Promise<T> {
     const transaction = await startTransaction(googleDriveOptions, init);
-    await processWalFile(
-        googleDriveOptions,
-        init,
-        primaryPath
-    );
-    const result = await fn();
-    await commitTransaction(googleDriveOptions, init, transaction);
+    let result: T;
+    try {
+        await processWalFile(
+            googleDriveOptions,
+            init,
+            primaryPath
+        );
+        result = await fn();
+    } finally {
+        await commitTransaction(googleDriveOptions, init, transaction);
+    }
     if (runAfter) {
         await runAfter();
     }

@@ -202,6 +202,50 @@ describe('local-documents.test.ts', () => {
             await c.database.close();
         });
     });
+    describe('.get$()', () => {
+        it('checks the latest document and preserves terminal item paths', async () => {
+            const c = await humansCollection.create(0);
+            const stale = await c.insertLocal<any>('cart', { items: { item: { name: 'apple' } } });
+            await stale.incrementalPatch({ items: [{ name: 'pear' }] });
+            assert.throws(() => stale.get$('items.item.name'), (err: any) => err.code === 'LD3');
+            assert.doesNotThrow(() => stale.get$('items.item'));
+            await c.database.close();
+        });
+        it('rejects item paths through an actual array in dev mode', async () => {
+            const c = await humansCollection.create(0);
+            const doc = await c.insertLocal('cart', { items: [{ name: 'apple' }] });
+            assert.throws(() => doc.get$('items.item.name'), (err: any) => err.code === 'LD3');
+            await c.database.close();
+        });
+        it('emits changes to an object field named item on the same subscription', async () => {
+            const c = await humansCollection.create(0);
+            const doc = await c.insertLocal('cart', { item: { name: 'apple' } });
+            const emitted: string[] = [];
+            const sub = doc.get$('item.name').subscribe((value: string) => emitted.push(value));
+            await waitUntil(() => emitted.length === 1);
+            await doc.incrementalPatch({ item: { name: 'pear' } });
+            await waitUntil(() => emitted.length === 2);
+            assert.deepStrictEqual(emitted, ['apple', 'pear']);
+            sub.unsubscribe();
+            await c.database.close();
+        });
+        it('should observe a field inside of an object field named item', async () => {
+            const c = await humansCollection.create(0);
+            const doc = await c.insertLocal('cart', {
+                item: {
+                    name: 'apple'
+                }
+            });
+            assert.strictEqual(await firstValueFrom(doc.get$('item.name')), 'apple');
+            await doc.incrementalPatch({
+                item: {
+                    name: 'pear'
+                }
+            });
+            assert.strictEqual(await firstValueFrom(doc.get$('item.name')), 'pear');
+            await c.database.close();
+        });
+    });
     describe('incremental mutation functions', () => {
         type LocalDocType = {
             foo: string;
@@ -268,6 +312,22 @@ describe('local-documents.test.ts', () => {
                     id: 'foobar',
                     data: { foo: 'bar', added: 'foo' }
                 });
+
+                c.database.close();
+            });
+            it('should remove a field when it is patched to undefined', async () => {
+                const c = await humansCollection.create(0);
+                const doc = await c.insertLocal<LocalDocType>('foobar', {
+                    foo: 'bar',
+                    added: 'foo'
+                });
+
+                const patched = await doc.patch({ added: undefined });
+                assert.deepStrictEqual(Object.keys(patched.toJSON().data), ['foo']);
+
+                const withAdded = await patched.incrementalPatch({ added: 'foo' });
+                const incrementalPatched = await withAdded.incrementalPatch({ added: undefined });
+                assert.deepStrictEqual(Object.keys(incrementalPatched.toJSON().data), ['foo']);
 
                 c.database.close();
             });
@@ -441,6 +501,25 @@ describe('local-documents.test.ts', () => {
             }
             c.database.close();
         });
+        it('should emit null as last value when the document is removed right after the subscription', async () => {
+            const c = await humansCollection.create(0);
+            const parents = [c, c.database];
+            for (const parent of parents) {
+                const localDoc = await parent.insertLocal<{ nr: number; }>(id, { nr: 1 });
+                const emitted: (number | null)[] = [];
+                const sub = parent.getLocal$<{ nr: number; }>(id).subscribe(doc => {
+                    emitted.push(doc ? doc.toJSON().data.nr : null);
+                });
+                await localDoc.remove();
+
+                await waitUntil(() => emitted.includes(null));
+                await wait(isFastMode() ? 50 : 150);
+                assert.strictEqual(emitted[emitted.length - 1], null, JSON.stringify(emitted));
+
+                sub.unsubscribe();
+            }
+            c.database.close();
+        });
     });
     describe('.upsertLocal()', () => {
         describe('positive', () => {
@@ -557,6 +636,22 @@ describe('local-documents.test.ts', () => {
                     await db2.close();
                 });
             }
+            it('should un-delete the document when a remove of the same id was queued before', async () => {
+                const db = await createRxDatabase({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                    localDocuments: true
+                });
+                const doc = await db.insertLocal('a', { foo: 1 });
+                const removePromise = doc.incrementalRemove();
+                const upserted = await db.upsertLocal('a', { foo: 2 });
+                await removePromise;
+                assert.strictEqual(upserted.deleted, false);
+                const found = await db.getLocal<{ foo: number; }>('a');
+                assert.ok(found);
+                assert.strictEqual(found.get('foo'), 2);
+                await db.close();
+            });
             it('should upsert after remove and create a non-deleted document', async () => {
                 const c = await humansCollection.create(0);
 

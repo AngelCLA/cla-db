@@ -200,12 +200,22 @@ export function checkWriteRows<RxDocType>(
 
 /**
  * Returns true when the path points into an object of the schema
- * that allows keys which are not defined in its properties.
+ * that allows keys which are not defined in its properties,
+ * or when the path exists in one of the anyOf, oneOf or allOf sub-schemas.
  */
 function isInFreeFormObject(jsonSchema: JsonSchema, path: string): boolean {
     const parts = path.split('.');
     let current: JsonSchema | undefined = jsonSchema;
     for (let i = 0; i < parts.length && current; i++) {
+        const subSchemas = [
+            ...(current.anyOf || []),
+            ...(current.oneOf || []),
+            ...(current.allOf || [])
+        ];
+        const restPath = parts.slice(i).join('.');
+        if (subSchemas.some(subSchema => isObjectSubSchema(subSchema) && isInFreeFormObject(subSchema, restPath))) {
+            return true;
+        }
         if (current.properties && !current.additionalProperties) {
             const part = parts[i];
             current = Object.prototype.hasOwnProperty.call(current.properties, part)
@@ -219,6 +229,19 @@ function isInFreeFormObject(jsonSchema: JsonSchema, path: string): boolean {
     return !!current;
 }
 
+function isObjectSubSchema(schema: JsonSchema): boolean {
+    const type = schema.type;
+    return !!(
+        schema.properties ||
+        schema.patternProperties ||
+        schema.anyOf ||
+        schema.oneOf ||
+        schema.allOf ||
+        type === 'object' ||
+        (Array.isArray(type) && type.includes('object'))
+    );
+}
+
 function getPatternPropertiesSchema(schema: JsonSchema, key: string): JsonSchema | undefined {
     const patternProperties = schema.patternProperties;
     if (!patternProperties) {
@@ -228,11 +251,35 @@ function getPatternPropertiesSchema(schema: JsonSchema, key: string): JsonSchema
     return pattern ? patternProperties[pattern] : undefined;
 }
 
+function isPathInsideOfArray(jsonSchema: JsonSchema, path: string): boolean {
+    const parentParts = path.split('.').slice(0, -1);
+    let current: JsonSchema | undefined = jsonSchema;
+    for (const part of parentParts) {
+        current = current.properties && Object.prototype.hasOwnProperty.call(current.properties, part)
+            ? current.properties[part]
+            : getPatternPropertiesSchema(current, part);
+        if (!current) {
+            return false;
+        }
+        const type = current.type;
+        if (!current.properties && (type === 'array' || (Array.isArray(type) && type.includes('array')))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /**
  * Throws when RxDocument.get$() is called with a path
- * that can never exist in documents of the given schema.
+ * that can never exist in documents of the given schema
+ * or that points into an array item.
  */
 export function ensurePathCanBeObserved(jsonSchema: RxJsonSchema<any>, path: string) {
+    if (isPathInsideOfArray(jsonSchema as JsonSchema, path)) {
+        throw newRxError('DOC1', {
+            path
+        });
+    }
     if (
         !getSchemaByObjectPath(jsonSchema, path) &&
         !isInFreeFormObject(jsonSchema as JsonSchema, path)

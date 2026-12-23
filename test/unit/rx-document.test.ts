@@ -291,6 +291,47 @@ describe('rx-document.test.js', () => {
             assert.strictEqual(other.meta.a.b, 'nested');
             await db.close();
         });
+        it('nested property access must return the value of an empty key and not its parent object', async () => {
+            type DocType = {
+                id: string;
+                meta: Record<string, any>;
+            };
+            const db = await createRxDatabase<{ docs: RxCollection<DocType>; }>({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const collections = await db.addCollections({
+                docs: {
+                    schema: {
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            meta: {
+                                type: 'object'
+                            }
+                        }
+                    }
+                }
+            });
+            const doc = await collections.docs.insert({
+                id: 'foobar',
+                meta: {
+                    '': { x: 1, '': { y: 2 } },
+                    other: 'value'
+                }
+            });
+            assert.deepStrictEqual(doc.meta[''], { x: 1, '': { y: 2 } });
+            assert.strictEqual(doc.meta[''].x, 1);
+            assert.deepStrictEqual(doc.meta[''][''], { y: 2 });
+            assert.deepStrictEqual(JSON.parse(JSON.stringify(doc.meta)), doc.toJSON().meta);
+            assert.deepStrictEqual(await firstValueFrom(doc.meta['$']), { x: 1, '': { y: 2 } });
+            await db.close();
+        });
         it('get undefined on undefined value', async () => {
             const c = await humansCollection.createNested(5);
             const doc = await c.findOne().exec(true);
@@ -613,6 +654,73 @@ describe('rx-document.test.js', () => {
                 assert.strictEqual(reopened.nested.a, 2);
                 assert.deepStrictEqual(reopened.toJSON().list, expectedList);
                 await db2.remove();
+            });
+            it('should accept the $pull, $mul and $bit operators in the typings', async () => {
+                type DocType = {
+                    id: string;
+                    priority: number;
+                    flags: number;
+                    tags: string[];
+                };
+                const db = await createRxDatabase<{ docs: RxCollection<DocType>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage()
+                });
+                await db.addCollections({
+                    docs: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                priority: {
+                                    type: 'number'
+                                },
+                                flags: {
+                                    type: 'number'
+                                },
+                                tags: {
+                                    type: 'array',
+                                    items: {
+                                        type: 'string'
+                                    }
+                                }
+                            },
+                            required: ['id', 'priority', 'flags', 'tags']
+                        }
+                    }
+                });
+                const doc = await db.docs.insert({
+                    id: 'todo1',
+                    priority: 4,
+                    flags: 1,
+                    tags: ['learning', 'rxdb', 'home']
+                });
+                const updatedDoc = await doc.update({
+                    $pull: {
+                        tags: 'home'
+                    },
+                    $mul: {
+                        priority: 2
+                    },
+                    $bit: {
+                        flags: { or: 2 }
+                    }
+                });
+                await updatedDoc.incrementalUpdate({
+                    $pull: {
+                        tags: { $in: ['learning'] }
+                    }
+                });
+                const latest = doc.getLatest();
+                assert.deepStrictEqual(latest.toJSON().tags, ['rxdb']);
+                assert.strictEqual(latest.priority, 8);
+                assert.strictEqual(latest.flags, 3);
+                await db.close();
             });
         });
         describe('negative', () => {
@@ -1062,6 +1170,37 @@ describe('rx-document.test.js', () => {
                 const docAfter = await c.findOne().exec(true);
                 assert.ok(docAfter === returnedDoc);
                 c.database.close();
+            });
+            it('should remove a field when it is patched to undefined', async () => {
+                const db = await createRxDatabase({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage()
+                });
+                await db.addCollections({
+                    todos: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: { type: 'string', maxLength: 100 },
+                                name: { type: 'string' },
+                                note: { type: 'string' }
+                            },
+                            required: ['id', 'name']
+                        }
+                    }
+                });
+                const doc = await db.todos.insert({ id: 'todo2', name: 'Buy groceries', note: 'Milk, eggs, bread' });
+
+                const patched = await doc.patch({ note: undefined });
+                assert.deepStrictEqual(Object.keys(patched.toJSON()).sort(), ['id', 'name']);
+
+                const withNote = await patched.incrementalPatch({ note: 'Milk' });
+                const incrementalPatched = await withNote.incrementalPatch({ note: undefined });
+                assert.deepStrictEqual(Object.keys(incrementalPatched.toJSON()).sort(), ['id', 'name']);
+
+                await db.close();
             });
         });
         describe('negative', () => {

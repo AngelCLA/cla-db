@@ -1,12 +1,16 @@
 // CLA-DB: ESM consumer checks against the installed artifact only.
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { Subject } from 'rxjs';
 import { addRxPlugin, createRxDatabase, hasPremiumFlag, RXDB_VERSION } from '@clatech/db';
 import { getRxStorageMemory } from '@clatech/db/plugins/storage-memory';
 import { RxDBMigrationSchemaPlugin } from '@clatech/db/plugins/migration-schema';
 import { replicateRxCollection } from '@clatech/db/plugins/replication';
 
-assert.equal(RXDB_VERSION, '17.6.0');
+const require = createRequire(import.meta.url);
+const expectedRxdbVersion = require('@clatech/db/package.json').claDb.upstreamVersion;
+
+assert.equal(RXDB_VERSION, expectedRxdbVersion);
 assert.equal(typeof replicateRxCollection, 'function');
 assert.equal(await hasPremiumFlag(), false);
 addRxPlugin(RxDBMigrationSchemaPlugin);

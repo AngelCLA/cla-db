@@ -153,12 +153,6 @@ export const basePrototype = {
      */
     get$(this: RxDocument, path: string): Observable<any> {
         if (overwritable.isDevMode()) {
-            if (path.includes('.item.')) {
-                throw newRxError('DOC1', {
-                    path
-                });
-            }
-
             if (path === this.primaryPath) {
                 throw newRxError('DOC2');
             }
@@ -173,7 +167,7 @@ export const basePrototype = {
 
         return this.$
             .pipe(
-                map((data: any) => getProperty(data, path)),
+                map((doc: RxDocument) => doc.get(path)),
                 distinctUntilChanged((prev: any, curr: any) => {
                     /**
                      * Use deepEqual for non-primitive values (objects/arrays)
@@ -349,7 +343,11 @@ export const basePrototype = {
         Object
             .entries(patch)
             .forEach(([k, v]) => {
-                (newData as any)[k] = v;
+                if (typeof v === 'undefined') {
+                    delete (newData as any)[k];
+                } else {
+                    (newData as any)[k] = v;
+                }
             });
         return this._saveData(newData, oldData);
     },
@@ -365,7 +363,11 @@ export const basePrototype = {
             Object
                 .entries(patch)
                 .forEach(([k, v]) => {
-                    (docData as any)[k] = v;
+                    if (typeof v === 'undefined') {
+                        delete (docData as any)[k];
+                    } else {
+                        (docData as any)[k] = v;
+                    }
                 });
             return docData;
         });
@@ -559,12 +561,13 @@ function getNestedDocumentProperty(doc: RxDocument, objPath: string, valueObj: a
 const HAS_OWN_PROPERTY = Object.prototype.hasOwnProperty;
 
 /**
- * Property names that contain path syntax characters
+ * Property names that are empty or contain path syntax characters
  * are escaped so that their path and cache key
  * point to this key and not to a value of another path.
  */
 function getNestedPath(objPath: string, property: string): string {
     if (
+        property === '' ||
         property.includes('.') ||
         property.includes('[') ||
         property.includes('\\')

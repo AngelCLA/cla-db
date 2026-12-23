@@ -63,6 +63,11 @@ function assertNoRunnerScratch(scratch, message) {
     assert.deepEqual(scratch.filter(entry => entry.startsWith('cla-storage-compat-')), [], message);
 }
 describe('verify-storage-compat command surface', () => {
+    it('uses the 17.7.2 upstream version contract', () => {
+        const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+        assert.equal(pkg.claDb.upstreamVersion, '17.7.2');
+        assert.match(fs.readFileSync(path.join(repoRoot, 'src/plugins/utils/utils-rxdb-version.ts'), 'utf8'), /RXDB_VERSION = '17\.7\.2'/);
+    });
     it('prints the documented flags for --help and exits 0', () => {
         const result = runRunner(['--help']);
         assert.equal(result.status, 0, result.stderr);
@@ -132,6 +137,7 @@ describe('verify-storage-compat artifact authentication', () => {
         assert.equal(report.verdict, 'FAIL');
         assert.equal(report.supported, false);
         assert.deepEqual(report.candidate, null, 'A rejected artifact is not recorded as the tested candidate');
+        assert.equal(report.environment.storageVersion, '17.7.2');
         assert.equal(report.backwardCompatibility.status, 'NOT EVALUATED');
         assert.match(report.limitations.join('\n'), /simulated IndexedDB/);
         assert.match(fs.readFileSync(markdown, 'utf8'), /\*\*Verdict:\*\* FAIL/);

@@ -7,7 +7,8 @@ import {
     RXDB_VERSION,
     blobToBase64String,
     clone,
-    createBlobFromBase64
+    createBlobFromBase64,
+    randomToken
 } from '../../plugins/utils/index.ts';
 import {
     createWebSocketClient,
@@ -193,19 +194,25 @@ export function startRxStorageRemoteWebsocketServer(
     };
 }
 
+/**
+ * An RxStorage that forwards all calls to a storage on a server via WebSocket.
+ * Documentation: https://rxdb.info/rx-storage-remote.html
+ * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
+ */
 export function getRxStorageRemoteWebsocket(
     options: RxStorageRemoteWebsocketClientOptions
 ): RxStorageRemoteWebsocketClient {
+    const { url, mode: _mode, ...clientOptions } = options;
     const identifier = [
-        options.url,
-        'rx-remote-storage-websocket'
+        url,
+        'rx-remote-storage-websocket',
+        Object.keys(clientOptions).length > 0 ? randomToken(10) : ''
     ].join('');
     const storage = getRxStorageRemote({
         identifier,
         mode: options.mode,
         async messageChannelCreator() {
             const messages$ = new Subject<MessageFromRemote>();
-            const { url, mode: _mode, ...clientOptions } = options;
             const websocketClient = await createWebSocketClient({ url } as any, clientOptions);
             websocketClient.message$.subscribe((msg: any) => {
                 void deserializeBlobsFromWs(msg)

@@ -19,8 +19,10 @@ import {
     schemas,
     isNode,
     createAttachments,
-    humansCollection
+    humansCollection,
+    enableKeyCompression
 } from '../../plugins/test-utils/index.mjs';
+import { wrappedKeyCompressionStorage } from '../../plugins/key-compression/index.mjs';
 import {
     backupSingleDocument,
     clearFolder,
@@ -208,6 +210,30 @@ describe('backup.test.ts', () => {
             // backupState should be stopped
             assert.strictEqual(backupState.isStopped, true);
         });
+        it('live backup must write documents of a collection that is added after backup() was called', async () => {
+            const collection = await humansCollection.create(1);
+            const db = collection.database;
+            const directory = getBackupDir();
+            const backupState = db.backup({
+                live: true,
+                directory,
+                attachments: false
+            });
+            await backupState.awaitInitialBackup();
+
+            const cols = await db.addCollections({
+                other: {
+                    schema: schemas.human
+                }
+            });
+            const doc = await cols.other.insert(schemaObjects.humanData('other-doc'));
+            await waitUntil(
+                () => fs.existsSync(path.join(directory, toFileName(doc.primary), 'document.json')),
+                5000
+            );
+
+            await db.close();
+        });
         it('cancel() should wait for the running persist so that a new backup can continue on the same directory', async () => {
             const collection = await humansCollection.create(10);
             const directory = getBackupDir();
@@ -248,7 +274,77 @@ describe('backup.test.ts', () => {
             await collection.database.close();
         });
     });
+    describe('garbage collection', () => {
+        it('should release finished and canceled backup states while the database stays open', async function () {
+            const gc = global.gc;
+            if (
+                !gc ||
+                config.storage.name.includes('random-delay')
+            ) {
+                return;
+            }
+            this.timeout(60 * 1000);
+            const collection = await humansCollection.create(2);
+            const database = collection.database;
+
+            async function runBackups(): Promise<WeakRef<RxBackupState>[]> {
+                const oneTimeBackup = database.backup({
+                    live: false,
+                    directory: getBackupDir()
+                });
+                await oneTimeBackup.awaitInitialBackup();
+
+                const liveBackup = database.backup({
+                    live: true,
+                    directory: getBackupDir()
+                });
+                await liveBackup.awaitInitialBackup();
+                await liveBackup.cancel();
+                return [
+                    new WeakRef(oneTimeBackup),
+                    new WeakRef(liveBackup)
+                ];
+            }
+            const weakRefs = await runBackups();
+
+            const intervalId = setInterval(() => gc(), 100);
+            try {
+                await waitUntil(
+                    () => weakRefs.every(ref => !ref.deref()),
+                    10 * 1000,
+                    100
+                );
+            } finally {
+                clearInterval(intervalId);
+            }
+
+            await database.close();
+        });
+    });
     describe('issues', () => {
+        it('writes must not hang after the live backup was canceled inside of a change event handler', async () => {
+            const collection = await humansCollection.createBySchema(
+                enableKeyCompression(schemas.human),
+                'human',
+                wrappedKeyCompressionStorage({ storage: config.storage.getStorage() })
+            );
+            const backupState = collection.database.backup({
+                live: true,
+                directory: getBackupDir()
+            });
+            await backupState.awaitInitialBackup();
+            const sub = collection.insert$.subscribe(() => {
+                backupState.cancel();
+            });
+
+            let resolved = false;
+            const insertPromise = collection.insert(schemaObjects.humanData()).then(() => resolved = true);
+            await waitUntil(() => resolved, 2000).catch(() => { });
+            assert.strictEqual(resolved, true, 'insert() did not resolve');
+            await insertPromise;
+            sub.unsubscribe();
+            await collection.database.close();
+        });
         /**
          * When a batch of changes contains only deleted documents,
          * the deletion handler was skipped because findByIds() returned

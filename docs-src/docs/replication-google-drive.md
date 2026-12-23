@@ -1,7 +1,7 @@
 ---
-title: Google Drive Sync
+title: Google Drive Sync - Replicate RxDB with the Google Drive API
 slug: replication-google-drive.html
-description: Sync your RxDB application state with Google Drive.
+description: Sync a client-side RxDB database to a folder in the Google Drive of the user. Cross-device sync for single users without your own backend server, built on the Google Drive API.
 image: /headers/replication-google-drive.jpg
 ---
 
@@ -36,6 +36,21 @@ The replication uses the Google Drive API v3 and v2.
 ### Enable Google Drive API
 
 You need to enable the Google Drive API in the [Google Cloud Console](https://console.cloud.google.com/) and create credentials (OAuth 2.0 Client ID) for your application.
+
+1. **Create a project.** Open the [Google Cloud Console](https://console.cloud.google.com/), click the project picker in the top bar > **New project**, enter a name and click **Create**. Make sure the new project is selected in the project picker afterwards.
+2. **Enable the API.** Open the navigation menu (☰) > **APIs & Services** > **Library**, search for `Google Drive API`, open it and click **Enable**.
+3. **Configure the consent screen.** Open ☰ > **APIs & Services** > **OAuth consent screen** (this opens the **Google Auth Platform**). If the project has no consent screen yet, click **Get started** and fill in:
+    - **App Information**: app name and user support email.
+    - **Audience**: choose **External** if users with any Google account should be able to sign in.
+    - **Contact Information**: your email address.
+    - Accept the policy and click **Create**.
+4. **Add the scope.** In the Google Auth Platform click **Data Access** > **Add or remove scopes**, filter for `drive`, check `https://www.googleapis.com/auth/drive.file` (or `https://www.googleapis.com/auth/drive.appdata` when you use the [appDataFolder](#using-the-appdatafolder)), click **Update** and then **Save**.
+5. **Add test users.** While the app's publishing status is **Testing**, only listed users can sign in. Go to **Audience** > **Test users** > **Add users**, enter the Google accounts you want to test with and click **Save**. Click **Publish app** on the same page once you go live.
+6. **Create the OAuth client.** Go to **Clients** > **Create client** (or ☰ > **APIs & Services** > **Credentials** > **Create credentials** > **OAuth client ID**) and set:
+    - **Application type**: **Web application**.
+    - **Authorized JavaScript origins**: every origin your app runs on, for example `http://localhost:8080` and `https://example.com`.
+    - **Authorized redirect URIs**: the page Google redirects back to after login when you use a redirect or popup based flow, for example `http://localhost:8080/index.html`. It must match the `redirect_uri` your app sends exactly.
+7. Click **Create** and copy the **Client ID** (it ends with `.apps.googleusercontent.com`). This is the `oauthClientId` you pass to the replication. Changes to origins and redirect URIs can take a few minutes to take effect. Notice that Google renames these menu entries from time to time, so the labels in your console can differ slightly.
 
 ### Authenticate the User
 
@@ -88,6 +103,8 @@ To achieve real-time updates, this plugin uses **WebRTC** to signal changes betw
 2.  Other devices detect these files, read the WebRTC connection data, and establish a direct P2P connection with each other.
 3.  When a device makes a write, it sends a "RESYNC" signal via WebRTC to all connected peers to notify them about the change.
 
+Each device deletes the signal files that are older than one day when it starts the signaling, so the `signaling` folder does not grow forever.
+
 The signaling and the WebRTC connections are closed on [`pause()`](./rx-replication-state.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
 
 ### Polyfill for Node.js
@@ -119,7 +136,7 @@ const replicationState = await replicateGoogleDrive({
     - It creates subfolders `docs` (for data) and `signaling` (for WebRTC).
 - **space** `'drive' | 'appDataFolder'` (optional): Defaults to `'drive'`. See the section below.
 - **apiEndpoint** `string` (optional): Defaults to `https://www.googleapis.com`. Useful for mocking or proxies.
-- **transactionTimeout** `number` (optional): Default `10000` (10s). The plugin uses a `transaction` file in Drive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
+- **transactionTimeout** `number` (optional): Default `60000` (60s). The plugin uses a `transaction` file in Drive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
 
 ### Using the appDataFolder
 

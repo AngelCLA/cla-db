@@ -11,6 +11,24 @@ In the next major:
 - Remove the `test:deno:denokv` scripts and the `run deno tests:denokv` step in `.github/workflows/main.yml`.
 - Remove `docs-src/docs/rx-storage-denokv.md`, its sidebar entry, and the links to it from other docs pages. Add a redirect from `rx-storage-denokv.html` to `rx-storage.html`.
 
+## Make the query matcher and the MongoDB RxStorage return the same results
+
+The MongoDB RxStorage sends the selector and the sort of a query to the MongoDB server. For some queries MongoDB returns other documents than the RxDB query matcher, which is based on [mingo](https://github.com/kofrasa/mingo), and so than every other RxStorage:
+
+- `$eq`, `$ne`, `$in` and `$nin` with an object value: MongoDB also compares the order of the object keys.
+- `$gte` and `$lte` with `null`: MongoDB also matches documents where the field is missing.
+- `$type`: MongoDB also matches arrays that contain a value of the type, and it does not know the alias `boolean` (only `bool`).
+- `$mod`: MongoDB truncates decimal numbers before the division.
+- Sort on a field that is missing in one document and `null` in another one: MongoDB sorts both as equal, the RxDB sort comparator puts missing fields first.
+
+The six tests in `test/unit/rx-storage-query-correctness.test.ts` that cover these queries are disabled on the MongoDB RxStorage with `notRunIfTrue`. See https://github.com/pubkey/rxdb/pull/10169 and https://github.com/pubkey/rxdb/pull/10119
+
+This has to be fixed in mingo first, so that mingo evaluates these queries like MongoDB does. It changes the query results of all other RxStorages, which is why it is a breaking change.
+
+In the next major:
+- Update mingo (or the RxDB query matcher and sort comparator) so that the results are equal to the ones of MongoDB.
+- Change the expected results of these six tests and remove their `notRunIfTrue` for `mongodb`.
+
 ## sortObject() performance improvements
 
 https://github.com/pubkey/rxdb/pull/9153
@@ -399,6 +417,16 @@ Todo:
 
 An implementation with tests is in the closed pull request [#9531](https://github.com/pubkey/rxdb/pull/9531).
 
+The sort order on an optional index field is also not the same on every code path. The storage sorts by the index string, where a missing number is `0` and a missing string is `''`. Event-reduce and the primary key fast path of `queryCollection()` sort with the mingo comparator, which puts a missing value first, as MongoDB does. With `indexes: ['priority']` and the documents `{ id: 'todo1', priority: -5 }`, `{ id: 'todo2', priority: 5 }` and `{ id: 'todo3' }`, the query `find({ sort: [{ priority: 'asc' }] })` returns:
+- `todo1, todo3, todo2` from `exec()`.
+- `todo3, todo1, todo2` from `.$` after `todo3` was inserted while the query was subscribed.
+- `todo3, todo1, todo2` from `exec()` with the selector `{ id: { $in: ['todo1', 'todo2', 'todo3'] } }`.
+
+With a `limit`, the returned set of documents differs too. Dexie is not affected because it does not allow optional index fields (`DXE1`).
+
+Todo:
+- Sort a missing value first on every path. This changes the stored index strings or the query planner ranges on persistent storages, so it needs a migration of the indexes.
+
 ## `preSave` hook must get the RxDocument as second parameter
 
 The `preSave` hook gets the plain previous document data as second parameter and not the RxDocument instance as typed and documented, so `rxDocument.toJSON()` or `rxDocument.get()` inside the hook throws a `TypeError`.
@@ -501,7 +529,7 @@ An implementation with tests is in the closed pull request [#9707](https://githu
 
 ## `incrementalUpsert()` after remove and cleanup must not write on top of the cached deleted document
 
-`incrementalUpsert()` has a shortcut that takes the document from the document cache, also when it is deleted. After `cleanup()` the storage no longer has that tombstone, so the write uses a previous state that the storage does not know. On localStorage that gives a `TypeError` and a document that cannot be read or written any more, on other storages a wrong revision height.
+`incrementalUpsert()` has a shortcut that takes the document from the document cache, also when it is deleted. After `cleanup()` the storage no longer has that tombstone, so the write uses a previous state that the storage does not know. The storages insert the document then, but it gets a wrong revision height and runs the `preSave` and `postSave` hooks.
 
 Todo:
 - Use the shortcut only when the cached document is not deleted. Otherwise run the same path as after a restart, like `upsert()` does.
@@ -839,3 +867,117 @@ Todo:
 - Only allow `'asc'` and `'desc'` in the object form of the query builder `sort()`. Throw `MQ7` for `1`, `-1`, `'ascending'` and `'descending'` in the `push()` helper of `sort()`, and update the JSDoc of `sort()`. The string form (`'-priority name'`) and the internal `1`/`-1` format that `mQuerySortToRxDBSort()` converts stay.
 - Update `docs-src/docs/query-builder.md`, which says that `sort()` takes `'asc'`, `'desc'`, `1` or `-1`.
 - Breaking: query builder code that sorts with `1`, `-1`, `'ascending'` or `'descending'` has to use `'asc'` or `'desc'`.
+
+## Fulltext Search: append documents collide when the primary key has a small maxLength
+
+The premium [Fulltext Search](https://rxdb.info/fulltext-search.html) plugin stores the changes of each pipeline batch as an `append` document in the `*_flexsearch` collection. The `id` of that collection has a `maxLength` of `5 + maxLength of the source primary key`, and the `name` of an append document is the hash of the batch, cut to `maxLength - 7` characters. With a source primary key of `maxLength: 3`, the name has only 1 hex character, so there are only 16 possible names. A later batch with the same name upserts over an earlier append document, and those index changes are lost. The live index is still correct, but after a reopen (or a `cleanup()` that exports the index) `find()` no longer returns the overwritten documents. With 30 inserts into a collection with `maxLength: 3`, a reopen found only a part of the documents.
+
+In the next major:
+- Give the `id` and `name` of the `*_flexsearch` schema a fixed length that does not depend on the source primary key, for example `name` as a full hash, and bump the schema `version` or use a new collection name.
+- Because the schema of the `*_flexsearch` collection changes, existing index collections must be removed and the index rebuilt from the source collection on the first start (same as for the FlexSearch `0.8` update above, so both can ship together).
+- Add the test `should find all documents after reopen when the primary key has a small maxLength` to `test/flexsearch.test.ts` of RxDB Premium (30 inserts with `maxLength: 3`, reopen, expect all 30 ids).
+
+## Decide on the sort order of strings with emojis
+
+The storages do not sort all strings the same way. The SQLite and MongoDB storages compare strings by their UTF-8 bytes, which is Unicode code point order and the default of MongoDB. The memory, IndexedDB, Dexie, filesystem, memory-mapped and localStorage storages, `getSortComparator()` and mingo compare UTF-16 code units (the JavaScript `<` operator), and IndexedDB compares keys the same way. Both orders are equal for all characters below U+D800 (ASCII, umlauts, most CJK). They differ when one string has a character above U+FFFF (emojis, rare CJK, math letters) and the other has one in U+E000-U+FFFF (private use, fullwidth forms like `'Ａ'`, `'�'`) at the first differing position. For example `'Ａ'` sorts before `'😀'` on SQLite and MongoDB and after it on the other storages, so sorted queries with a `limit` and `$gt`/`$lt` queries return different documents depending on the storage.
+
+Options:
+1. **Keep the UTF-16 order and document it.** No breaking change and no performance cost. The SQLite and MongoDB storages stay different. MongoDB has no setting for UTF-16 order, and SQLite would need a custom collation in every driver.
+2. **Use code point order everywhere (like MongoDB).**
+    - mingo has to compare strings by code point (upstream pull request), and `getSortComparator()` has to drop its `<` fast path for strings.
+    - The index strings of `getIndexableStringMonad()` and the query bounds have to map each code unit so that their UTF-16 order equals code point order: `0xE000-0xFFFF` to `0xD800-0xF7FF` and `0xD800-0xDFFF` to `0xF800-0xFFFF`. This keeps the length, so `maxLength` padding still works. `INDEX_MAX` (`'\uFFFF'`) is then no longer above all values and has to be replaced.
+    - The Dexie storage uses native indexes on the raw fields, so it needs shadow fields with the mapped value for each indexed string field, and the key ranges must use the mapped bounds.
+    - Breaking: all stored index strings change, so existing databases must rebuild their indexes (and Dexie documents need the shadow fields) on the first start.
+    - Performance measured in Chromium with 10k strings: the code point comparator sorts about 1.3 to 1.4 times slower than `<` (about 2 ms more per 10k documents, while reading them from IndexedDB took 300 to 390 ms). Checking and mapping 10k index strings on write took 0.2 to 3.6 ms.
+3. **Support a locale collation** (like MongoDB with `collation: { locale }`). This sorts umlauts and case like users expect, but it is a new feature, is much slower (`Intl.Collator`), and cannot be done with fixed index strings.
+
+Todo:
+- Make a decision on how strings with emojis are sorted.
+
+## `awaitInSync()` must not resolve on a canceled replication by default
+
+A canceled or removed replication is never in sync. But `RxReplicationState.awaitInSync()` without the `onCancel` parameter resolves with `true` when `cancel()` or `remove()` is called after the initial replication was done, for example while a push is retried and the document was never pushed. For now `onCancel` (`'resolve' | 'reject' | 'pending'`) lets you choose the behavior, and without it the old behavior stays so that existing apps keep working. See https://github.com/pubkey/rxdb/pull/10165
+
+In the next major:
+- Make `'pending'` the default of `onCancel` in `awaitInSync()`, the same default that `awaitInitialReplication()` has, and remove the code path without `onCancel` in `awaitInSync()`.
+- Update the tests that await `awaitInSync()` of a canceled replication without passing `onCancel`, and the docs in `rx-replication-state.md`.
+- Breaking: code that awaits `awaitInSync()` after `cancel()` or `remove()` then waits forever.
+
+## Filesystem Node RxStorage: support multiple processes on one database folder
+
+A database folder of the [Filesystem Node RxStorage](https://rxdb.info/rx-storage-filesystem-node.html) (premium) must only be used by one Node.js process at a time. The storage coordinates its writes with a lock (`web-locks`) and with in-memory index states that are synced over the global `BroadcastChannel`, and both only work inside a single JavaScript process. When multiple processes write to the same folder, their writes are not coordinated and the files can get corrupted. For now this is documented, see https://github.com/pubkey/rxdb/pull/10160
+
+`broadcast-channel` does not help as a lock here: on Node.js it has no `navigator.locks` and uses the message-based leader election, which can elect two leaders for a short time.
+
+Todo:
+- Add a cross-process write lock per database folder, for example a `mkdir` based lock file like `proper-lockfile`. A review of `@bybrave/proper-lockfile2` 5.1.0 showed that it can hand out the lock twice for about one second when a process stalls during the stale reclaim, so the writes also need a generation marker that the writer checks.
+- Let a process catch up from disk (index states and changes) when another process has written to the folder, and emit the change events across processes, for example with `broadcast-channel`.
+- Add tests that write from multiple processes to the same folder.
+- Update `rx-storage-filesystem-node.md` and `rx-server-scaling.md`, which now say that only one process may use a folder.
+- Breaking: the files of a database folder get a lock file and a generation marker, which changes the folder layout.
+
+## String index fields must not treat trailing spaces and control characters like the end of the string
+
+`getIndexMeta()` in `src/custom-index.ts` pads string index values with `' '` up to `maxLength`, and the query bounds are padded the same way. So `'foo'` and `'foo '` get the same index string, and `'foo\t'` sorts before `'foo'` in the index while JavaScript, mingo and IndexedDB sort `'foo' < 'foo\t' < 'foo '`. Because `$eq`, `$gt`, `$lte` on one indexed string field are `selectorSatisfiedByIndex`, no query matcher corrects the result on the memory and localStorage storages. With the documents `'foo '`, `'foo'` and `'foo\t'`, `{ name: 'foo' }` returns two documents, `$gt: 'foo'` returns none and the ascending sort is wrong. Dexie returns the correct results. The closed pull request [#9469](https://github.com/pubkey/rxdb/pull/9469) already named the trailing space case.
+
+Todo:
+- Pad string index values and lower bounds with `'\x00'` instead of `' '`, or always run the query matcher on string index fields.
+- With other padding, rebuild the stored index strings of the localStorage storage and of the premium storages that use `getIndexableStringMonad()` on the first start, similar to `rebuildCleanupIndexFromLegacyIndex()`.
+- Test in `test/unit/rx-storage-query-correctness.test.ts` with the documents `'foo '`, `'foo'` and `'foo\t'` on an indexed `name` field: `$eq: 'foo'` returns `['b']`, `$gt: 'foo'` returns `['c', 'a']`, `$lte: 'foo'` returns `['b']`, sort by name returns `['b', 'c', 'a']`.
+- Breaking: stored index strings change, or `count()` on string index fields becomes a slow count and throws `QU14` without `allowSlowCount`.
+
+## `incrementalRemove()` must not run the `preSave` and `postSave` hooks
+
+`incrementalRemove()` writes through the incremental write queue, which runs the `preSave` hooks in `beforeDocumentUpdateWrite()` and the `postSave` hooks after every write. So `incrementalRemove()` runs `preRemove`, `preSave`, `postSave`, `postRemove`, while `remove()` only runs `preRemove` and `postRemove`. The [middleware docs](https://rxdb.info/middleware.html) do not list removes under the save hooks. A `preSave` hook that throws to stop a save makes `incrementalRemove()` reject, while `remove()` of the same document works.
+
+Todo:
+- Skip the `preSave` and `postSave` hooks in `beforeDocumentUpdateWrite()` and in the `postWrite` of the incremental write queue in `src/rx-collection.ts` when the new document state is `_deleted`. Keep the `_meta` merge and the dev-mode `validateChange()`.
+- Decide whether `incrementalModify()` that sets `_deleted: true` should run the remove hooks instead, because with the change above it runs no hooks at all.
+- Test: `incrementalRemove()` runs the same hooks as `remove()` (`['preRemove', 'postRemove']`).
+- Breaking: collections whose `preSave` or `postSave` hooks run side effects or throw no longer get them on `incrementalRemove()`.
+
+## Web Crypto encryption: `AES-CTR` must not reuse the same counter block
+
+The premium `encryption-web-crypto` plugin encrypts every value with `AES-CTR` under the same counter block. `getSettingsForAlgoritm()` in `src/plugins/encryption-web-crypto/helpers.ts` returns `counter: new Uint8Array(16)` (all zeros) for every encryption and stores no counter with the cipher text. With the same key and the same counter, every value is XORed with the same keystream. Anyone who can read the stored data can XOR two encrypted values and get the XOR of the two plain texts, and one known plain text reveals the keystream for all other values of the same length. `AES-GCM` and `AES-CBC` are not affected because they use a random `iv` per value. The example in `encryption.md` uses `algorithm: 'AES-CTR'`.
+
+Todo:
+- Use a random counter block per encryption for `AES-CTR` (for example 8 random nonce bytes and `length: 64`) and store it with the cipher text in the same way as the `iv` of `AES-GCM` and `AES-CBC`, in `encryptString()` and `encryptBuffer()`.
+- Values without a stored counter (written by released versions) must still decrypt with the all-zero counter, and should get the new format on their next write.
+- Change the example in `encryption.md` to `AES-GCM`, and say in the docs that `AES-GCM` is the recommended algorithm.
+- Test: encrypting the same value twice with `AES-CTR` gives different cipher texts, and both decrypt to the value. A value written with the all-zero counter still decrypts.
+- Breaking: the stored cipher text format of `AES-CTR` changes, so values written by the new version cannot be read by older versions, for example by an older app version on another device or another tab during an update.
+
+## `DB8` must be thrown when the same database name is used with a different storage
+
+`createRxDatabase()` only throws [`DB8`](https://rxdb.info/errors.html#DB8) when a RxDatabase with the same name and the same `storage.name` is open. `throwIfDatabaseNameUsed()` and the `closeDuplicates` map in `src/rx-database.ts` key by `storage.name + '|' + name`. Different storages can point to the same data, for example a storage wrapped with `wrappedValidateAjvStorage()` and the storage it wraps. Then two RxDatabase instances work on the same data without `ignoreDuplicate` and without knowing of each other. The closed pull request [#10213](https://github.com/pubkey/rxdb/pull/10213) has an implementation.
+
+Todo:
+- Key `USED_DATABASE_NAMES` and `DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP` by the database name only, and update the `DB8` message and the `ignoreDuplicate` and `closeDuplicates` docs in `rx-database.md`.
+- `closeDuplicates: true` then also closes an open RxDatabase with the same name on another storage.
+- Decide what happens with the remote storage. The test `should not throw when the same database is created on remote and local` in `test/unit/rx-storage-remote.test.ts` opens the same name once over the remote storage and once locally on purpose. Either exempt the remote storage from `DB8` or change that test to expect `DB8`.
+- Tests: `DB8` with the same name and a different storage, and `closeDuplicates` closes the database with the same name and a different storage.
+- Breaking: apps that open the same database name on two storages at the same time get `DB8`.
+
+## Replication must store its state in an internal document that every instance can read
+
+A replication only runs in the leader when `waitForLeadership: true` (the default). Its checkpoints and its meta data are only stored in its own replication meta storage instance, which is only open in the leader. So other tabs, workers or processes cannot read the state of the replication. For example `awaitDocumentPushed()` never resolves in an instance that is not the leader, because it waits for the start of the replication, which only happens in the leader. The closed pull request [#10214](https://github.com/pubkey/rxdb/pull/10214) has a fix for `awaitDocumentPushed()` that opens the meta storage instance in the non-leader. It was not merged because it is too complex.
+
+The migration plugin (`INTERNAL_CONTEXT_MIGRATION_STATUS`) and the pipeline plugin (`INTERNAL_CONTEXT_PIPELINE_CHECKPOINT`) already store their state in a document in `database.internalStore`, which every instance has open, and observe it with `observeSingle()`.
+
+Todo:
+- Let the replication write its checkpoints (at least the `up` checkpoint `{ id, lwt }`) and its state into a document in `database.internalStore` with a new context, keyed by the `replicationIdentifier`. Only write when the value changed, same as `setCheckpoint()`.
+- Change `awaitDocumentPushed()` to observe that document. It resolves when the upstream has processed the given document state (`checkpoint.lwt > doc._meta.lwt`, or the same `lwt` and `checkpoint.id >= docId`), also when the push returned a conflict that is resolved later. Update its docs in `rx-replication-state.md`.
+- Look for other places that can use the shared state to simplify usage and fix the behavior across tabs, for example `awaitInSync()`, `awaitInitialReplication()` and the `active$` and `error$` observables in a non-leader.
+- Test: `awaitDocumentPushed()` in a non-leader resolves when the leader pushed the document (the test of #10214).
+- Breaking: the replication writes into `internalStore`, and the meaning of `awaitDocumentPushed()` changes from "the state reached the server" to "the upstream processed the state".
+
+## Remove the deprecated `getRxStorageSQLiteTrial()`
+
+`getRxStorageSQLiteTrial()` of the SQLite RxStorage in `src/plugins/storage-sqlite/index.ts` is deprecated since 17.7.2 and returns the same storage as `getRxStorageSQLite()`. The storage has no limits anymore, so the name `Trial` is wrong. The premium package has the same deprecation: its `getRxStorageSQLite()` is deprecated in favor of `getRxStoragePremiumSQLite()` (rxdb-premium-dev#702).
+
+Todo:
+- Remove `getRxStorageSQLiteTrial()` from `src/plugins/storage-sqlite/index.ts`.
+- Rename the `sqlite-trial` storage name in `test/unit/config.ts`, the `test:node:sqlite-trial` script in `package.json`, the CI job `storage-sqlite-trial` and the label `plugins/storage-sqlite-trial` in `docs-src/src/components/error-messages.tsx`.
+- Remove the note about the old name in `docs-src/docs/rx-storage-sqlite.md` and `docs-src/docs/storage-per-runtime.md`, and the test that checks that both functions return the same storage in `test/unit/rx-storage-sqlite.test.ts`.
+- Remove the deprecated `getRxStorageSQLite()` wrapper from `rxdb-premium` (private repo `rxdb-premium-dev`, `src/plugins/storage-sqlite/index.ts`) in the same major.
+- Breaking: code that imports `getRxStorageSQLiteTrial` from `rxdb/plugins/storage-sqlite` stops working, and so does code that imports `getRxStorageSQLite` from `rxdb-premium/plugins/storage-sqlite`.

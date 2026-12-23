@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const { Subject } = require('rxjs');
 const { createRxDatabase, RXDB_VERSION } = require('@clatech/db');
+const { claDb: { upstreamVersion: expectedRxdbVersion } } = require('@clatech/db/package.json');
 const { getRxStorageMemory } = require('@clatech/db/plugins/storage-memory');
 
 const schema = {
@@ -16,7 +17,7 @@ const schema = {
 };
 
 async function main() {
-    assert.equal(RXDB_VERSION, '17.6.0');
+    assert.equal(RXDB_VERSION, expectedRxdbVersion);
     const subject = new Subject();
     let rxjsValue = 0;
     const subscription = subject.subscribe(value => {

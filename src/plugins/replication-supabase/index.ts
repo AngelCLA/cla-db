@@ -49,6 +49,9 @@ export class RxSupabaseReplicationState<RxDocType> extends RxReplicationState<Rx
 }
 
 
+/**
+ * Documentation: https://rxdb.info/replication-supabase.html
+ */
 export function replicateSupabase<RxDocType>(
     options: SyncOptionsSupabase<RxDocType>
 ) {
@@ -66,6 +69,13 @@ export function replicateSupabase<RxDocType>(
     const pullStream$: Subject<RxReplicationPullStreamItem<RxDocType, SupabaseCheckpoint>> = new Subject();
     let replicationPrimitivesPull: ReplicationPullOptions<RxDocType, SupabaseCheckpoint> | undefined;
 
+
+    function docToRow(doc: WithDeleted<RxDocType>): Record<string, any> {
+        const row: Record<string, any> = flatClone(doc);
+        delete row._deleted;
+        row[deletedField] = !!doc._deleted;
+        return row;
+    }
 
     function rowToDoc(row: any): WithDeleted<RxDocType> {
         const deleted = !!row[deletedField];
@@ -174,7 +184,7 @@ export function replicateSupabase<RxDocType>(
         ) {
             async function insertOrReturnConflict(doc: WithDeleted<RxDocType>): Promise<WithDeleted<RxDocType> | undefined> {
                 const id = (doc as any)[primaryPath];
-                const { error } = await options.client.from(options.tableName).insert(doc)
+                const { error } = await options.client.from(options.tableName).insert(docToRow(doc))
                 if (!error) {
                     return;
                 } else if (error.code == POSTGRES_INSERT_CONFLICT_CODE) {
@@ -191,16 +201,29 @@ export function replicateSupabase<RxDocType>(
             ): Promise<WithDeleted<RxDocType> | undefined> {
                 ensureNotFalsy(assumedMasterState);
                 const id = (doc as any)[primaryPath];
-                const toRow: Record<string, any> = flatClone(doc);
-                if (doc._deleted) {
-                    toRow[deletedField] = !!doc._deleted;
-                    if (deletedField !== '_deleted') {
-                        delete toRow._deleted;
-                    }
-                }
+                const toRow = docToRow(doc);
 
                 // modified field will be set server-side
                 delete toRow[modifiedField];
+
+                /**
+                 * PostgREST only updates the columns that are in the body,
+                 * so a field that was removed from the document
+                 * must be sent as null to clear the column.
+                 */
+                Object.keys(collection.schema.jsonSchema.properties).forEach(key => {
+                    if (
+                        toRow[key] === undefined &&
+                        key !== modifiedField &&
+                        key !== deletedField &&
+                        key !== '_deleted' &&
+                        key !== '_meta' &&
+                        key !== '_attachments' &&
+                        key !== '_rev'
+                    ) {
+                        toRow[key] = null;
+                    }
+                });
 
                 let query = options.client
                     .from(options.tableName)
@@ -282,6 +305,11 @@ export function replicateSupabase<RxDocType>(
                          * are not relevant for the sync.
                          */
                         if (payload.eventType === 'DELETE') {
+                            return;
+                        }
+
+                        if (options.pull?.queryBuilder) {
+                            pullStream$.next('RESYNC');
                             return;
                         }
 
