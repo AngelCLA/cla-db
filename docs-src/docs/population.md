@@ -1,5 +1,5 @@
 ---
-title: Populate and Link Docs in RxDB
+title: Populate and Link Related Documents in RxDB
 slug: population.html
 description: Learn how to reference and link documents across collections in RxDB. Discover easy population without joins and handle complex relationships.
 image: /headers/population.jpg

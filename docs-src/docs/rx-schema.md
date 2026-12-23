@@ -1,5 +1,5 @@
 ---
-title: Design Perfect Schemas in RxDB
+title: RxDB RxSchema - Design and Validate Schemas
 slug: rx-schema.html
 description: Learn how to define, secure, and validate your data in RxDB. Master primary keys, indexes, encryption, and more with the RxSchema approach.
 image: /headers/rx-schema.jpg

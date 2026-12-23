@@ -1,7 +1,7 @@
 ---
-title: Seamless P2P Data Sync
+title: RxDB P2P WebRTC Replication Redirect Page
 slug: replication-p2p.html
-description: Discover how replication-webrtc ensures secure P2P data sync and real-time collaboration with RxDB. Explore the future of offline-first apps!
+description: This page redirects to the RxDB WebRTC replication documentation. Learn how to sync data directly between browsers with peer-to-peer replication.
 image: /headers/replication-p2p.jpg
 ---
 
@@ -9,4 +9,4 @@ image: /headers/replication-p2p.jpg
 
 The new documentation page has been moved to [here](./replication-webrtc.md)
 
-<meta http-equiv="refresh" content="0; url=https://rxdb.info/replication-webrtc.html" />
+<meta http-equiv="refresh" content="0; url=/replication-webrtc.html" />

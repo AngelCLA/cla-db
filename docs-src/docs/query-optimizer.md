@@ -1,7 +1,7 @@
 ---
-title: Optimize Client-Side Queries with RxDB
+title: RxDB Query Optimizer - Pick the Right Index
 slug: query-optimizer.html
-description: Harness real-world data to fine-tune queries. The build-time RxDB Optimizer finds the perfect index, boosting query speed in any environment.
+description: Use real-world data to fine-tune queries. The build-time RxDB Optimizer finds the right index, improving query speed in any environment or runtime.
 image: /headers/query-optimizer.jpg
 ---
 

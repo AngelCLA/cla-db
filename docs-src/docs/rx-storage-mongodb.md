@@ -1,7 +1,7 @@
 ---
-title: Unlock MongoDB Power with RxDB
+title: RxDB MongoDB RxStorage - Scalable Backend
 slug: rx-storage-mongodb.html
-description: Combine RxDB's real-time sync with MongoDB's scalability. Harness the MongoDB RxStorage to seamlessly expand your database capabilities.
+description: Combine RxDB's realtime sync with MongoDB's scalability. Use the MongoDB RxStorage to expand your database capabilities in server environments.
 image: /headers/rx-storage-mongodb.jpg
 ---
 

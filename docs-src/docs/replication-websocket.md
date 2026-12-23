@@ -1,7 +1,7 @@
 ---
-title: Websocket Replication
+title: RxDB WebSocket Replication Between Servers
 slug: replication-websocket.html
-description: Spawn a WebSocket replication server from a RxDB Node.js database and replicate data between server instances in real time.
+description: Spawn a WebSocket replication server from a RxDB Node.js database and replicate data between server instances in realtime for high availability.
 image: /headers/replication-websocket.jpg
 ---
 

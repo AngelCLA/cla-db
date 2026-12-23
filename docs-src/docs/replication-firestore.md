@@ -1,5 +1,5 @@
 ---
-title: Smooth Firestore Sync for Offline Apps
+title: Firestore Replication for Offline-First RxDB Apps
 slug: replication-firestore.html
 description: Leverage RxDB to enable real-time, offline-first replication with Firestore. Cut cloud costs, resolve conflicts, and speed up your app.
 image: /headers/replication-firestore.jpg

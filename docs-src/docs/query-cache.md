@@ -1,7 +1,7 @@
 ---
-title: Efficient RxDB Queries via Query Cache
+title: RxDB Query Cache - Faster Repeated Queries
 slug: query-cache.html
-description: Learn how RxDB's Query Cache boosts performance by reusing queries. Discover its default replacement policy and how to define your own.
+description: Learn how RxDB's Query Cache improves performance by reusing queries. Discover its default replacement policy and how to define your own.
 image: /headers/query-cache.jpg
 ---
 

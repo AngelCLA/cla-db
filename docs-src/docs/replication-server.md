@@ -1,7 +1,7 @@
 ---
-title: RxDB Server Replication
+title: RxDB Server Replication - Client to Server
 slug: replication-server.html
-description: Connect to an RxDB Server replication endpoint and sync data between client and server using the Server Replication Plugin.
+description: Connect to an RxDB Server replication endpoint and sync data between client and server using the Server Replication Plugin in realtime.
 image: /headers/replication-server.jpg
 ---
 

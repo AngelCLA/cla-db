@@ -1,7 +1,7 @@
 ---
-title: Local First / Offline First
+title: Local First and Offline First Apps with RxDB
 slug: offline-first.html
-description: Offline-first (local-first) software stores its data on the client device and syncs with the server in the background. How it works, its benefits and risks, and best practices.
+description: Offline-first (local-first) software stores data on the client device and syncs with the server in the background. Learn benefits, risks, and best practices.
 image: /headers/offline-first.jpg
 ---
 

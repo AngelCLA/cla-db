@@ -1,5 +1,5 @@
 ---
-title: React RxDB integration
+title: React RxDB Integration with Hooks and Context
 slug: react.html
 description: Integrate RxDB with React and React Native using dedicated hooks and context providers for reactive, real-time data binding in functional components.
 image: /headers/react.jpg

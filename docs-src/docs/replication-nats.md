@@ -1,7 +1,7 @@
 ---
-title: RxDB & NATS - Realtime Sync
+title: RxDB and NATS Realtime Replication Setup
 slug: replication-nats.html
-description: Seamlessly sync your RxDB data with NATS for real-time, two-way replication. Handle conflicts, errors, and retries with ease.
+description: Sync your RxDB data with NATS for realtime, two-way replication. Handle conflicts, errors, and retries with the NATS replication plugin.
 image: /headers/replication-nats.jpg
 ---
 

@@ -1,7 +1,7 @@
 ---
-title: RxDocument
+title: RxDB RxDocument API - Insert, Find, Update
 slug: rx-document.html
-description: Master RxDB's RxDocument - Insert, find, update, remove, and more for streamlined data handling in modern apps.
+description: Master RxDB's RxDocument API. Insert, find, update, and remove documents for streamlined data handling in modern JavaScript applications.
 image: /headers/rx-document.jpg
 ---
 

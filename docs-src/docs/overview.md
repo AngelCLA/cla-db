@@ -1,14 +1,14 @@
 ---
-title: RxDB Docs
+title: CLA DB Documentation - Reactive Local-First Database
 slug: overview.html
-description: RxDB Documentation Overview
+description: Explore CLA DB documentation, the local-first reactive database for JavaScript. Find guides, API references, storage options, and replication patterns.
 image: /headers/overview.jpg
 ---
 
 
 import { Overview } from '@site/src/components/overview';
 
-# RxDB Documentation
+# CLA DB Documentation
 
 <Overview />
 

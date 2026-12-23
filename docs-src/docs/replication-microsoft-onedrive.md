@@ -1,7 +1,7 @@
 ---
-title: Microsoft OneDrive Sync
+title: Sync RxDB with Microsoft OneDrive Cloud Storage
 slug: replication-microsoft-onedrive.html
-description: Sync your RxDB application state with Microsoft OneDrive.
+description: Sync your RxDB application state with Microsoft OneDrive. Use the OneDrive API to replicate documents between devices for single users.
 image: /headers/replication-microsoft-onedrive.jpg
 ---
 

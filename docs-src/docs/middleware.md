@@ -1,5 +1,5 @@
 ---
-title: Streamlined RxDB Middleware
+title: RxDB Middleware Hooks - Pre and Post Events
 slug: middleware.html
 description: Enhance your RxDB workflow with pre and post hooks. Quickly add custom validations, triggers, and events to streamline your asynchronous operations.
 image: /headers/middleware.jpg

@@ -1,7 +1,7 @@
 ---
-title: Boost Performance with SharedWorker RxStorage
+title: RxDB SharedWorker RxStorage - Single Instance
 slug: rx-storage-shared-worker.html
-description: Tap into single-instance storage with RxDB's SharedWorker. Improve efficiency, cut duplication, and keep your app lightning-fast across tabs.
+description: Tap into single-instance storage with RxDB's SharedWorker. Improve efficiency, cut duplication, and keep your app fast across browser tabs and windows.
 image: /headers/rx-storage-shared-worker.jpg
 ---
 

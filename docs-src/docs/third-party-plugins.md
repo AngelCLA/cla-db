@@ -1,7 +1,7 @@
 ---
-title: Boost Your RxDB with Powerful Third-Party Plugins
+title: RxDB Third-Party Plugins - Extend the Database
 slug: third-party-plugins.html
-description: Unleash RxDB's full power! Explore third-party plugins for advanced hooks, text search, Laravel Orion, Supabase replication, and more.
+description: Extend RxDB with third-party plugins for advanced hooks, text search, Laravel Orion, Supabase replication, and more community-driven integrations.
 image: /headers/third-party-plugins.jpg
 ---
 

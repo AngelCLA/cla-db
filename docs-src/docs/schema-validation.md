@@ -1,5 +1,5 @@
 ---
-title: Schema Validation
+title: RxDB Schema Validation with JSON Schemas
 slug: schema-validation.html
 description: Validate RxDB document data against JSON schemas using pluggable validation wrappers like ajv, zod, or is-my-json-valid for development and production use.
 image: /headers/schema-validation.jpg

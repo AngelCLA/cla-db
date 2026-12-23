@@ -1,7 +1,7 @@
 ---
-title: Contribute
+title: Contribute to RxDB - Guide for Contributors
 slug: contribution.html
-description: Got a fix or fresh idea? Learn how to contribute to RxDB, run tests, and shape the future of this cutting-edge NoSQL database for JavaScript.
+description: Learn how to contribute to RxDB, run tests, submit fixes, and shape the future of this open-source NoSQL database for JavaScript.
 image: /headers/contribution.jpg
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: CouchDB Replication - Sync RxDB with a CouchDB Server
 slug: replication-couchdb.html
-description: Replicate an RxDB collection with a CouchDB server. The plugin uses the RxDB Sync Engine and not the CouchDB replication protocol, which was made for server-to-server replication.
+description: Replicate an RxDB collection with a CouchDB server using the RxDB Sync Engine, not the CouchDB replication protocol built for server-to-server sync.
 image: /headers/replication-couchdb.jpg
 ---
 
