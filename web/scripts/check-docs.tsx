@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DocumentationPage } from '../src/docs/DocumentationPage';
+import { DocumentationPage } from '../src/guide/DocumentationPage';
 
 const html = renderToStaticMarkup(<DocumentationPage />);
 assert.equal((html.match(/<h1\b/g) ?? []).length, 1, 'documentation must have one real H1');
@@ -13,7 +13,7 @@ assert.match(html, /<main\b/, 'documentation must expose its main content landma
 assert.match(html, /<h3 id="dexie">Dexie<\/h3>/, 'direct #dexie links must target the storage heading');
 assert.ok(!/<header\b|<footer\b/.test(html), 'the parent owns the site header and footer');
 const sidebar = html.match(/<nav\b[^>]*aria-label="En esta guía"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
-const destinations = ['instalacion', 'quickstart', 'esquemas', 'colecciones', 'consultas', 'almacenamiento', 'compatibilidad', 'referencias'];
+const destinations = ['instalacion', 'quickstart', 'esquemas', 'colecciones', 'consultas', 'almacenamiento', 'modulos', 'compatibilidad', 'referencias'];
 assert.deepEqual([...sidebar.matchAll(/href="#([^"]+)"/g)].map(match => match[1]), destinations);
 for (const id of destinations) {
     assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) ?? []).length, 1, `unique destination #${id}`);
@@ -47,7 +47,22 @@ for (const [id, output] of [['quickstart-code', 'Clientes: 1\nAlice\n'], ['dexie
     }
     assert.equal(result.stdout, output, `${id} must produce its documented output`);
 }
-const css = readFileSync(new URL('../src/docs/DocumentationPage.module.css', import.meta.url), 'utf8');
+
+// CLA-DB: every public subpath in root package.json#exports must appear in #modulos.
+const rootPackage = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { exports: Record<string, unknown>; };
+const subpaths = Object.keys(rootPackage.exports).filter(key => key !== './package.json');
+const modulosStart = html.indexOf('<section id="modulos">');
+const modulosEnd = html.indexOf('</section>', modulosStart);
+const modulosSection = modulosStart > -1 && modulosEnd > -1
+    ? html.slice(modulosStart, modulosEnd + '</section>'.length)
+    : '';
+for (const subpath of subpaths) {
+    const importPath = subpath === '.' ? '@clatech/db' : `@clatech/db${subpath.slice(1)}`;
+    assert.ok(modulosSection.includes(importPath), `#modulos must list export subpath ${subpath} as ${importPath}`);
+}
+assert.ok(/href="\/docs\/ref\/[^"]+\.html"/.test(modulosSection), '#modulos must link to /docs/ref/ pages');
+
+const css = readFileSync(new URL('../src/guide/DocumentationPage.module.css', import.meta.url), 'utf8');
 assert.ok(css.includes('@media (max-width: 60rem)') && css.includes('grid-template-columns: minmax(0, 1fr)'), 'sidebar must stack on narrow screens');
 assert.ok(css.includes(':focus-visible') && css.includes('scroll-margin-top'), 'keyboard focus and anchor offsets must remain visible');
 assert.ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(|font-family\s*:|https?:|@import|url\(/.test(css), 'documentation must reuse landing tokens');

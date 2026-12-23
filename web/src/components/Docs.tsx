@@ -22,6 +22,10 @@ export const Docs = () => (
                         </a>
                     ))}
                 </nav>
+                <div className={styles.actions}>
+                    <a className="button" href="/docs">Explorar guía y catálogo</a>
+                    <a className={`button button--secondary ${styles.actionSecondary}`} href="/docs/ref/overview.html">Referencia API completa</a>
+                </div>
             </div>
             <CodeWindow fileName={docs.codeFileName} />
         </div>
