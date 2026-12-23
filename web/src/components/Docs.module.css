@@ -42,6 +42,17 @@
     font-size: var(--font-size-s);
 }
 
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--font-size-m);
+    margin-top: var(--font-size-l);
+}
+
+.actionSecondary {
+    border-color: var(--color-bg);
+}
+
 @media (max-width: 60rem) {
     .grid {
         grid-template-columns: 1fr;

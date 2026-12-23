@@ -2,7 +2,7 @@ import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
-import { DocumentationPage } from './docs/DocumentationPage';
+import { DocumentationPage } from './guide/DocumentationPage';
 import './styles/global.css';
 
 const DocsApp = () => {

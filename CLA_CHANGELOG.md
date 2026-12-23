@@ -12,8 +12,13 @@ For upstream RxDB history, see `CHANGELOG.md`.
 ### Added
 
 - Add Google Search Console site verification meta tag to `web/index.html`.
+- Mount the full `docs-src/` Docusaurus reference site under `/docs/ref/` via `web/scripts/build-ref-docs.mjs`, `web/vercel.json`, and `.github/workflows/ci.yml`.
+- Expand the Spanish documentation page (`/docs`) in `web/src/guide/` with a full catalog of all 55 `@clatech/db` package entry points linked to `/docs/ref/*.html`.
 
 ### Changed
+
+- Configure `docs-src/` with `baseUrl: '/docs/ref/'` (overridable via `DOCS_BASE_URL`), update internal asset and navigation helpers (`useBaseUrl`), and link back to `/docs` from the navbar and footer.
+- Align `web/docs.html`, `web/scripts/check-routes.mjs`, `web/src/components/Docs.tsx`, and `web/README.md` with version `0.1.4` and the `/docs/ref/` reference route.
 
 - Configure site-wide technical SEO for `db.claangel.site`: point `docs-src/static/CNAME` and `docs-src/static/robots.txt` sitemap to `https://db.claangel.site/sitemap.xml`, add default `cla-db-social-card.png` Open Graph and Twitter card metadata in `docs-src/docusaurus.config.ts` and `docs-src/src/theme/PageMetadata/index.tsx`, attribute `DocJsonLd` structured data to CLA DB (`Article` and `TechArticle`), and update `scripts/check-docs-titles.js`, `scripts/generate-header.ts`, and `scripts/notify-indexnow.mjs` for CLA DB.
 - Mark inherited upstream pages (`docs-src/src/pages/sem/*`, legacy RxDB pages, `markdown-page.md`, and `docs-src/docs/articles/ideas.md`) as `noindex, nofollow`, exclude them from `sitemap.xml`, and remove stale `rxdb.info` JSON-LD blocks from `consulting.tsx`, `premium.tsx`, `jobs-page.tsx`, `brand-guidelines.tsx`, and `press.tsx`.

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const base = process.argv[2];
 assert(base, 'Usage: npm run check:routes -- <preview-origin>');
@@ -23,5 +24,10 @@ const stylesheet = docs.match(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/)
 assert(stylesheet, '/docs must load a stylesheet');
 await get(stylesheet, /^text\/css\b/);
 assert.match(await get('/licenses/rxdb-apache-2.0.txt', /^text\/plain\b/), /Apache License\s+Version 2\.0/);
-assert.match(await get('/', htmlType), /<meta property="og:description" content="[^"\n]*0\.1\.3/, 'the landing must still serve its own HTML with current metadata');
-console.log(`PASS: direct /docs, its production assets and license, and the landing at ${origin}`);
+const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+assert.match(await get('/', htmlType), new RegExp(`<meta property="og:description" content="[^"\\n]*${version.replaceAll('.', '\\.')}`), 'the landing must still serve its own HTML with current metadata');
+const refOverview = await get('/docs/ref/overview.html', htmlType);
+assert.match(refOverview, /\/docs\/ref\/assets\//, '/docs/ref/overview.html must load assets under /docs/ref/');
+const refLlms = await get('/docs/ref/llms.txt', /^text\/plain\b/);
+assert.match(refLlms, /CLA DB Documentation/, '/docs/ref/llms.txt must be served');
+console.log(`PASS: direct /docs, /docs/ref/, its production assets and license, and the landing at ${origin}`);
