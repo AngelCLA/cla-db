@@ -49,6 +49,12 @@ npm run check:routes -- http://127.0.0.1:4321
 npm run check:routes -- https://<your-preview>.vercel.app
 ```
 
+Cloudflare Pages redirects reference `.html` URLs to their extensionless forms. Check that both forms still show the expected page after Docusaurus hydrates. Pass a directory containing the [pinned Playwright installation](../scripts/browser-integration/README.md) and install its Chromium browser with `playwright install chromium` first:
+
+```sh
+node scripts/check-ref-hydration.mjs http://127.0.0.1:4321 /path/to/playwright-project
+```
+
 In the browser, paste `/docs#dexie` directly into the address bar and confirm the Dexie heading is visible. Then navigate to another section from the sidebar.
 
 ## Layout

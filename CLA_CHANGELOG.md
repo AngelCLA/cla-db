@@ -7,6 +7,7 @@ For upstream RxDB history, see `CHANGELOG.md`.
 
 ### Fixed
 
+- Keep Docusaurus reference pages visible after Cloudflare Pages redirects their `.html` links to extensionless URLs.
 - Install missing root dependencies and build root `dist/esm`, `dist/cjs`, and `plugins/*` artifacts in `web/scripts/build-ref-docs.mjs` when `docs-src/` is built from a clean `web/` deployment environment (such as Cloudflare Pages).
 
 ### Added
