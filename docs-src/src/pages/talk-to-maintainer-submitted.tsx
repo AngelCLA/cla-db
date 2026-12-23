@@ -30,7 +30,7 @@ export default function TalkToMaintainerSubmitted() {
     return (
         <main className="rxui-talk-to-maintainer-submitted">
             <Head>
-                <title>Request Submitted - RxDB</title>
+                <title>Request Submitted - CLA DB</title>
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
             <br />

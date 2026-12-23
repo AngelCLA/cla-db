@@ -3,6 +3,14 @@
 This file tracks modifications specific to the CLA DB fork (`@clatech/db`).
 For upstream RxDB history, see `CHANGELOG.md`.
 
+## [Unreleased]
+
+### Changed
+
+- Configure site-wide technical SEO for `db.claangel.site`: point `docs-src/static/CNAME` and `docs-src/static/robots.txt` sitemap to `https://db.claangel.site/sitemap.xml`, add default `cla-db-social-card.png` Open Graph and Twitter card metadata in `docs-src/docusaurus.config.ts` and `docs-src/src/theme/PageMetadata/index.tsx`, attribute `DocJsonLd` structured data to CLA DB (`Article` and `TechArticle`), and update `scripts/check-docs-titles.js`, `scripts/generate-header.ts`, and `scripts/notify-indexnow.mjs` for CLA DB.
+- Mark inherited upstream pages (`docs-src/src/pages/sem/*`, legacy RxDB pages, `markdown-page.md`, and `docs-src/docs/articles/ideas.md`) as `noindex, nofollow`, exclude them from `sitemap.xml`, and remove stale `rxdb.info` JSON-LD blocks from `consulting.tsx`, `premium.tsx`, `jobs-page.tsx`, `brand-guidelines.tsx`, and `press.tsx`.
+- Optimize `docs-src/docs/` frontmatter titles (40 to 61 chars before ` | CLA DB`), descriptions (120 to 160 chars), headings, and internal redirect targets (`/migration-schema.html`, `/replication-webrtc.html`) across root docs, tutorials, releases, and articles.
+
 ## [0.1.4] - 2026-12-23 (Published)
 
 Version `0.1.4` ("RxDB 17.7.2 Sync") is published as npm `latest`, verified on 2026-12-23. See [registry identity and historical local archive](./release/0.1.4/PACKAGE.md) and [publication evidence](./release/0.1.4/PUBLISHING.md).

@@ -1,7 +1,7 @@
 ---
 title: How to Build an Offline-First React Native App with Sync
 slug: offline-first-react-native-app.html
-description: Build an offline-first React Native app in six steps. Store data in a local database, render lists from live queries, and sync with your backend when the device is online.
+description: "Build an offline-first React Native app in six steps. Store data locally, render lists from live queries, and sync when online."
 image: /headers/offline-first-react-native-app.jpg
 ---
 

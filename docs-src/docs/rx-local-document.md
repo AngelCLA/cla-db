@@ -1,5 +1,5 @@
 ---
-title: Master Local Documents in RxDB
+title: RxDB Local Documents - Metadata and Settings
 slug: rx-local-document.html
 description: Effortlessly store custom metadata and app settings in RxDB. Learn how Local Documents keep data flexible, secure, and easy to manage.
 image: /headers/rx-local-document.jpg

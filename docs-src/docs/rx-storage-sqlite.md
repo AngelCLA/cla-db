@@ -1,5 +1,5 @@
 ---
-title: RxDB SQLite RxStorage for Hybrid Apps
+title: RxDB SQLite RxStorage - Cross-Platform SQL
 slug: rx-storage-sqlite.html
 description: The SQLite RxStorage stores RxDB data in SQLite on Node.js, Electron, React Native, and Capacitor. See the setup, the adapters, and the performance.
 image: /headers/rx-storage-sqlite.jpg

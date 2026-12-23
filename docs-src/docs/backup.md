@@ -1,5 +1,5 @@
 ---
-title: Backup
+title: RxDB Backup Plugin - Export and Import Data
 slug: backup.html
 description: Easily back up your RxDB database to JSON files and attachments on the filesystem with the Backup Plugin - ensuring reliable Node.js data protection.
 image: /headers/backup.jpg

@@ -1,5 +1,5 @@
 ---
-title: Migration Storage
+title: RxDB Storage Migration - Switch RxStorages
 slug: migration-storage.html
 description: Effortlessly migrate your data between storages in RxDB using the Storage Migration plugin. Retain your documents when switching storages or major versions.
 image: /headers/migration-storage.jpg

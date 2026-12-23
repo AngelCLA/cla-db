@@ -17,7 +17,7 @@ export async function generateHeader(
     const width = 1200;
     const height = 630;
 
-    const logoPath = path.join(__dirname, '../docs-src/static/files/logo/rxdb_javascript_database.svg');
+    const logoPath = path.join(__dirname, '../docs-src/static/files/logo/cla-db-mark.svg');
     const logoBuffer = fs.readFileSync(logoPath);
 
     const fontPath = path.join(__dirname, '../docs-src/static/fonts/AtkinsonHyperlegibleMono-VariableFont_wght.ttf');

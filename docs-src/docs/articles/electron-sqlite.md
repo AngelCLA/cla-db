@@ -1,7 +1,7 @@
 ---
 title: Electron SQLite Database - Reactive Local Data with RxDB
 slug: electron-sqlite.html
-description: Use SQLite in Electron the right way. Run the database in the main process with RxDB on top and get reactive queries, encryption and realtime sync in your desktop app.
+description: "Use SQLite in Electron with RxDB on top. Run the database in the main process and get reactive queries, encryption, and sync."
 image: /headers/electron-sqlite.jpg
 ---
 

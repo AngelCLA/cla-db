@@ -1,7 +1,7 @@
 ---
-title: Firestore Alternatives - Backends Compared, RxDB on the Client
+title: Firestore Alternatives - Backends Compared with RxDB
 slug: firestore-alternative.html
-description: Compare the Firestore alternatives Supabase, PocketBase, Appwrite, MongoDB Atlas, DynamoDB and Convex, and see how RxDB adds offline-first sync on top of any of them.
+description: "Compare Firestore alternatives for the server and see how RxDB adds offline-first sync and reactive queries on the client side."
 image: /headers/firestore-alternative.jpg
 ---
 

@@ -19,7 +19,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const INDEXNOW_KEY = 'bc55ad38ac6d4cdfa33c3f7f8667999b';
-const SITE_HOST = 'rxdb.info';
+const SITE_HOST = 'db.claangel.site';
 const SITE_URL = 'https://' + SITE_HOST;
 const KEY_LOCATION = SITE_URL + '/' + INDEXNOW_KEY + '.txt';
 const INDEXNOW_ENDPOINT = 'https://api.indexnow.org/indexnow';
@@ -33,10 +33,30 @@ const SINCE_INDEX = process.argv.indexOf('--since');
 const SINCE_SHA = SINCE_INDEX === -1 ? undefined : process.argv[SINCE_INDEX + 1];
 
 /**
- * Pages in these folders of docs-src/src/pages are not submitted.
+ * Pages in these folders or matching these patterns of docs-src/src/pages are not submitted.
  * The sem/ pages are landing pages for ads and must not be indexed.
+ * Legacy/ad/legacy RxDB pages are also skipped so they are not re-submitted.
  */
 const EXCLUDED_PAGE_FOLDERS = ['sem'];
+const EXCLUDED_PAGE_PATTERNS = [
+    /^consulting$/,
+    /^premium$/,
+    /^brand-guidelines$/,
+    /^press$/,
+    /^chat$/,
+    /^chat-rules$/,
+    /^legal-notice$/,
+    /^privacy$/,
+    /^license$/,
+    /^license-preview$/,
+    /^release$/,            // the /release/ page, not /releases/ docs
+    /^newsletter$/,
+    /^survey$/,
+    /-submitted$/,          // demo-submitted, service-submitted, premium-submitted, talk-to-maintainer-submitted
+    /^meeting/,             // meeting, meeting-paid, meeting-paid-starter
+    /^jobs/,                // jobs, jobs-en
+    /^rxui-react-components/ // rxui-react-components.html
+];
 
 const MAX_RETRIES = 5;
 
@@ -101,6 +121,10 @@ function getUrlOfTsxPage(filePath) {
         .replace(/\/index$/, '');
     if (slug === 'index') {
         return SITE_URL + '/';
+    }
+    const isExcluded = EXCLUDED_PAGE_PATTERNS.some(pattern => pattern.test(slug));
+    if (isExcluded) {
+        return undefined;
     }
     if (slug.endsWith('.html')) {
         return SITE_URL + '/' + slug;

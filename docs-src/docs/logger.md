@@ -1,7 +1,7 @@
 ---
-title: RxDB Logger Plugin - Track & Optimize
+title: RxDB Logger Plugin - Track Queries and Writes
 slug: logger.html
-description: Take control of your RxDatabase logs. Monitor every write, query, or attachment retrieval to swiftly diagnose and fix performance bottlenecks.
+description: Take control of your RxDatabase logs. Monitor every write, query, or attachment retrieval to diagnose and fix performance bottlenecks.
 image: /headers/logger.jpg
 ---
 

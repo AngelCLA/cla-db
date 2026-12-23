@@ -1,7 +1,7 @@
 ---
-title: RxDB as a PouchDB Alternative - Reactive and Backend-Agnostic
+title: RxDB as a PouchDB Alternative - Reactive Backend-Agnostic
 slug: pouchdb-alternative.html
-description: Compare RxDB and PouchDB for offline-first JavaScript applications. Learn why RxDB is a modern alternative to PouchDB with reactive queries, pluggable storage engines, flexible replication, and no revision-tree overhead.
+description: "Compare RxDB and PouchDB for offline-first JavaScript apps. RxDB offers reactive queries, pluggable storage, and flexible replication."
 image: /headers/alternatives/pouchdb-alternative.jpg
 ---
 

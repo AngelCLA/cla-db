@@ -1,7 +1,7 @@
 ---
-title: Realm to RxDB Migration Guide
+title: Realm to RxDB Migration Guide for JavaScript Apps
 slug: realm-to-rxdb-migration.html
-description: Migrate a Realm application to RxDB step by step. Map object schemas to JSON schemas, translate Realm Query Language, move existing data and replace Atlas Device Sync with open replication.
+description: "Migrate a Realm application to RxDB step by step. Map object schemas to JSON schemas, move data, and replace Atlas Device Sync."
 image: /headers/realm-to-rxdb-migration.jpg
 ---
 

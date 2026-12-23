@@ -1,4 +1,5 @@
 import Layout from '@theme/Layout';
+import Head from '@docusaurus/Head';
 import React, { useEffect, useState } from 'react';
 
 
@@ -30,8 +31,11 @@ export default function Home() {
     return (
         <Layout
             title={'Code'}
-            description="RxDB Source Code"
+            description="CLA DB Source Code"
         >
+            <Head>
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
             <main>
                 <div className='redirectBox' style={{ textAlign: 'center' }}>
                     <a href="/">

@@ -1,7 +1,7 @@
 ---
 title: How Venice.ai Uses RxDB for Private, Local-First AI Chat
 slug: venice-ai.html
-description: Venice.ai keeps every conversation on the user's device instead of on its servers. See how Venice uses RxDB as one shared, reactive data layer for its React web app and React Native mobile app, and how it streams AI responses directly into the database.
+description: "Venice.ai keeps chat history on the user's device with RxDB. See how it uses one reactive data layer for web and mobile apps."
 image: /headers/venice-ai.jpg
 ---
 

@@ -11,7 +11,6 @@ import { IframeFormModal, Modal } from './modal';
 import { Button } from './button';
 import { JOBS_TITLE } from '../constants';
 import { JOBS_TEXTS_DE } from './jobs-texts-de';
-import { JsonLd } from './json-ld';
 
 export type JobsLang = 'en' | 'de';
 
@@ -40,7 +39,7 @@ const LANG_NAMES: { [lang in JobsLang]: string } = {
 const TEXTS = {
     en: {
         title: JOBS_TITLE,
-        description: 'Open positions at RxDB: working students in Stuttgart, Germany, and a remote B2B sales role for customers in the USA.',
+        description: 'Open positions at CLA DB: working students in Stuttgart, Germany, and a remote B2B sales role for customers in the USA.',
         headline: 'Careers at',
         switchLanguage: 'Diese Seite auf Deutsch lesen',
         intro: 'RxDB is a database that runs in the browser and on the phone. Apps built with it keep working without a network connection and sync once the connection is back. RxDB is an open source project used by developers all over the world, and we are looking for people who want to build things, not just collect credit points. The working student positions are in Stuttgart, Germany 🇩🇪. The sales position is fully remote.',
@@ -224,94 +223,6 @@ function jobConditions(lang: JobsLang, job: JobTexts): string[] {
     return job.conditions ?? TEXTS[lang].conditions;
 }
 
-/**
- * Must match the hourly wage that is named in the visible texts.
- */
-const JOBS_HOURLY_WAGE_EUR = 19;
-
-function escapeHtml(text: string): string {
-    return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-}
-
-function htmlList(title: string, items: string[]): string {
-    return '<p><b>' + escapeHtml(title) + '</b></p><ul>' +
-        items.map(item => '<li>' + escapeHtml(item) + '</li>').join('') +
-        '</ul>';
-}
-
-/**
- * Builds one schema.org JobPosting per position. The full advert is only
- * rendered inside a modal after a click, so without this markup crawlers and
- * job search engines would not see the tasks, requirements and wage.
- */
-function jobPostingsJsonLd(lang: JobsLang) {
-    const t = TEXTS[lang];
-    return t.jobs.map((job: JobTexts, i) => {
-        const config = JOBS[i];
-        const base = {
-            '@context': 'https://schema.org',
-            '@type': 'JobPosting',
-            title: job.title,
-            description: '<p>' + escapeHtml(job.teaser) + '</p>' +
-                htmlList(t.sectionTasks, job.tasks) +
-                htmlList(t.sectionRequirements, job.requirements) +
-                htmlList(t.sectionConditions, jobConditions(lang, job)),
-            datePosted: config.datePosted,
-            /**
-             * The positions have no application deadline,
-             * so validThrough is left out on purpose.
-             */
-            url: 'https://rxdb.info' + URLS[lang],
-            inLanguage: lang,
-            hiringOrganization: {
-                '@type': 'Organization',
-                name: 'RxDB',
-                sameAs: 'https://rxdb.info/',
-                logo: 'https://rxdb.info/files/logo/logo.svg'
-            }
-        };
-        if (config.remote) {
-            return {
-                ...base,
-                employmentType: 'CONTRACTOR',
-                jobLocationType: 'TELECOMMUTE',
-                applicantLocationRequirements: {
-                    '@type': 'Country',
-                    name: 'USA'
-                }
-            };
-        }
-        return {
-            ...base,
-            employmentType: 'PART_TIME',
-            jobLocation: {
-                '@type': 'Place',
-                address: {
-                    '@type': 'PostalAddress',
-                    streetAddress: 'Friedrichstraße 13',
-                    postalCode: '70174',
-                    addressLocality: 'Stuttgart',
-                    addressRegion: 'Baden-Württemberg',
-                    addressCountry: 'DE'
-                }
-            },
-            baseSalary: {
-                '@type': 'MonetaryAmount',
-                currency: 'EUR',
-                value: {
-                    '@type': 'QuantitativeValue',
-                    value: JOBS_HOURLY_WAGE_EUR,
-                    unitText: 'HOUR'
-                }
-            },
-            workHours: '10-20 hours per week'
-        };
-    });
-}
-
 function Section(props: { title: string; items: string[]; }) {
     return <>
         <div style={{
@@ -392,17 +303,13 @@ export function JobsPage(props: { lang: JobsLang; }) {
             <Head>
                 <html lang={lang} />
                 <body className="homepage jobs-page" />
-                <link rel="canonical" href={URLS[lang]} />
-                <link rel="alternate" hrefLang="de" href={URLS.de} />
-                <link rel="alternate" hrefLang="en" href={URLS.en} />
+                <meta name="robots" content="noindex, nofollow" />
             </Head>
             <Layout
                 title={t.title}
                 description={t.description}
             >
                 <main>
-                    <JsonLd data={jobPostingsJsonLd(lang)} />
-
                     <div className="block first centered">
                         <div className="content">
                             <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 16 }}>

@@ -1,7 +1,7 @@
 ---
-title: Partial Sync with RxDB
+title: Partial Sync with RxDB - Scoped Replication
 slug: partial-sync.html
-description: Learn how to implement partial sync with RxDB by running multiple scoped replication states, so each client only downloads the slice of data it needs while keeping full offline-first behavior.
+description: Implement partial sync with RxDB by running multiple scoped replication states, so each client only downloads the data slice it needs.
 image: /headers/partial-sync.jpg
 ---
 

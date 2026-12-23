@@ -6,6 +6,7 @@
  * This also allows to track the conversion event.
  */
 import Layout from '@theme/Layout';
+import Head from '@docusaurus/Head';
 import React, { useEffect, useState } from 'react';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import { triggerTrackingEvent } from '../components/trigger-event';
@@ -45,6 +46,9 @@ export default function LicensePreview() {
             title={'License Preview'}
             description="License Preview"
         >
+            <Head>
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
             <main>
                 <div className='redirectBox' style={{ textAlign: 'center' }}>
                     <a href="/">

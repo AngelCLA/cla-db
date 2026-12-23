@@ -1,4 +1,5 @@
 import useIsBrowser from '@docusaurus/useIsBrowser';
+import Head from '@docusaurus/Head';
 import React, { useEffect } from 'react';
 import { triggerTrackingEvent } from '../components/trigger-event';
 import { PRICE_CORPORATE_YEARLY, PRICE_PRO_MONTHLY, PRICE_PRO_PLUS_MONTHLY } from '../constants';
@@ -43,6 +44,10 @@ export default function PremiumSubmitted() {
 
     return (
         <main>
+            <Head>
+                <title>Premium Request Submitted</title>
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
             <br />
             <br />
             <br />

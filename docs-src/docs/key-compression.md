@@ -1,5 +1,5 @@
 ---
-title: Key Compression
+title: RxDB Key Compression - Shrink JSON Documents
 slug: key-compression.html
 description: Use the RxDB key compression plugin to store documents in a compressed format, saving up to 40% disk space through JSON schema-based property name shortening.
 image: /headers/key-compression.jpg

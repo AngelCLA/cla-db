@@ -1,7 +1,7 @@
 ---
-title: Optimistic UI - What It Is, How It Works, and How to Build One
+title: Optimistic UI - What It Is, How It Works, How to Build
 slug: optimistic-ui.html
-description: An optimistic UI shows the result of a user action before the server has confirmed it. How the pattern works, how to build it by hand or with a local database like RxDB, and when not to use it.
+description: "Learn what optimistic UI is, how it works, and how to build it by hand or with a local database like RxDB. Plus when not to use it."
 image: /headers/optimistic-ui.jpg
 ---
 

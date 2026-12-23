@@ -1,7 +1,7 @@
 ---
-title: Turbocharge RxDB with Worker RxStorage
+title: RxDB Worker RxStorage - Offload Queries Fast
 slug: rx-storage-worker.html
-description: Offload RxDB queries to WebWorkers or Worker Threads, freeing the main thread and boosting performance. Experience smoother apps with Worker RxStorage.
+description: Offload RxDB queries to WebWorkers or Worker Threads, freeing the main thread and improving performance. Experience smoother apps with Worker RxStorage.
 image: /headers/rx-storage-worker.jpg
 ---
 

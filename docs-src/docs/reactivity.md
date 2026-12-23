@@ -1,5 +1,5 @@
 ---
-title: Signals & Custom Reactivity with RxDB
+title: Custom Reactivity and Signals for RxDB Apps
 slug: reactivity.html
 description: Level up reactivity with Angular signals, Vue refs, or Preact signals in RxDB. Learn how to integrate custom reactivity to power your dynamic UI.
 image: /headers/reactivity.jpg

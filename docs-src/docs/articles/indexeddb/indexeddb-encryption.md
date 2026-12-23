@@ -1,7 +1,7 @@
 ---
-title: IndexedDB Encryption - How to Encrypt Data Stored in IndexedDB
+title: IndexedDB Encryption - How to Encrypt Data in IndexedDB
 slug: indexeddb-encryption.html
-description: IndexedDB is not encrypted at rest. Learn how IndexedDB encryption works, why the raw API cannot do it, and how RxDB encrypts fields on top of IndexedDB.
+description: "IndexedDB is not encrypted at rest. Learn how IndexedDB encryption works, why the raw API cannot do it, and how RxDB encrypts fields on top of IndexedDB."
 image: /headers/indexeddb-encryption.jpg
 ---
 

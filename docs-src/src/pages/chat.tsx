@@ -1,4 +1,5 @@
 import Layout from '@theme/Layout';
+import Head from '@docusaurus/Head';
 import React, { useEffect } from 'react';
 import { triggerTrackingEvent } from '../components/trigger-event';
 
@@ -19,8 +20,11 @@ export default function Chat() {
     return (
         <Layout
             title={'Chat'}
-            description="RxDB Community Chat"
+            description="CLA DB Community Chat"
         >
+            <Head>
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
             <main>
                 <div className='redirectBox' style={{ textAlign: 'center' }}>
                     <a href="/">

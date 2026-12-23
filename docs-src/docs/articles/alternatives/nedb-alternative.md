@@ -1,7 +1,7 @@
 ---
 title: RxDB as a NeDB Alternative for Node.js, Electron and Browsers
 slug: nedb-alternative.html
-description: Replace unmaintained NeDB with RxDB. Get schema validation, MongoDB-style queries, observable results, multi-tab support, and replication on Node, Electron, and browsers.
+description: "Replace NeDB with RxDB for Node.js, Electron, and browsers. Get schema validation, reactive queries, multi-tab support, and replication."
 image: /headers/nedb-alternative.jpg
 ---
 

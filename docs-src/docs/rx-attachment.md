@@ -1,7 +1,7 @@
 ---
-title: Attachments
+title: RxDB Attachments - Binary Files and Images
 slug: rx-attachment.html
-description: Learn how to store and manage binary data like images or files in RxDB using attachments. Discover features, performance benefits, encryption, compression, and usage examples with code.
+description: Learn how to store and manage binary data like images or files in RxDB using attachments. Discover encryption, compression, and usage examples.
 image: /headers/rx-attachment.jpg
 ---
 

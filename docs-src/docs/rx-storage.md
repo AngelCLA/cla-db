@@ -1,7 +1,7 @@
 ---
 title: RxStorage Layer - Choose the RxDB Storage for Your Use Case
 slug: rx-storage.html
-description: Discover how RxDB's modular RxStorage lets you swap engines and unlock top performance, no matter the environment or use case.
+description: Discover how RxDB's modular RxStorage lets you swap engines and get top performance, no matter the runtime environment or use case.
 image: /headers/rx-storage.jpg
 ---
 

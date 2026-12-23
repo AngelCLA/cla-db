@@ -1,4 +1,5 @@
 import Layout from '@theme/Layout';
+import Head from '@docusaurus/Head';
 import React, { useEffect } from 'react';
 import { triggerTrackingEvent } from '../components/trigger-event';
 
@@ -13,8 +14,11 @@ export default function DemoSubmitted() {
     return (
         <Layout
             title={'Schedule Demo Submitted'}
-            description="RxDB Schedule Demo Submitted"
+            description="CLA DB Schedule Demo Submitted"
         >
+            <Head>
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
             <main>
                 <br />
                 <br />

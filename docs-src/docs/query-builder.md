@@ -1,5 +1,5 @@
 ---
-title: Query Builder - Chained Queries in RxDB
+title: RxDB Query Builder - Chained Mango Queries
 slug: query-builder.html
 description: Learn how to use the RxDB query builder plugin to write chained queries with where(), and compare each chained method with its Mango query operator.
 image: /headers/query-builder.jpg

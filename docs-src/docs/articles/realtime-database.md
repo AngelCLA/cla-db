@@ -1,7 +1,7 @@
 ---
-title: What Is a Realtime Database? Definition, Replication and Limits
+title: What Is a Realtime Database? Definition and Limits
 slug: realtime-database.html
-description: A realtime database pushes changes to clients instead of letting them poll. Learn the three meanings of realtime and where hosted realtime databases fall short.
+description: "A realtime database pushes changes to clients instead of letting them poll. Learn the three meanings of realtime and where hosted realtime databases fall short."
 image: /headers/realtime-database.jpg
 ---
 

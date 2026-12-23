@@ -1,5 +1,5 @@
 ---
-title: Creating Plugins
+title: RxDB Plugin Creation - Extend the Database
 slug: plugins.html
 description: Learn how to create custom RxDB plugins by extending internal classes, prototypes, and hooks to add new functionality to your database setup.
 image: /headers/plugins.jpg

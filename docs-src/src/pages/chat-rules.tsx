@@ -1,4 +1,5 @@
 import Layout from '@theme/Layout';
+import Head from '@docusaurus/Head';
 import React, { } from 'react';
 
 
@@ -9,8 +10,11 @@ export default function Chat() {
     return (
         <Layout
             title={'Chat'}
-            description="RxDB Community Chat Rules"
+            description="CLA DB Community Chat Rules"
         >
+            <Head>
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
             <main>
                 <div style={{ maxWidth: '800px', margin: '0 auto', padding: '2rem 1rem' }}>
                     <div style={{ textAlign: 'center', marginBottom: '3rem' }}>

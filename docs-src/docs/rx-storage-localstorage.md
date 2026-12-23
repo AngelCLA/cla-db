@@ -1,7 +1,7 @@
 ---
-title: RxDB LocalStorage - The Easiest Way to Persist Data on the Web
+title: RxDB LocalStorage - Easiest Web Persistence
 slug: rx-storage-localstorage.html
-description: Discover how to quickly set up RxDB's LocalStorage-based storage as the recommended default. Learn its benefits, limitations, and why it’s perfect for demos, prototypes, and lightweight applications.
+description: Set up RxDB's LocalStorage-based storage as the recommended default. Learn its benefits, limits, and why it fits demos, prototypes, and lightweight apps.
 image: /headers/rx-storage-localstorage.jpg
 ---
 

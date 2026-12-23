@@ -1,7 +1,7 @@
 ---
-title: HTTP Replication
+title: HTTP Replication Between RxDB and a Server
 slug: replication-http.html
-description: Learn how to establish HTTP replication between RxDB clients and a Node.js Express server for data synchronization.
+description: Learn how to establish HTTP replication between RxDB clients and a Node.js Express server for realtime data synchronization.
 image: /headers/replication-http.jpg
 ---
 

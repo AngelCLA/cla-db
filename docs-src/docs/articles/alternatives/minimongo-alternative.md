@@ -1,7 +1,7 @@
 ---
-title: RxDB as a Minimongo Alternative - Persistent and Offline-First
+title: RxDB as a Minimongo Alternative for Persistent JS Apps
 slug: minimongo-alternative.html
-description: Compare RxDB and Minimongo for client-side JavaScript databases. Learn why RxDB is a better alternative for offline-first apps with persistent storage, reactive queries, conflict handling, and multi-tab support.
+description: "Compare RxDB and Minimongo for client-side JavaScript databases. RxDB adds persistent storage, reactive queries, and conflict handling."
 image: /headers/alternatives/minimongo-alternative.jpg
 ---
 

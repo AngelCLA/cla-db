@@ -1,7 +1,7 @@
 ---
-title: Flutter Database - RxDB in Flutter and the Native Alternatives
+title: Flutter Database - RxDB in Flutter and Native Options
 slug: flutter-database.html
-description: Compare Flutter database options like sqflite, Drift, ObjectBox and PowerSync, and learn how to use RxDB in Flutter with Dart streams, SQLite and sync handlers.
+description: "Compare Flutter database options like sqflite, Drift, ObjectBox and PowerSync, and learn how to use RxDB in Flutter with Dart streams, SQLite and sync handlers."
 image: /headers/flutter-database.jpg
 ---
 

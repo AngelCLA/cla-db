@@ -1,4 +1,5 @@
 import Layout from '@theme/Layout';
+import Head from '@docusaurus/Head';
 import React, { useEffect } from 'react';
 import { triggerTrackingEvent } from '../components/trigger-event';
 
@@ -11,8 +12,11 @@ export default function Newsletter() {
     return (
         <Layout
             title={'Newsletter'}
-            description="RxDB Newsletter"
+            description="CLA DB Newsletter"
         >
+            <Head>
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
             <main>
                 <div className='redirectBox' style={{ textAlign: 'center' }}>
                     <a href="/">

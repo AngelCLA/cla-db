@@ -1,7 +1,7 @@
 ---
 title: Encryption - Secure Local Data at Rest in JavaScript
 slug: encryption.html
-description: Encrypt document fields in RxDB before they are written to disk. Learn how the encryption plugin works with IndexedDB, OPFS, and SQLite, and where its limits are.
+description: Encrypt document fields in RxDB before they are written to disk. Learn how the encryption plugin works with IndexedDB, OPFS, and SQLite.
 image: /headers/encryption.jpg
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: JSON-Based Databases - JSON vs SQL and Document Stores
 slug: json-based-database.html
-description: What a JSON-based database is, how it differs from a JSON file and from SQL tables, how PostgreSQL, MySQL, SQLite and MongoDB store JSON, and how RxDB stores JSON documents on the client.
+description: "Learn what a JSON-based database is, how it differs from SQL tables, and how RxDB stores JSON documents in JavaScript applications."
 image: /headers/json-based-database.jpg
 ---
 

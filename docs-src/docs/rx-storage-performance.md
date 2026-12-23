@@ -1,5 +1,5 @@
 ---
-title: 📈 Discover RxDB Storage Benchmarks
+title: RxDB RxStorage Performance and Benchmarks
 slug: rx-storage-performance.html
 description: Explore real-world benchmarks comparing RxDB's persistent and semi-persistent storages. Discover which storage option delivers the fastest performance.
 image: /headers/rx-storage-performance.jpg
@@ -8,6 +8,8 @@ image: /headers/rx-storage-performance.jpg
 import { PerformanceChart } from '@site/src/components/performance-chart';
 import { PERFORMANCE_DATA_NODE, PERFORMANCE_METRICS, PERFORMANCE_DATA_BROWSER, PERFORMANCE_DATA_SERVER } from '@site/src/components/performance-data';
 import {Faq, FaqItem} from '@site/src/components/faq';
+
+# RxStorage Performance and Benchmarks
 
 ## RxStorage Performance comparison
 

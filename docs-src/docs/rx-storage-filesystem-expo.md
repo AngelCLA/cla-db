@@ -1,7 +1,7 @@
 ---
 title: Expo Filesystem RxStorage - A Database on expo-file-system
 slug: rx-storage-filesystem-expo.html
-description: Store RxDB data in plain files with expo-file-system. An RxStorage for React Native and Expo apps that adds queries, live updates and sync on top of the Expo file system.
+description: Store RxDB data in plain files with expo-file-system. An RxStorage for React Native and Expo apps that adds queries, live updates, and sync.
 image: /headers/rx-storage-filesystem-expo.jpg
 ---
 
