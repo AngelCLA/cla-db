@@ -3,7 +3,15 @@
 This file tracks modifications specific to the CLA DB fork (`@clatech/db`).
 For upstream RxDB history, see `CHANGELOG.md`.
 
-## [Unreleased]
+## [0.1.4] - 2026-12-23 (Published)
+
+Version `0.1.4` ("RxDB 17.7.2 Sync") is published as npm `latest`, verified on 2026-12-23. See [registry identity and historical local archive](./release/0.1.4/PACKAGE.md) and [publication evidence](./release/0.1.4/PUBLISHING.md).
+
+### Verification
+
+- Hosted CI, compatibility, and staging succeeded at revision `4933d54d1b6f366b315cd8a07b650c3c7261a34f`; see [CI evidence](./release/0.1.4/CI.md).
+- The published artifact is `clatech-db-0.1.4.tgz`, SHA-256 `5d558344b245618a26f7eeb5229eba7f7c0ab0126e04efd7185fdaa92b5e2d96`, with registry shasum `afa60d5f8fa5145b6f0b3476ed135aaa1ec94b70` and a provenance attestation.
+
 
 ### Added
 

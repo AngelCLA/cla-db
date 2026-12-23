@@ -7,7 +7,7 @@ const sections = [
     ['instalacion', 'Instalación'], ['quickstart', 'Quickstart'],
     ['esquemas', 'Esquemas'], ['colecciones', 'Colecciones'],
     ['consultas', 'Consultas reactivas'], ['almacenamiento', 'Almacenamiento'],
-    ['compatibilidad', 'Compatibilidad 0.1.3'], ['referencias', 'Referencias y licencia']
+    ['compatibilidad', 'Compatibilidad 0.1.4'], ['referencias', 'Referencias y licencia']
 ] as const;
 
 const schema = `const schema = {
@@ -68,7 +68,7 @@ const Upstream = ({ page, children }: { page: string; children: string }) => (
 export const DocumentationPage = () => (
     <main className={`container ${styles.layout}`}>
         <aside className={styles.sidebar}>
-            <p className="kicker">// CLA DB 0.1.3</p>
+            <p className="kicker">// CLA DB 0.1.4</p>
             <nav aria-label="En esta guía">
                 {sections.map(([id, title]) => <a key={id} href={`#${id}`}>{title}</a>)}
             </nav>
@@ -83,7 +83,7 @@ export const DocumentationPage = () => (
             <section id="instalacion">
                 <h2>Instalación</h2>
                 <Code>{'npm install @clatech/db rxjs'}</Code>
-                <p>La versión 0.1.3 está publicada en npm como latest. <code>rxjs</code> es una
+                <p>La versión 0.1.4 está publicada en npm como latest. <code>rxjs</code> es una
                     <strong> peer dependency</strong> requerida (<code>^7.8.2</code>): la API reactiva expone
                     sus Observables y tu aplicación comparte esa dependencia.</p>
                 <p>El ejemplo usa ESM mediante un archivo <code>.mjs</code>. No mezcles imports de <code>rxdb</code>
@@ -162,8 +162,8 @@ console.log(customers.map(customer => customer.name)); // ['Alice']`}</Code>
             </section>
 
             <section id="compatibilidad">
-                <h2>Compatibilidad 0.1.3: evidencia acotada</h2>
-                <p>Lee la <a href={`${repository}release/0.1.3/COMPATIBILITY.md`}>matriz exacta de 0.1.3</a>.
+                <h2>Compatibilidad 0.1.4: evidencia acotada</h2>
+                <p>Lee la <a href={`${repository}release/0.1.4/COMPATIBILITY.md`}>matriz exacta de 0.1.4</a>.
                     Sus recuentos son evidencia local histórica del candidato, no nuevas mediciones del paquete
                     del registro. PASS solo cubre las pruebas ejecutadas; SKIP no equivale a soporte.</p>
                 <ul>
@@ -187,8 +187,8 @@ console.log(customers.map(customer => customer.name)); // ['Alice']`}</Code>
                     propio de producción.
                     D1, OPFS y SQLite independiente siguen planificados como paquetes externos.
                     Los plugins propietarios de RxDB Premium no están incluidos.</p>
-                <p>La versión del paquete 0.1.3 está desacoplada de la versión de compatibilidad de almacenamiento
-                    17.6.0. No implica compatibilidad universal con todos los plugins o runtimes.</p>
+                <p>La versión del paquete 0.1.4 está desacoplada de la versión de compatibilidad de almacenamiento
+                    17.7.2. No implica compatibilidad universal con todos los plugins o runtimes.</p>
             </section>
 
             <section id="referencias">
