@@ -9,7 +9,7 @@ const { parse } = require('yaml');
 const load = file => parse(fs.readFileSync(file, 'utf8'));
 // The release version comes from the manifest so the policy cannot drift from the package.
 const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
-assert.equal(version, '0.1.3', 'This policy fixture describes the 0.1.3 release only');
+assert.equal(version, '0.1.4', 'This policy fixture describes the 0.1.4 release only');
 // The retired release must stay unreachable through the current policy and workflow.
 const retiredVersion = '0.1.2';
 const tarball = `clatech-db-${version}.tgz`;
