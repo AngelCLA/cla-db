@@ -11,13 +11,47 @@ const docsSrcDir = resolve(repoRoot, 'docs-src');
 const docsSrcBuildDir = resolve(docsSrcDir, 'build');
 const targetDir = resolve(webRoot, 'dist/docs/ref');
 
-function run(command, args, cwd) {
+function tryRun(command, args, cwd) {
     const result = spawnSync(command, args, { cwd, stdio: 'inherit', env: process.env });
     if (result.error) {
         throw result.error;
     }
-    if (result.status !== 0) {
-        process.exit(result.status ?? 1);
+    return result.status ?? 1;
+}
+
+function run(command, args, cwd) {
+    const status = tryRun(command, args, cwd);
+    if (status !== 0) {
+        process.exit(status);
+    }
+}
+
+function ensureRootArtifacts() {
+    const requiredRootDeps = [
+        resolve(repoRoot, 'node_modules/esbuild'),
+        resolve(repoRoot, 'node_modules/rxjs'),
+        resolve(repoRoot, 'node_modules/mingo'),
+        resolve(repoRoot, 'node_modules/event-reduce-js'),
+        resolve(repoRoot, 'node_modules/dexie'),
+        resolve(repoRoot, 'node_modules/rimraf'),
+        resolve(repoRoot, 'node_modules/@babel/cli/bin/babel.js')
+    ];
+    if (requiredRootDeps.some((depPath) => !existsSync(depPath))) {
+        const ciArgs = ['ci', '--ignore-scripts', '--no-audit', '--no-fund'];
+        const ciStatus = tryRun('npm', ciArgs, repoRoot);
+        if (ciStatus !== 0) {
+            // CLA-DB: npm 10's peer resolution can reject the root lockfile generated with npm 11.
+            run('npm', [...ciArgs, '--legacy-peer-deps'], repoRoot);
+        }
+    }
+    if (!existsSync(resolve(repoRoot, 'dist/esm/index.js'))) {
+        run('npm', ['run', 'build:esm'], repoRoot);
+    }
+    if (!existsSync(resolve(repoRoot, 'dist/cjs/index.js'))) {
+        run('npm', ['run', 'build:cjs'], repoRoot);
+    }
+    if (!existsSync(resolve(repoRoot, 'plugins/core/package.json')) || !existsSync(resolve(repoRoot, 'plugins/utils/package.json'))) {
+        run('npm', ['run', 'build:plugins'], repoRoot);
     }
 }
 
@@ -27,6 +61,7 @@ if (!usePrebuilt) {
     if (!existsSync(resolve(docsSrcDir, 'package.json'))) {
         throw new Error(`Missing docs-src workspace at ${docsSrcDir}`);
     }
+    ensureRootArtifacts();
     const docusaurusBin = resolve(docsSrcDir, 'node_modules/.bin/docusaurus');
     if (!existsSync(docusaurusBin)) {
         run('npm', ['install', '--no-audit', '--no-fund'], docsSrcDir);

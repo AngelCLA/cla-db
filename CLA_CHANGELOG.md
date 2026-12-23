@@ -5,6 +5,10 @@ For upstream RxDB history, see `CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Install missing root dependencies and build root `dist/esm`, `dist/cjs`, and `plugins/*` artifacts in `web/scripts/build-ref-docs.mjs` when `docs-src/` is built from a clean `web/` deployment environment (such as Cloudflare Pages).
+
 ### Added
 
 - Add Google Search Console site verification meta tag to `web/index.html`.
