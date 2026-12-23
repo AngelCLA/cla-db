@@ -533,7 +533,7 @@ function EntryView(props: { entry: ComponentEntry; }) {
 }
 
 export default function RxuiReactComponents() {
-    return <Layout title="RxUI React Components" description="All general React components of the RxDB docs.">
+    return <Layout title="RxUI React Components" description="All general React components of the CLA DB docs site.">
         <Head>
             <meta name="robots" content="noindex, nofollow" />
         </Head>

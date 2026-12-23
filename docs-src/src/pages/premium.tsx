@@ -3,105 +3,14 @@ import Head from '@docusaurus/Head';
 
 import React, { useEffect } from 'react';
 import useIsBrowser from '@docusaurus/useIsBrowser';
-import { NON_PREMIUM_COLLECTION_LIMIT, PRICE_CORPORATE_YEARLY, PRICE_PRO_MONTHLY, PRICE_PRO_PLUS_MONTHLY } from '../constants';
+import { PRICE_PRO_MONTHLY, PRICE_PRO_PLUS_MONTHLY } from '../constants';
 import { triggerTrackingEvent } from '../components/trigger-event';
-import { PricingTiers, yearlyPrice } from '../components/pricing-tiers';
+import { PricingTiers } from '../components/pricing-tiers';
 import { Faq, FaqItem } from '../components/faq';
 import { CenteredHero, SemResponsiveStyles } from '../components/sem/sem-sections';
 import { CheckedList } from '../components/checked-list';
 import { PartnerTrophy } from '../components/trophy';
 import { PERFORMANCE_BROWSER_DEXIE, PERFORMANCE_BROWSER_INDEXEDDB, PERFORMANCE_OPFS_WORKER } from '../components/performance-data';
-import { OFFER_RETURN_POLICY, offerShippingDetails } from '../components/offer-structured-data';
-
-
-
-
-/**
- * The paid tiers show a monthly price but are only sold as annual licenses,
- * which the billingDuration of one year expresses.
- */
-function monthlyBilledAnnually(price: number) {
-    return {
-        '@type': 'UnitPriceSpecification',
-        'price': String(price),
-        'priceCurrency': 'USD',
-        'unitCode': 'MON',
-        'referenceQuantity': {
-            '@type': 'QuantitativeValue',
-            'value': 1,
-            'unitCode': 'MON',
-        },
-        'billingDuration': 'P1Y',
-    };
-}
-
-/**
- * Product structured data for the premium plugins so search
- * engines can show price-annotated results for this page.
- * The prices come from the same constants as the visible
- * pricing tiers, so the markup cannot go out of sync.
- */
-const PRODUCT_JSON_LD = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    'name': 'RxDB Premium Plugins',
-    'description': 'Commercial RxDB plugins with better performance, a smaller build size, flexible storage engines and secure encryption for production workloads.',
-    'image': 'https://rxdb.info/files/logo/logo.svg',
-    'url': 'https://rxdb.info/premium/',
-    'brand': {
-        '@type': 'Brand',
-        'name': 'RxDB',
-    },
-    'offers': [
-        {
-            '@type': 'Offer',
-            'name': 'Free',
-            'description': 'Open-source core under the Apache 2.0 license. Includes the RxDB core, replication, schema validation and migration, the default storages and up to ' + NON_PREMIUM_COLLECTION_LIMIT + ' open collections in parallel. No signup, no key.',
-            'price': '0',
-            'priceCurrency': 'USD',
-            'url': 'https://rxdb.info/premium/',
-            'availability': 'https://schema.org/InStock',
-            'hasMerchantReturnPolicy': OFFER_RETURN_POLICY,
-            'shippingDetails': offerShippingDetails('USD'),
-        },
-        {
-            '@type': 'Offer',
-            'name': 'Pro',
-            'description': 'Price per month for one app, billed annually as ' + yearlyPrice(PRICE_PRO_MONTHLY * 12) + '. Unlimited developers. Everything in Free plus the OPFS, IndexedDB, SQLite and Filesystem storages, WebCrypto encryption and fulltext search.',
-            'price': String(PRICE_PRO_MONTHLY),
-            'priceCurrency': 'USD',
-            'priceSpecification': monthlyBilledAnnually(PRICE_PRO_MONTHLY),
-            'url': 'https://rxdb.info/premium/',
-            'availability': 'https://schema.org/InStock',
-            'hasMerchantReturnPolicy': OFFER_RETURN_POLICY,
-            'shippingDetails': offerShippingDetails('USD'),
-        },
-        {
-            '@type': 'Offer',
-            'name': 'Pro Plus',
-            'description': 'Price per month for one app, billed annually as ' + yearlyPrice(PRICE_PRO_PLUS_MONTHLY * 12) + '. Unlimited developers. Everything in Pro plus the Worker, SharedWorker, Sharding and Memory-Mapped storages, the localStorage meta optimizer, the query optimizer, RxServer adapters for Fastify and Koa, and the logger plugin.',
-            'price': String(PRICE_PRO_PLUS_MONTHLY),
-            'priceCurrency': 'USD',
-            'priceSpecification': monthlyBilledAnnually(PRICE_PRO_PLUS_MONTHLY),
-            'url': 'https://rxdb.info/premium/',
-            'availability': 'https://schema.org/InStock',
-            'hasMerchantReturnPolicy': OFFER_RETURN_POLICY,
-            'shippingDetails': offerShippingDetails('USD'),
-        },
-        {
-            '@type': 'Offer',
-            'name': 'Corporate',
-            'description': 'Price per month for one app, billed annually as ' + yearlyPrice(PRICE_CORPORATE_YEARLY) + '. Unlimited developers. Everything in Pro Plus plus consulting sessions, architecture review, a named engineer, source code access, a private support channel, code review, migration help and priority bug fixes.',
-            'price': String(PRICE_CORPORATE_YEARLY / 12),
-            'priceCurrency': 'USD',
-            'priceSpecification': monthlyBilledAnnually(PRICE_CORPORATE_YEARLY / 12),
-            'url': 'https://rxdb.info/premium/',
-            'availability': 'https://schema.org/InStock',
-            'hasMerchantReturnPolicy': OFFER_RETURN_POLICY,
-            'shippingDetails': offerShippingDetails('USD'),
-        },
-    ],
-};
 
 
 const BENCHMARK_METRICS = [
@@ -162,15 +71,13 @@ export default function Premium() {
         <>
             <Head>
                 <body className="homepage sem-template" />
+                <meta name="robots" content="noindex, nofollow" />
                 <link rel="canonical" href="/premium/" />
-                <script type="application/ld+json">
-                    {JSON.stringify(PRODUCT_JSON_LD)}
-                </script>
             </Head>
 
             <Layout
-                title="RxDB Premium Pricing"
-                description={`RxDB Premium pricing: Pro is $${PRICE_PRO_MONTHLY} and Pro Plus is $${PRICE_PRO_PLUS_MONTHLY} per month, billed annually. One license per app, unlimited developers, faster storages and encryption.`}
+                title="Premium Pricing"
+                description={`Premium pricing: Pro is $${PRICE_PRO_MONTHLY} and Pro Plus is $${PRICE_PRO_PLUS_MONTHLY} per month, billed annually. One license per app, unlimited developers, faster storages and encryption.`}
             >
                 <main>
                     <SemResponsiveStyles />

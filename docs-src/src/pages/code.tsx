@@ -1,4 +1,5 @@
 import Layout from '@theme/Layout';
+import Head from '@docusaurus/Head';
 import React from 'react';
 
 // CLA-DB: the /code/ route now redirects to the CLA DB repository instead of
@@ -13,6 +14,9 @@ export default function Home() {
             title={'Code'}
             description="CLA DB Source Code"
         >
+            <Head>
+                <link rel="canonical" href="https://db.claangel.site/code/" />
+            </Head>
             <main>
                 <div className='redirectBox' style={{ textAlign: 'center' }}>
                     <a href="/">

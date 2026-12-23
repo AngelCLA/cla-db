@@ -2,7 +2,6 @@ import Head from '@docusaurus/Head';
 import Layout from '@theme/Layout';
 import React, { useState } from 'react';
 import { CITATIONS, CITATION_TYPE_LABELS, type CitationType } from '../components/press-data';
-import { JsonLd } from '../components/json-ld';
 
 const NEW_ISSUE_URL = 'https://github.com/pubkey/rxdb/issues/new';
 
@@ -138,34 +137,16 @@ export default function PressPage() {
             .some(text => text.toLowerCase().includes(searchTerm)));
     const years = Array.from(new Set(shown.map(citation => citation.date.slice(0, 4))));
 
-    const itemListJsonLd = {
-        '@context': 'https://schema.org',
-        '@type': 'ItemList',
-        name: 'RxDB in the Press',
-        itemListElement: CITATIONS.map((citation, index) => ({
-            '@type': 'ListItem',
-            position: index + 1,
-            item: {
-                '@type': citation.type === 'paper' || citation.type === 'thesis' ? 'ScholarlyArticle' : 'CreativeWork',
-                name: citation.title,
-                url: citation.url,
-                datePublished: citation.date,
-                publisher: citation.source,
-                about: { '@type': 'SoftwareApplication', name: 'RxDB', url: 'https://rxdb.info/' },
-            },
-        })),
-    };
-
     return (
         <>
             <Head>
                 <body className="homepage" />
+                <meta name="robots" content="noindex, nofollow" />
             </Head>
             <Layout
-                title="RxDB in the Press - Articles, Papers, Books, Talks, and Videos"
-                description="RxDB in the Press is a curated collection of news articles, research papers, theses, books, talks, and videos that cite or mention RxDB."
+                title="In the Press - Articles, Papers, Books, Talks, and Videos"
+                description="CLA DB in the Press is a curated collection of news articles, research papers, theses, books, talks, and videos that cite or mention CLA DB."
             >
-                <JsonLd data={itemListJsonLd} />
                 <main>
                     <div className="block first">
                         <div className="content">

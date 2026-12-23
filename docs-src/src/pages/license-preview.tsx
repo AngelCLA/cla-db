@@ -12,7 +12,7 @@ export default function LicensePreview() {
             </Head>
             <Layout
                 title={'License Preview'}
-                description="Preview the RxDB Premium License Agreement"
+                description="Preview the Premium License Agreement"
             >
                 <main>
                     <div className="block first">

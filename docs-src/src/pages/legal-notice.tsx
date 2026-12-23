@@ -6,11 +6,11 @@ export default function LegalNotice() {
     return (
         <>
             <Head>
-                <meta name="robots" content="noindex"></meta>
+                <meta name="robots" content="noindex, nofollow" />
             </Head>
             <Layout
                 title={'Legal Notice'}
-                description="RxDB Legal Notice"
+                description="CLA DB Legal Notice"
             >
                 <main>
                     <div className='redirectBox' style={{ textAlign: 'center' }}>

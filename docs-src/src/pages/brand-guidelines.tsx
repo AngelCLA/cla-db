@@ -156,10 +156,11 @@ export default function BrandGuidelinesPage() {
         <>
             <Head>
                 <body className="homepage" />
+                <meta name="robots" content="noindex, nofollow" />
             </Head>
             <Layout
-                title="RxDB Brand Guidelines - Logo Downloads and Usage Rules"
-                description="Download the RxDB logo as SVG or PNG and learn how you can use it in articles, talks, and 'Built with RxDB' sections."
+                title="Brand Guidelines - Logo Downloads and Usage Rules"
+                description="Download the CLA DB logo as SVG or PNG and learn how you can use it in articles, talks, and 'Built with CLA DB' sections."
             >
                 <main>
                     <div className="block first">

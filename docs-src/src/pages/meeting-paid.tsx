@@ -1,4 +1,5 @@
 import Layout from '@theme/Layout';
+import Head from '@docusaurus/Head';
 import React, { useEffect } from 'react';
 import { triggerTrackingEvent } from '../components/trigger-event';
 const FILE_EVENT_ID = 'paid-meeting-link-clicked';
@@ -13,8 +14,11 @@ export default function Meeting() {
     return (
         <Layout
             title={'Meeting'}
-            description="RxDB Meeting Scheduler"
+            description="CLA DB Meeting Scheduler"
         >
+            <Head>
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
             <main>
                 <div className='redirectBox' style={{ textAlign: 'center' }}>
                     <a href="/">

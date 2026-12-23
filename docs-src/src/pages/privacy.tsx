@@ -6,11 +6,11 @@ export default function Privacy() {
     return (
         <>
             <Head>
-                <meta name="robots" content="noindex, nofollow"></meta>
+                <meta name="robots" content="noindex, nofollow" />
             </Head>
             <Layout
                 title={'Datenschutzerklärung / Privacy Policy'}
-                description="RxDB Datenschutzerklärung / Privacy Policy"
+                description="CLA DB Datenschutzerklärung / Privacy Policy"
             >
                 <main>
                     <div className='redirectBox' style={{ textAlign: 'center' }}>

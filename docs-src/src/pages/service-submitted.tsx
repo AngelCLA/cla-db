@@ -1,4 +1,5 @@
 import Layout from '@theme/Layout';
+import Head from '@docusaurus/Head';
 import React, { useEffect } from 'react';
 import { triggerTrackingEvent } from '../components/trigger-event';
 const FILE_EVENT_ID = 'paid-meeting-link-clicked';
@@ -14,8 +15,11 @@ export default function ServiceSubmitted() {
     return (
         <Layout
             title={'Service Request Submitted'}
-            description="RxDB Meeting Scheduler"
+            description="CLA DB Service Request Submitted"
         >
+            <Head>
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
             <main>
                 <br />
                 <br />

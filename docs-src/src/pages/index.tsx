@@ -12,13 +12,34 @@ const repoUrl = 'https://github.com/AngelCLA/cla-db';
 const npmUrl = 'https://www.npmjs.com/package/@clatech/db';
 const upstreamUrl = 'https://rxdb.info';
 
-export default function Home() {
+export type SemHomeData = {
+    id: string;
+    metaTitle: string;
+    metaDescription: string;
+    appName?: string;
+    title?: React.ReactNode;
+    text?: React.ReactNode;
+    bulletpoints?: unknown;
+    iconUrl?: string;
+};
+
+type HomeProps = {
+    sem?: SemHomeData;
+};
+
+export default function Home(props: HomeProps) {
+    const sem = props.sem;
+    const title = sem ? sem.metaTitle : HOME_TITLE;
+    const description = sem
+        ? sem.metaDescription
+        : 'CLA DB is a minimal Apache 2.0 fork of RxDB: a local-first, reactive NoSQL database for JavaScript applications with offline support and explicit replication.';
     return (
         <Layout
-            title={HOME_TITLE}
-            description={'CLA DB is a minimal Apache 2.0 fork of RxDB: a local-first, reactive NoSQL database for JavaScript applications with offline support and explicit replication.'}
+            title={title}
+            description={description}
         >
             <Head>
+                {sem ? <meta name="robots" content="noindex, nofollow" /> : null}
                 <link rel="canonical" href="https://db.claangel.site/" />
             </Head>
             <main>
