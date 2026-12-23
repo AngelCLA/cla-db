@@ -1,31 +1,29 @@
 ---
-title: RxDB TypeScript Setup - Typed Schemas Guide
+title: CLA DB TypeScript Tutorial - Typed Schemas and ORM
 slug: typescript.html
-description: Use RxDB with TypeScript to define typed schemas, create typed collections, and build fully typed ORM methods. A quick step-by-step guide.
+description: Use CLA DB with TypeScript to type a todo document, collection, and database. Add typed ORM methods that work with your schema and collection.
 image: /headers/typescript.jpg
 ---
 
 import {Steps} from '@site/src/components/steps';
 
-# Using RxDB with TypeScript
+# CLA DB with TypeScript {#using-rxdb-with-typescript}
 
 <!-- IMPORTANT: When you edit this file, apply the same changes to test/tutorials/src/typescript.ts -->
 
-In this tutorial you will learn how to use RxDB with TypeScript.
-We will create a basic database with one collection and several [ORM](../orm.md)-methods, fully typed!
+Use **CLA DB with TypeScript** to type your [documents](../rx-document.md), [collection](../rx-collection.md), and [database](../rx-database.md). This example uses Memory and adds typed [ORM methods](../orm.md) to a todo collection. `@clatech/db` ships its own type declarations, so you do not need a separate `@types` package.
 
-RxDB directly comes with its typings and you do not have to install anything else. The latest version of RxDB requires TypeScript v3.8 or newer. All types are exported from `rxdb`, see the [import reference](../install.md#import-reference) for the full list of type and plugin imports. How to type a replication is shown in [using the replication with TypeScript](../replicate-rx-collection.md#using-the-replication-with-typescript).
-Our way to go is
+```bash
+npm install @clatech/db
+```
 
-- First define what the documents look like
-- Then define what the collections look like
-- Then define what the database looks like
+See [installation](../install.md) for the RxJS peer dependency and public imports. For syncing typed collections, see [replication with TypeScript](../replicate-rx-collection.md#using-the-replication-with-typescript).
 
 <Steps>
 
 ## Declare the types
 
-First you import the types from RxDB.
+Import `createRxDatabase` and the core types from `@clatech/db`, and Memory from its plugin export.
 
 ```typescript
 import {
@@ -34,10 +32,8 @@ import {
     RxCollection,
     RxJsonSchema,
     RxDocument,
-} from 'rxdb/plugins/core';
-import {
-    getRxStorageLocalstorage
-} from 'rxdb/plugins/storage-localstorage';
+} from '@clatech/db';
+import { getRxStorageMemory } from '@clatech/db/plugins/storage-memory';
 ```
 
 
@@ -50,9 +46,8 @@ First we have to define the TypeScript type of the documents of a collection:
 ```typescript
 import {
     toTypedRxJsonSchema,
-    ExtractDocumentTypeFromTypedRxJsonSchema,
-    RxJsonSchema
-} from 'rxdb';
+    ExtractDocumentTypeFromTypedRxJsonSchema
+} from '@clatech/db';
 export const todoSchemaLiteral = {
     title: 'todo schema',
     description: 'describes a single todo item',
@@ -177,7 +172,7 @@ export type MyDatabase = RxDatabase<MyDatabaseCollections>;
 
 ## Using the types
 
-Now that we have declared all our types, we can use them.
+Create an in-memory database and add the collection. If you used Option A to derive the type from the schema, reuse its `todoSchema` instead of redeclaring it below.
 
 
 ```typescript
@@ -187,7 +182,7 @@ Now that we have declared all our types, we can use them.
  */
 const myDatabase: MyDatabase = await createRxDatabase<MyDatabaseCollections>({
     name: 'mydb',
-    storage: getRxStorageLocalstorage()
+    storage: getRxStorageMemory()
 });
 
 const todoSchema: RxJsonSchema<TodoDocType> = {
@@ -267,7 +262,7 @@ myDatabase.todos.postInsert(
 // insert a document
 const todo: TodoDocument = await myDatabase.todos.insert({
     id: 'todo1',
-    name: 'Learn RxDB',
+    name: 'Learn CLA DB',
     done: false,
     dueAt: '2026-01-01T10:00:00.000Z',
     priority: 8
@@ -275,11 +270,11 @@ const todo: TodoDocument = await myDatabase.todos.insert({
 
 // access a property
 console.log(todo.name);
-// > 'Learn RxDB'
+// > 'Learn CLA DB'
 
 // use a orm method
 console.log(todo.describe('Next'));
-// > 'Next: Learn RxDB (priority 8)'
+// > 'Next: Learn CLA DB (priority 8)'
 
 // use a static orm method from the collection
 const amount: number = await myDatabase.todos.countAllDocuments();

@@ -1,26 +1,20 @@
 ---
-title: React RxDB Integration with Hooks and Context
+title: React Integration with CLA DB Hooks and Context
 slug: react.html
-description: Integrate RxDB with React and React Native using dedicated hooks and context providers for reactive, real-time data binding in functional components.
+description: Connect CLA DB to React with a database provider. Read collections with hooks, render live query results, and show replication status in your components.
 image: /headers/react.jpg
 ---
 
-import {Tabs} from '@site/src/components/tabs';
 import {Steps} from '@site/src/components/steps';
 import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
-# <HeadlineWithIcon h1 icon={<img src="/files/icons/react.svg" alt="React" />}>Using RxDB with React</HeadlineWithIcon>
+# <HeadlineWithIcon h1 icon={<img src="/files/icons/react.svg" alt="React" />}>Using CLA DB with React</HeadlineWithIcon> {#using-rxdb-with-react}
 
-RxDB provides first-class support for both React and React Native via a dedicated React integration. This integration makes it possible to use RxDB inside functional components using React Context and hooks, without manually subscribing to observables or managing cleanup logic.
-
-The same APIs work in **React** for the web and in [React Native](./react-native-database.md). The only difference between platforms is the [storage](./rx-storage.md) and environment setup. The React integration itself behaves identically in both.
+Use **CLA DB with React** to render [queries](./rx-query.md) that update when your data changes. Create a [database](./rx-database.md), pass it to `RxDatabaseProvider`, and call `useLiveRxQuery()` in a child component. This guide uses [localStorage](./rx-storage-localstorage.md) for a React app in the browser.
 
 ## General concept
 
-RxDB is internally reactive and emits changes via RxJS observables. React and React Native, however, are render-driven frameworks that rely on component state and hooks. The RxDB React integration bridges these two models by exposing a small set of hooks that translate RxDB state into React renders.
-
-Instead of hiding reactivity behind configuration flags, the integration uses explicit hooks. This makes component behavior predictable, avoids accidental subscriptions, and keeps performance characteristics easy to reason about.
-
+CLA DB exposes changes through RxJS observables. The React hooks turn those changes into component state. Use `useRxQuery()` for a one-time result or `useLiveRxQuery()` to keep the view up to date without managing a subscription yourself.
 
 ## Usage
 
@@ -28,158 +22,140 @@ Instead of hiding reactivity behind configuration flags, the integration uses ex
 
 ### Installation
 
-Install RxDB and React as usual:
+For a React web app, install CLA DB and its RxJS peer alongside React and React DOM. If your app already has React and React DOM, keep their versions and install only `@clatech/db` and a compatible `rxjs`.
 
 ```bash
-npm install rxdb react react-dom
+npm install @clatech/db "rxjs@^7.8.2" react react-dom
 ```
 
 ### Database creation
 
-Database creation is not part of the React integration itself. RxDB is created in the same way as in non-React applications, including storage selection, plugins, [replication](./replication.md), hooks, and [schema](./rx-schema.md) definitions.
-
-This separation is intentional. React components should never be responsible for creating or configuring the database. They should only consume it.
+Define the [schema](./rx-schema.md) and create the collection outside your React components. Share the initialization promise so calling `getDatabase()` again does not open a second instance.
 
 ```ts
-import {
-    createRxDatabase,
-    addRxPlugin
-} from 'rxdb';
-import {
-    getRxStorageLocalstorage
-} from 'rxdb/plugins/storage-localstorage';
+// Database.ts
+import { createRxDatabase } from '@clatech/db';
+import { getRxStorageLocalstorage } from '@clatech/db/plugins/storage-localstorage';
 
-export async function getDatabase() {
+async function createDatabase() {
     const db = await createRxDatabase({
         name: 'heroesreactdb',
         storage: getRxStorageLocalstorage()
     });
     await db.addCollections({
         heroes: {
-            schema: myRxSchema
+            schema: {
+                version: 0,
+                primaryKey: 'name',
+                type: 'object',
+                properties: {
+                    name: { type: 'string', maxLength: 100 },
+                    color: { type: 'string' }
+                },
+                required: ['name', 'color']
+            }
         }
     });
-
-    /**
-     * Do other stuff here
-     * like setting up middleware
-     * or starting replication.
-     */
-
     return db;
+}
+
+let databasePromise: ReturnType<typeof createDatabase> | undefined;
+
+export function getDatabase() {
+    return databasePromise ??= createDatabase();
 }
 ```
 
-
 ### Providing the database
 
-To use RxDB in a React or React Native application, the database instance must be provided via a context. This is done using [RxDatabaseProvider](./rx-database.md).
-
-The database itself is created outside of React, usually in a separate module. The provider is only responsible for making the database available to components once it has been initialized.
-
+Once the database is ready, pass it to `RxDatabaseProvider`. Components below the provider can then look up collections by name.
 
 ```tsx
+// App.tsx
 import React, { useEffect, useState } from 'react';
-import { RxDatabaseProvider } from 'rxdb/plugins/react';
-import type { RxDatabase } from 'rxdb';
+import { RxDatabaseProvider } from '@clatech/db/plugins/react';
+import type { RxDatabase } from '@clatech/db';
 import { getDatabase } from './Database';
 
-
-const App = () => {
+export default function App() {
     const [database, setDatabase] = useState<RxDatabase>();
+    const [error, setError] = useState<string>();
 
     useEffect(() => {
-        const initDb = async () => {
-            const db = await getDatabase();
-            setDatabase(db);
-        };
-        initDb();
+        let active = true;
+        getDatabase().then(
+            db => { if (active) setDatabase(db); },
+            err => { if (active) setError(String(err)); }
+        );
+        return () => { active = false; };
     }, []);
 
-    if (database == null) {
-        return <span>
-            Loading <a href="https://rxdb.info/react.html">RxDB</a> database...
-        </span>;
-    }
+    if (error) return <span>Could not open the database: {error}</span>;
+    if (!database) return <span>Loading the database...</span>;
 
     return (
         <RxDatabaseProvider database={database}>
-            <div>{/* your application */}</div>
+            <div>{/* Render HeroList here after defining it below. */}</div>
         </RxDatabaseProvider>
     );
-};
-
-export default App;
+}
 ```
 
 ### Accessing collections
 
-```ts
-import { useRxCollection } from 'rxdb/plugins/react';
+```tsx
+import { useRxCollection } from '@clatech/db/plugins/react';
 
-const collection = useRxCollection('heroes');
+function HeroCollectionStatus() {
+    const collection = useRxCollection('heroes');
+    return <span>{collection ? collection.name : 'Collection unavailable'}</span>;
+}
 ```
 
-The hook returns the collection once it becomes available. During the initial render, the value is `null`, so components must handle this case.
-
-This hook does not subscribe to any data. It only provides access to the collection instance.
+The hook returns `null` until it resolves the collection. It tracks whether the collection is available, but does not subscribe to its documents.
 
 ### Queries
 
-To render query results in your component, use the `useRxQuery` hook. In TypeScript, a query object with a `sort` that is defined outside of the hook call has to be typed, for example as `UseRxQueryOptions`. Without the type, the sort direction `'asc'` is widened to `string` and the call does not compile.
+Use `useRxQuery()` to read the current results without subscribing to changes. Type a query object defined outside the hook call as `UseRxQueryOptions`. Otherwise TypeScript can widen a sort direction such as `'asc'` to `string`.
 
 ```tsx
-import { useRxQuery } from 'rxdb/plugins/react';
-import type { UseRxQueryOptions } from 'rxdb/plugins/react';
+import { useRxQuery } from '@clatech/db/plugins/react';
+import type { UseRxQueryOptions } from '@clatech/db/plugins/react';
 
 const query: UseRxQueryOptions = {
     collection: 'heroes',
-    query: {
-        selector: {},
-        sort: [{ name: 'asc' }]
-    }
+    query: { selector: {}, sort: [{ name: 'asc' }] }
 };
 
 const HeroCount = () => {
-    const { results, loading } = useRxQuery(query);
+    const { results, loading, error } = useRxQuery(query);
 
-    if (loading) {
-        return <span>Loading...</span>;
-    }
-
+    if (error) return <span>{error}</span>;
+    if (loading) return <span>Loading...</span>;
     return <span>Total heroes: {results.length}</span>;
 };
 ```
 
-The query is executed when the component renders. If the component re-renders, the query may be re-executed, but changes in the underlying data will not automatically trigger updates.
-
-This hook is well suited for static views, server-side rendering, and cases where live updates are not required.
+The hook runs the query in an effect once the collection is available. Writes to the database do not refresh this view automatically.
 
 ### Live queries
 
-Most React applications require views that automatically update when the database changes. For this purpose, RxDB provides the `useLiveRxQuery` hook.
-
-The hook accepts a query description object and returns the current results together with a loading state.
+Use `useLiveRxQuery()` when the view should update after a matching document is inserted, updated, or deleted.
 
 ```tsx
-import { useLiveRxQuery } from 'rxdb/plugins/react';
-import type { UseRxQueryOptions } from 'rxdb/plugins/react';
+import { useLiveRxQuery } from '@clatech/db/plugins/react';
+import type { UseRxQueryOptions } from '@clatech/db/plugins/react';
 
 const query: UseRxQueryOptions = {
     collection: 'heroes',
-    query: {
-        selector: {},
-        sort: [{ name: 'asc' }]
-    }
+    query: { selector: {}, sort: [{ name: 'asc' }] }
 };
 
 const HeroList = () => {
-    const { results, loading } = useLiveRxQuery(query);
+    const { results, loading, error } = useLiveRxQuery(query);
 
-    if (loading) {
-        return <span>Loading...</span>;
-    }
-
+    if (error) return <span>{error}</span>;
+    if (loading) return <span>Loading...</span>;
     return (
         <ul>
             {results.map(hero => (
@@ -190,46 +166,42 @@ const HeroList = () => {
 };
 ```
 
-The component automatically re-renders whenever the query result changes. Subscriptions are created when the component mounts and are cleaned up automatically when the component unmounts.
+Render `<HeroList />` under the provider. To try a write, call `await db.heroes.insert({ name: 'Ada', color: 'blue' })` from an async handler with access to the database. The list updates without a manual refresh.
 
-The returned documents are fully reactive RxDB documents and can be modified or removed directly.
+The hook cleans up its subscription when the component unmounts or switches queries. Use the [document methods](./rx-document.md) on the returned `RxDocument` instances to update or remove them.
 
 </Steps>
 
-
 ## Single document subscription
 
-The `useRxDocument` hook subscribes to a single document by its primary key and re-renders whenever that document changes. It accepts an `RxCollection` instance directly for full type safety.
+Use `useRxDocument()` to subscribe to a document by its primary key. Pass an `RxCollection` instance or `null` while the collection is unavailable.
 
 ```tsx
-import { useRxCollection } from 'rxdb/plugins/react';
-import { useRxDocument } from 'rxdb/plugins/react';
+import { useRxCollection, useRxDocument } from '@clatech/db/plugins/react';
 
-const HeroDetail = ({ heroId }: { heroId: string }) => {
+const HeroDetail = ({ heroName }: { heroName: string }) => {
     const collection = useRxCollection('heroes');
-    const { result: hero, loading } = useRxDocument(collection, heroId);
+    const { result: hero, loading, error } = useRxDocument(collection, heroName);
 
-    if (loading || !hero) {
-        return <span>Loading...</span>;
-    }
-
+    if (error) return <span>{error}</span>;
+    if (!collection || loading) return <span>Loading...</span>;
+    if (!hero) return <span>Hero not found.</span>;
     return <span>{hero.name} ({hero.color})</span>;
 };
 ```
 
 ## Replication status
 
-The `useReplicationStatus` hook subscribes to an `RxReplicationState` and exposes its status as React state. This is useful for showing sync indicators in the UI.
+The `useReplicationStatus()` hook subscribes to an `RxReplicationState` and exposes its status as React state. Use it to show whether [replication](./replication.md) is active, idle, stopped, or reporting an error.
 
 ```tsx
-import { useReplicationStatus } from 'rxdb/plugins/react';
-import type { RxReplicationState } from 'rxdb/plugins/replication';
+import { useReplicationStatus } from '@clatech/db/plugins/react';
+import type { RxReplicationState } from '@clatech/db/plugins/replication';
 
 type Props = { replicationState: RxReplicationState<any, any> };
 
 const SyncIndicator = ({ replicationState }: Props) => {
-    const status = useReplicationStatus(replicationState);
-    const { syncing, error, lastSyncedAt, canceled } = status;
+    const { syncing, error, lastSyncedAt, canceled } = useReplicationStatus(replicationState);
 
     if (canceled) return <span>Sync stopped</span>;
     if (error) return <span>Sync error: {error.message}</span>;
@@ -238,23 +210,18 @@ const SyncIndicator = ({ replicationState }: Props) => {
         const time = new Date(lastSyncedAt).toLocaleTimeString();
         return <span>Last synced: {time}</span>;
     }
-
     return <span>Idle</span>;
 };
 ```
 
 ## React Native compatibility
 
-All hooks and providers described on this page work the same way in React Native. The React integration does not rely on any browser-specific APIs.
-
-The only platform-specific part of a React Native setup is database creation, where a different storage plugin is typically used. Once the database is created, the React integration behaves identically.
+In an existing [React Native](./react-native-database.md) project, keep its React version and install `@clatech/db` and a compatible `rxjs`. Do not add `react-dom` for a native app. Choose [storage](./rx-storage.md) that supports your native runtime instead of copying the browser's `localStorage` setup. Pass the initialized database to the same `RxDatabaseProvider` and use native UI components in place of HTML elements.
 
 ## Signals
 
-In addition to the React hooks shown on this page, RxDB also supports alternative reactivity models such as [signals](./reactivity.md). RxDB's core reactivity system can be configured to expose reactive values using different primitives instead of RxJS observables, which makes it possible to integrate RxDB with signal-based approaches in React or other frameworks. This is how the integrations for [Angular](./angular.md) and [Vue](./vue.md) work, while [Svelte](./svelte.md) uses the observables directly as stores. This is an advanced capability and is independent of the React integration described here. For more details about how RxDB's reactivity system works and how custom reactivity can be configured, see the [Reactivity documentation](./reactivity.md).
+The React hooks do not require a custom [reactivity factory](./reactivity.md). CLA DB also exposes custom reactive values for integrations such as [Angular Signals](./angular.md) and [Vue refs](./vue.md). [Svelte](./svelte.md) uses the RxJS observables directly as stores.
 
 ## Follow Up
 
-- RxDB includes a full [React example application](https://github.com/pubkey/rxdb/tree/master/examples/react) that demonstrates the patterns described on this page, including database creation outside of React, usage of `RxDatabaseProvider`, and data access via `useRxQuery`, `useLiveRxQuery`, and `useRxCollection`.
-
-- A corresponding [React Native example](https://github.com/pubkey/rxdb/tree/master/examples/react-native) is also available and shows the same integration concepts applied in a mobile environment, with only the platform-specific storage and setup differing.
+- The upstream RxDB [React](https://github.com/pubkey/rxdb/tree/master/examples/react) and [React Native](https://github.com/pubkey/rxdb/tree/master/examples/react-native) example applications use `rxdb`. Use them and the [upstream React guide](https://rxdb.info/react.html) as references for provider and hook patterns. Use the `@clatech/db` imports on this page for your CLA DB app.

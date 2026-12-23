@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX CLA DB installation and integration guidance for React, Vue, Angular, and Svelte",
+    "links": [],
+    "priority": 2
+}

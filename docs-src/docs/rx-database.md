@@ -1,16 +1,16 @@
 ---
-title: RxDatabase - The Core of Your Realtime Data
+title: CLA DB Database Reference - The RxDatabase API
 slug: rx-database.html
-description: Get started with RxDatabase and integrate multiple storages. Learn to create, encrypt, and optimize your realtime database today.
+description: Create a CLA DB database with the RxDatabase API. Choose a storage, add collections, and configure how database instances share changes.
 image: /headers/rx-database.jpg
 ---
 
 import {DocsAnimation} from '@site/src/components/docs-animation';
 import {DataModel} from '@site/src/components/animations/data-model';
 
-# RxDatabase
+# CLA DB Database (`RxDatabase`) {#rxdatabase}
 
-An RxDatabase Object contains your [collections](./rx-collection.md) and handles the synchronization of change events.
+A **CLA DB database** is an `RxDatabase` instance. It holds your [collections](./rx-collection.md), connects them to an [RxStorage](./rx-storage.md), and coordinates change events. See [installation](./install.md) to add `@clatech/db` to your project.
 
 <DocsAnimation subtitle="RxDatabase, RxCollection and RxDocument on top of the RxStorage">
 <DataModel />
@@ -21,8 +21,8 @@ An RxDatabase Object contains your [collections](./rx-collection.md) and handles
 Call `createRxDatabase()` with a `name` and a [storage](./rx-storage.md). The storage decides where the data is stored, in this example in the browser's localStorage. All other parameters are optional.
 
 ```ts
-import { createRxDatabase } from 'rxdb/plugins/core';
-import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+import { createRxDatabase } from '@clatech/db/plugins/core';
+import { getRxStorageLocalstorage } from '@clatech/db/plugins/storage-localstorage';
 
 const myDatabase = await createRxDatabase({
   name: 'mydatabase',
@@ -34,11 +34,11 @@ Next, add [collections](./rx-collection.md) to the database to store documents.
 
 ## Creation
 
-The database is created by the asynchronous `.createRxDatabase()` function of the core RxDB module. Besides `name` and `storage`, it has these common optional parameters:
+The asynchronous `createRxDatabase()` function also accepts these common optional parameters:
 
 ```javascript
-import { createRxDatabase } from 'rxdb/plugins/core';
-import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+import { createRxDatabase } from '@clatech/db/plugins/core';
+import { getRxStorageLocalstorage } from '@clatech/db/plugins/storage-localstorage';
 
 const myDatabase = await createRxDatabase({
   name: 'mydatabase',                 // <- name
@@ -75,7 +75,7 @@ const myDatabase = await createRxDatabase({
 
 ### storage
 
-RxDB works on top of an implementation of the [RxStorage](./rx-storage.md) interface. This interface is an abstraction that allows you to use different underlying databases that actually handle the documents. Depending on your use case you might use a different `storage` with different tradeoffs in performance, bundle size or supported runtimes.
+CLA DB uses an implementation of the [RxStorage](./rx-storage.md) interface to read and write documents. The storage you choose affects performance, bundle size, and which runtimes you can use.
 
 There are many `RxStorage` implementations that can be used depending on the JavaScript environment and performance requirements.
 For example you can use the [LocalStorage RxStorage](./rx-storage-localstorage.md) in the browser or use the [MongoDB RxStorage](./rx-storage-mongodb.md) in Node.js.
@@ -83,9 +83,10 @@ For example you can use the [LocalStorage RxStorage](./rx-storage-localstorage.m
 - [List of RxStorage implementations](./rx-storage.md)
 
 ```javascript
+import { createRxDatabase } from '@clatech/db/plugins/core';
 
-// use the LocalStorage that stores data in the browser.
-import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+// Use localStorage in the browser.
+import { getRxStorageLocalstorage } from '@clatech/db/plugins/storage-localstorage';
 
 const myDatabase = await createRxDatabase({
   name: 'mydatabase',
@@ -94,7 +95,7 @@ const myDatabase = await createRxDatabase({
 
 
 // ...or use the MongoDB RxStorage in Node.js.
-import { getRxStorageMongoDB } from 'rxdb/plugins/storage-mongodb';
+import { getRxStorageMongoDB } from '@clatech/db/plugins/storage-mongodb';
 
 const dbMongo = await createRxDatabase({
   name: 'mydatabase',
@@ -117,7 +118,7 @@ When you create more than one instance of the same database in a single javascri
 `multiInstance` should be set to `false` when you have single instances like a single Node.js process, a React Native app, a Cordova app or a single-window [Electron](./electron-database.md) app which can decrease the startup time because no instance coordination has to be done.
 
 :::warning
-Only set `multiInstance: false` when the same database is never open more than once at the same time. When you open it in multiple browser tabs, workers, or processes with `multiInstance: false`, the instances do not know about the writes of each other. Then observed queries can show outdated results, events can be missing, and writes can run into conflicts. This is a wrong configuration and not a bug of RxDB.
+Only set `multiInstance: false` when the same database is never open more than once at the same time. When you open it in multiple browser tabs, workers, or processes with `multiInstance: false`, the instances do not know about the writes of each other. Then observed queries can show outdated results, events can be missing, and writes can run into conflicts. This is a configuration issue.
 :::
 
 ### eventReduce
@@ -212,22 +213,22 @@ removeRxDatabase(
 Pass the same [RxStorage](./rx-storage.md) that was used to create the database, not a string.
 
 ```ts
-import { removeRxDatabase } from 'rxdb';
-import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+import { removeRxDatabase } from '@clatech/db';
+import { getRxStorageLocalstorage } from '@clatech/db/plugins/storage-localstorage';
 
 await removeRxDatabase('mydatabasename', getRxStorageLocalstorage());
 ```
 
 #### Removing an encrypted database
 
-When the database uses the [encryption plugin](./encryption.md), the storage is wrapped with `wrappedKeyEncryptionCryptoJsStorage()`. To remove such a database, pass the wrapped storage and the password. Without the password, RxDB cannot open the storage instances of collections that have encrypted fields and `removeRxDatabase()` throws the error [`EN3`](./errors.md#EN3) ("Schema contains encrypted properties but no password is given").
+When the database uses the [encryption plugin](./encryption.md), the storage is wrapped with `wrappedKeyEncryptionCryptoJsStorage()`. To remove such a database, pass the wrapped storage and the password. Without the password, CLA DB cannot open the storage instances of collections that have encrypted fields and `removeRxDatabase()` throws the error [`EN3`](./errors.md#EN3) ("Schema contains encrypted properties but no password is given").
 
 ```ts
-import { removeRxDatabase } from 'rxdb';
-import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+import { removeRxDatabase } from '@clatech/db';
+import { getRxStorageLocalstorage } from '@clatech/db/plugins/storage-localstorage';
 import {
     wrappedKeyEncryptionCryptoJsStorage
-} from 'rxdb/plugins/encryption-crypto-js';
+} from '@clatech/db/plugins/encryption-crypto-js';
 
 const encryptedStorage = wrappedKeyEncryptionCryptoJsStorage({
     storage: getRxStorageLocalstorage()
@@ -249,7 +250,7 @@ When you still have the `RxDatabase` instance, call `myDatabase.remove()` instea
 ### isRxDatabase
 Returns true if the given object is an instance of RxDatabase. Returns false if not.
 ```javascript
-import { isRxDatabase } from 'rxdb';
+import { isRxDatabase } from '@clatech/db';
 const is = isRxDatabase(myObj);
 ```
 
@@ -282,7 +283,7 @@ You only need these parameters of `createRxDatabase()` for special setups like u
 ### ignoreDuplicate
 `(optional=false)`
 If you create multiple RxDatabase-instances with the same name and same adapter, it's very likely that you have done something wrong.
-To prevent this common mistake, RxDB will throw an error when you do this.
+CLA DB throws an error to prevent two instances from opening the same database by mistake.
 In some rare cases like unit-tests, you want to do this intentionally by setting `ignoreDuplicate` to `true`. Because setting `ignoreDuplicate: true` in production will decrease the performance by having multiple instances of the same database, `ignoreDuplicate` is only allowed to be set in [dev-mode](./dev-mode.md).
 
 ```js
@@ -303,7 +304,7 @@ const db2 = await createRxDatabase({
 ### resetCollectionOnSchemaChange
 `(optional=false)`
 When you change the schema of a collection without increasing its `version`, `addCollections()` throws the error [`DB6`](./errors.md#DB6) because the stored documents might not match the new schema.
-During development this gets in the way, for example when you switch between git branches that use different schemas. With `resetCollectionOnSchemaChange: true`, RxDB deletes the whole stored state of that collection instead and creates the collection empty with the new schema. The deleted state includes the documents of all schema versions, the attachments, and the replication and migration states. Other collections are not touched, and each reset logs a `console.warn()` message.
+During development this gets in the way, for example when you switch between git branches that use different schemas. With `resetCollectionOnSchemaChange: true`, CLA DB deletes the whole stored state of that collection instead and creates the collection empty with the new schema. The deleted state includes the documents of all schema versions, the attachments, and the replication and migration states. Other collections are not touched, and each reset logs a `console.warn()` message.
 
 Because this deletes local data, `resetCollectionOnSchemaChange` is only allowed to be set in [dev-mode](./dev-mode.md). Without the dev-mode plugin, `createRxDatabase()` throws the error [`DB16`](./errors.md#DB16). In production, increase the schema `version` and add [migration strategies](./migration-schema.md) instead.
 
@@ -338,12 +339,12 @@ const db2 = await createRxDatabase({
 
 ### hashFunction
 
-By default, RxDB will use `crypto.subtle.digest('SHA-256', data)` for hashing. If you need a different hash function or the `crypto.subtle` API is not supported in your JavaScript runtime, you can provide your own hash function instead. A hash function gets a `string`, `ArrayBuffer`, or `Blob` as input and returns a `Promise` that resolves a string. When a `Blob` is received (for attachment digest hashing), convert it to a string or ArrayBuffer before hashing.
+CLA DB uses `crypto.subtle.digest('SHA-256', data)` for hashing by default. If you need a different hash function or the `crypto.subtle` API is not supported in your JavaScript runtime, you can provide your own hash function instead. A hash function gets a `string`, `ArrayBuffer`, or `Blob` as input and returns a `Promise` that resolves a string. When a `Blob` is received (for attachment digest hashing), convert it to a string or ArrayBuffer before hashing.
 
 ```ts
 // example hash function that runs in plain JavaScript
 import { sha256 } from 'ohash';
-import { blobToBase64String } from 'rxdb';
+import { blobToBase64String } from '@clatech/db';
 async function myOwnHashFunction(input: string | ArrayBuffer | Blob) {
     if (typeof Blob !== 'undefined' && input instanceof Blob) {
         input = await blobToBase64String(input);
@@ -363,4 +364,4 @@ If you get the error message `TypeError: Cannot read properties of undefined (re
 ### liveQueryUpdateThrottleTime
 `(optional, default: 0 = disabled)`
 
-Groups write-triggered live query updates to limit how often RxDB re-evaluates queries during write bursts. See [liveQueryUpdateThrottleTime](./rx-query.md#livequeryupdatethrottletime) for full documentation.
+Groups write-triggered live query updates to limit how often CLA DB re-evaluates queries during write bursts. See [liveQueryUpdateThrottleTime](./rx-query.md#livequeryupdatethrottletime) for full documentation.

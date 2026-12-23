@@ -1,7 +1,7 @@
 ---
-title: Svelte RxDB Integration with Stores and Runes
+title: Svelte Integration with CLA DB Stores and Runes
 slug: svelte.html
-description: Learn how to use RxDB in Svelte 5. Render queries with the store syntax, bind results to runes, and write data from your Svelte components.
+description: Use CLA DB with Svelte 5. Render live queries with store syntax, subscribe to results in a rune effect, and write data from your components.
 image: /headers/svelte.jpg
 ---
 
@@ -9,22 +9,16 @@ import {Steps} from '@site/src/components/steps';
 import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 import {Faq, FaqItem} from '@site/src/components/faq';
 
-# <HeadlineWithIcon h1 icon={<img src="/files/icons/svelte.svg" alt="Svelte" />}>Using RxDB with Svelte</HeadlineWithIcon>
+# <HeadlineWithIcon h1 icon={<img src="/files/icons/svelte.svg" alt="Svelte" />}>Using CLA DB with Svelte</HeadlineWithIcon> {#using-rxdb-with-svelte}
 
-RxDB works in **Svelte** without an additional plugin. Each [RxQuery](./rx-query.md) and each [RxDocument](./rx-document.md) exposes an RxJS observable, and Svelte accepts an observable wherever it accepts a store. This means you can prefix an RxDB observable with `$` in a component and Svelte subscribes, re-renders, and unsubscribes for you.
-
-This page shows how to create the [RxDatabase](./rx-database.md), provide it to your components, and read and write data with the store syntax and with Svelte 5 runes. The same code runs in the browser, in [Capacitor](./capacitor-database.md), and in [Tauri apps](./tauri-database.md). Only the [storage](./rx-storage.md) differs between these platforms.
+Use **CLA DB with Svelte 5** to render [live queries](./rx-query.md) without a Svelte-specific database plugin. Pass the [database](./rx-database.md) through Svelte context, then bind query results with store syntax or runes. This guide uses [localStorage](./rx-storage-localstorage.md) for the browser example.
 
 ## General Concept
 
-RxDB is internally reactive and emits changes via RxJS observables. All observables in RxDB are marked with a dollar sign at the end, like `query.$` or `document.name$`.
+CLA DB exposes RxJS observables through properties like `query.$` and `document.name$`. The [Svelte store contract](https://svelte.dev/docs/svelte/stores#Store-contract) accepts subscriptions that return an object with `unsubscribe()`, so you can use these observables as stores.
 
-The [Svelte store contract](https://svelte.dev/docs/svelte/stores#Store-contract) requires an object with a `subscribe()` method and explicitly allows that method to return an object with `unsubscribe()` for interoperability with RxJS. An RxDB observable fulfills this contract. When you write `$todos` in a component, Svelte subscribes to the `todos` observable and ends the subscription when the component is destroyed.
-
-There are two ways to bind RxDB data to a component:
-
-- **Store syntax**: Reference the observable with the `$` prefix. This is the shortest way and needs no cleanup code.
-- **Runes**: Subscribe inside of an `$effect` and write the results into `$state`. Use this when you want to process the results before rendering or when you work in a `.svelte.ts` module.
+- **Store syntax**: If `todos` holds `query.$`, read `$todos` in a component. Svelte handles subscription and cleanup.
+- **Runes**: Subscribe inside an `$effect` and assign the result to `$state.raw()`. Return a cleanup function from the effect.
 
 ## Usage
 
@@ -32,10 +26,10 @@ There are two ways to bind RxDB data to a component:
 
 ### Installation
 
-Install RxDB and RxJS into your Svelte project:
+In an existing Svelte 5 project, install CLA DB and its RxJS peer. The examples use the app's existing `svelte` dependency.
 
 ```bash
-npm install rxdb rxjs
+npm install @clatech/db "rxjs@^7.8.2"
 ```
 
 ### Create the Database
@@ -44,9 +38,9 @@ Create the database in its own module, outside of your components. Components sh
 
 ```ts
 // database.ts
-import { createRxDatabase } from 'rxdb';
-import type { RxCollection, RxDatabase } from 'rxdb';
-import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+import { createRxDatabase } from '@clatech/db';
+import type { RxCollection, RxDatabase } from '@clatech/db';
+import { getRxStorageLocalstorage } from '@clatech/db/plugins/storage-localstorage';
 
 export type TodoDocType = {
     id: string;
@@ -175,7 +169,7 @@ When you want to keep the query results in `$state`, subscribe to the observable
 <!-- TodoListRunes.svelte -->
 <script lang="ts">
     import { getContext } from 'svelte';
-    import type { RxDocument } from 'rxdb';
+    import type { RxDocument } from '@clatech/db';
     import type { MyDatabase, TodoDocType } from './database';
 
     const myDatabase = getContext<MyDatabase>('myDatabase');
@@ -296,7 +290,7 @@ An [RxReplicationState](./replication.md) exposes observables like `active$` and
 ```svelte
 <!-- SyncIndicator.svelte -->
 <script lang="ts">
-    import type { RxReplicationState } from 'rxdb/plugins/replication';
+    import type { RxReplicationState } from '@clatech/db/plugins/replication';
 
     let { replicationState }: {
         replicationState: RxReplicationState<any, any>
@@ -310,36 +304,35 @@ An [RxReplicationState](./replication.md) exposes observables like `active$` and
 
 ## SvelteKit and Server-Side Rendering
 
-The browser storages of RxDB need APIs like IndexedDB or localStorage, which do not exist on the server. In a SvelteKit app, create the database only in the browser, for example inside of `onMount()`, or disable server-side rendering for the routes that use RxDB with `export const ssr = false`.
+The example uses the browser's `localStorage`. In a SvelteKit app, initialize this database only in the browser, for example inside `onMount()`, and render database-backed components once it is ready. If the whole route is client-only, you can set `export const ssr = false` for that route.
 
 ## FAQ
 
 <Faq>
-<FaqItem question="Does RxDB work with Svelte 5 and runes?">
+<FaqItem question="Does CLA DB work with Svelte 5 and runes?">
 
-Yes. **[RxDB](./rx-database.md)** observables work with the `$` store syntax in Svelte 5 components, and you can also subscribe inside of an `$effect` and write the results into `$state.raw()`. The RxDB Svelte example runs on Svelte 5.
-
-</FaqItem>
-<FaqItem question="Do I need a plugin to use RxDB with Svelte?">
-
-No. Svelte accepts RxJS observables as stores, so the observables of an **[RxQuery](./rx-query.md)** or an RxDocument can be used directly with the `$` prefix. There is no Svelte-specific RxDB package to install.
+Yes. **[CLA DB](./rx-database.md)** query observables work with the `$` store syntax. You can also subscribe inside an `$effect` and assign the results to `$state.raw()`.
 
 </FaqItem>
-<FaqItem question="Do I have to unsubscribe from RxDB queries in Svelte components?">
+<FaqItem question="Do I need a plugin to use CLA DB with Svelte?">
+
+No. Svelte accepts RxJS observables as stores, so the observables of an **[RxQuery](./rx-query.md)** or an RxDocument can be used directly with the `$` prefix. You do not need a Svelte-specific package for CLA DB.
+
+</FaqItem>
+<FaqItem question="Do I have to unsubscribe from CLA DB queries in Svelte components?">
 
 No, not when you use the `$` store syntax. Svelte subscribes when the component is created and unsubscribes when it is destroyed. You only have to unsubscribe yourself when you call `.subscribe()` on an observable, which is done by returning a cleanup function from the `$effect`.
 
 </FaqItem>
-<FaqItem question="Which RxDB storage should I use in Svelte?">
+<FaqItem question="Can I use browser storage with CLA DB in Svelte?">
 
-For a quick start in the browser use the **[localStorage RxStorage](./rx-storage-localstorage.md)**. For bigger datasets use the [IndexedDB RxStorage](./rx-storage-indexeddb.md) or the [OPFS RxStorage](./rx-storage-opfs.md). In Capacitor and Tauri apps the [SQLite RxStorage](./rx-storage-sqlite.md) is the recommended choice.
+Yes. For a small browser app, start with [localStorage](./rx-storage-localstorage.md) as shown above. If you want to use IndexedDB, choose the included [Dexie storage](./rx-storage-dexie.md). For other runtimes, choose a [storage adapter](./rx-storage.md) supported by your environment.
 
 </FaqItem>
 </Faq>
 
 ## Follow Up
 
-- The [RxDB Svelte example](https://github.com/pubkey/rxdb/tree/master/examples/svelte) contains a full note-taking application that runs on Svelte 5.
-- Read how [signals and custom reactivity](./reactivity.md) work in RxDB when you want to use a different reactive primitive.
-- RxDB also has integrations for [React](./react.md), [Angular](./angular.md), and [Vue](./vue.md).
-- Start with the [RxDB Quickstart](./quickstart.md).
+- The [upstream RxDB Svelte example](https://github.com/pubkey/rxdb/tree/master/examples/svelte) uses `rxdb` in a Svelte 5 note-taking app. Use the imports on this page for a CLA DB app.
+- Read about [custom reactivity](./reactivity.md) if you need a different reactive primitive.
+- Read the CLA DB guides for [React](./react.md), [Angular](./angular.md), and [Vue](./vue.md), or start with the [CLA DB Quickstart](./quickstart.md).

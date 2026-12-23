@@ -1,7 +1,7 @@
 ---
-title: Vue RxDB Integration with Refs and the Composition API
+title: Vue Integration with CLA DB and the Composition API
 slug: vue.html
-description: Learn how to use RxDB in Vue 3. Provide the database with a plugin, render queries as Vue refs, and write data from components with the Composition API.
+description: Use CLA DB with Vue 3. Provide the database with a Vue plugin, render live query results as refs, and write data from Composition API components.
 image: /headers/vue.jpg
 ---
 
@@ -9,17 +9,15 @@ import {Steps} from '@site/src/components/steps';
 import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 import {Faq, FaqItem} from '@site/src/components/faq';
 
-# <HeadlineWithIcon h1 icon={<img src="/files/icons/vuejs.svg" alt="Vue.js" />}>Using RxDB with Vue</HeadlineWithIcon>
+# <HeadlineWithIcon h1 icon={<img src="/files/icons/vuejs.svg" alt="Vue.js" />}>Using CLA DB with Vue</HeadlineWithIcon> {#using-rxdb-with-vue}
 
-RxDB integrates into **Vue** through the `reactivity-vue` plugin. The plugin converts the observables of each [RxQuery](./rx-query.md) and each [RxDocument](./rx-document.md) into Vue refs, so that you can use them in a template like any other reactive state.
-
-This page shows how to create the [RxDatabase](./rx-database.md), provide it to your components with a Vue plugin, and read and write data with the Composition API. The same code runs in the browser, in [Electron](./electron-database.md), and in [Capacitor](./capacitor-database.md) apps. Only the [storage](./rx-storage.md) differs between these platforms.
+Use **CLA DB with Vue 3** to render [live queries](./rx-query.md) as refs. Create a [database](./rx-database.md) with the `reactivity-vue` plugin, then provide it to components through a Vue plugin. This guide uses [localStorage](./rx-storage-localstorage.md) for the browser example.
 
 ## General Concept
 
-RxDB is internally reactive and emits changes via RxJS observables. Vue tracks changes through refs. The `reactivity-vue` plugin bridges these two models: reactive values that are accessed with a double dollar sign like `query.$$` or `document.name$$` return a Vue [shallowRef](https://vuejs.org/api/reactivity-advanced.html#shallowref) instead of an observable.
+The `reactivity-vue` plugin turns RxJS observables into Vue [shallow refs](https://vuejs.org/api/reactivity-advanced.html#shallowref). Use `query.$$` for a ref with the query result or `document.name$$` for a ref with a [document](./rx-document.md) field.
 
-The ref subscribes to the observable when it is created and unsubscribes when the current effect scope is disposed. This means you have to access `$$` inside of `setup()` or `<script setup>`, where Vue ties the subscription to the lifetime of the component.
+Read `$$` inside `setup()` or `<script setup>`. This gives the plugin an active Vue effect scope in which to register subscription cleanup.
 
 ## Usage
 
@@ -27,10 +25,10 @@ The ref subscribes to the observable when it is created and unsubscribes when th
 
 ### Installation
 
-Install RxDB and RxJS into your Vue project:
+In an existing Vue 3 project, install CLA DB and its RxJS peer. The reactivity plugin uses the app's existing `vue` dependency.
 
 ```bash
-npm install rxdb rxjs
+npm install @clatech/db "rxjs@^7.8.2"
 ```
 
 ### Create the Database
@@ -41,11 +39,11 @@ Create the database outside of your components and set `VueRxReactivityFactory` 
 // database.ts
 import { inject } from 'vue';
 import type { Plugin } from 'vue';
-import { createRxDatabase } from 'rxdb';
-import type { RxCollection, RxDatabase } from 'rxdb';
-import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
-import { VueRxReactivityFactory } from 'rxdb/plugins/reactivity-vue';
-import type { VueRefReactivityLambda } from 'rxdb/plugins/reactivity-vue';
+import { createRxDatabase } from '@clatech/db';
+import type { RxCollection, RxDatabase } from '@clatech/db';
+import { getRxStorageLocalstorage } from '@clatech/db/plugins/storage-localstorage';
+import { VueRxReactivityFactory } from '@clatech/db/plugins/reactivity-vue';
+import type { VueRefReactivityLambda } from '@clatech/db/plugins/reactivity-vue';
 
 export type TodoDocType = {
     id: string;
@@ -252,7 +250,7 @@ The reactivity plugin is optional. Each reactive value also has a single dollar 
 ```html
 <script setup lang="ts">
 import { shallowRef, onUnmounted } from 'vue';
-import type { RxDocument } from 'rxdb';
+import type { RxDocument } from '@clatech/db';
 import { useDatabase } from './database';
 import type { TodoDocType } from './database';
 
@@ -274,32 +272,31 @@ The same pattern works for the observables of an [RxReplicationState](./replicat
 ## FAQ
 
 <Faq>
-<FaqItem question="Does RxDB work with Vue 3 and the Composition API?">
+<FaqItem question="Does CLA DB work with Vue 3 and the Composition API?">
 
-Yes. The `reactivity-vue` plugin of **[RxDB](./rx-database.md)** returns Vue refs for queries, documents, and document fields. You access them with the double dollar sign inside of `<script setup>`, for example `collection.find().$$`, and use them in the template like any other ref.
+Yes. The `reactivity-vue` plugin in **[CLA DB](./rx-database.md)** returns Vue refs for queries, documents, and document fields. You access them with the double dollar sign inside of `<script setup>`, for example `collection.find().$$`, and use them in the template like any other ref.
 
 </FaqItem>
-<FaqItem question="Do I have to unsubscribe from RxDB queries in Vue components?">
+<FaqItem question="Do I have to unsubscribe from CLA DB queries in Vue components?">
 
 No, not when you use the `$$` refs of the **[reactivity plugin](./reactivity.md)**. The plugin registers the cleanup with `onScopeDispose()`, so the subscription ends when the component is unmounted. You only have to unsubscribe yourself when you call `.subscribe()` on an observable.
 
 </FaqItem>
-<FaqItem question="Can I use RxDB together with Pinia?">
+<FaqItem question="Can I use CLA DB together with Pinia?">
 
-Yes. Pinia and **[RxDB](./rx-database.md)** solve different problems. Keep persistent data in RxDB collections and query it with refs, and use Pinia for temporary UI state like the selected tab or an open dialog. Do not copy query results into a Pinia store, because the RxDB refs are already reactive.
+Yes. Keep persistent data in **[CLA DB](./rx-database.md)** and temporary UI state, like the selected tab, in Pinia. Read query refs directly in your components instead of copying their results into a Pinia store.
 
 </FaqItem>
-<FaqItem question="Which RxDB storage should I use in Vue?">
+<FaqItem question="Can I use browser storage with CLA DB in Vue?">
 
-For a quick start in the browser use the **[localStorage RxStorage](./rx-storage-localstorage.md)**. For bigger datasets use the [IndexedDB RxStorage](./rx-storage-indexeddb.md) or the [OPFS RxStorage](./rx-storage-opfs.md). In Capacitor and Electron apps the [SQLite RxStorage](./rx-storage-sqlite.md) is the recommended choice.
+Yes. For a small browser app, start with [localStorage](./rx-storage-localstorage.md) as shown above. If you want to use IndexedDB, choose the included [Dexie storage](./rx-storage-dexie.md). For other runtimes, choose a [storage adapter](./rx-storage.md) supported by your environment.
 
 </FaqItem>
 </Faq>
 
 ## Follow Up
 
-- The [RxDB Vue example](https://github.com/pubkey/rxdb/tree/master/examples/vue) contains a full application with the database plugin, live queries, and replication.
-- Read how [signals and custom reactivity](./reactivity.md) work in RxDB.
-- Learn why RxDB fits Vue apps in the [Vue database article](./articles/vue-database.md) and how it compares to plain IndexedDB in [IndexedDB in Vue](./articles/vue-indexeddb.md).
-- RxDB also has integrations for [React](./react.md), [Angular](./angular.md), and [Svelte](./svelte.md).
-- Start with the [RxDB Quickstart](./quickstart.md).
+- The [upstream RxDB Vue example](https://github.com/pubkey/rxdb/tree/master/examples/vue) uses `rxdb` to demonstrate a database plugin, live queries, and replication. Use the imports on this page for a CLA DB app.
+- Read how [signals and custom reactivity](./reactivity.md) work in CLA DB.
+- The [Vue database article](./articles/vue-database.md) and [IndexedDB in Vue](./articles/vue-indexeddb.md) discuss RxDB and browser storage from the upstream project's perspective.
+- Read the CLA DB guides for [React](./react.md), [Angular](./angular.md), and [Svelte](./svelte.md), or start with the [CLA DB Quickstart](./quickstart.md).
