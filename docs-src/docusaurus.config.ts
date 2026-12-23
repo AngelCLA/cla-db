@@ -97,18 +97,20 @@ const config: Config = {
                 'downloadUrl': 'https://www.npmjs.com/package/@clatech/db',
                 'softwareHelp': {
                     '@type': 'CreativeWork',
-                    'url': 'https://db.claangel.site/quickstart.html',
+                    // CLA-DB: serve docs under /docs/ref/.
+                    'url': 'https://db.claangel.site/docs/ref/quickstart.html',
                 },
                 'offers': {
                     '@type': 'Offer',
                     'price': '0',
                     'priceCurrency': 'USD',
                 },
+                // CLA-DB: logo is served under /docs/ref/.
                 'author': {
                     '@type': 'Organization',
                     'name': 'CLA DB',
                     'url': 'https://db.claangel.site',
-                    'logo': 'https://db.claangel.site/files/logo/cla-db-mark.svg',
+                    'logo': 'https://db.claangel.site/docs/ref/files/logo/cla-db-mark.svg',
                     'sameAs': [
                         'https://github.com/AngelCLA/cla-db',
                         'https://www.npmjs.com/package/@clatech/db',
@@ -127,7 +129,8 @@ const config: Config = {
                         '@id': 'https://db.claangel.site/#organization',
                         'name': 'CLA DB',
                         'url': 'https://db.claangel.site',
-                        'logo': 'https://db.claangel.site/files/logo/cla-db-mark.svg',
+                        // CLA-DB: logo is served under /docs/ref/.
+                        'logo': 'https://db.claangel.site/docs/ref/files/logo/cla-db-mark.svg',
                         'sameAs': [
                             'https://github.com/AngelCLA/cla-db',
                             'https://www.npmjs.com/package/@clatech/db',
@@ -150,7 +153,9 @@ const config: Config = {
     url: 'https://db.claangel.site',
     // Set the /<baseUrl>/ pathname under which your site is served
     // For GitHub pages deployment, it is often '/<projectName>/'
-    baseUrl: '/',
+    // CLA-DB: mount the reference docs under /docs/ref/ so the Spanish guide
+    // can live at /docs. Configurable via DOCS_BASE_URL for previews.
+    baseUrl: process.env.DOCS_BASE_URL || '/docs/ref/',
 
     // GitHub pages deployment config.
     // If you aren't using GitHub pages, you don't need these.
@@ -250,9 +255,9 @@ Website: https://db.claangel.site
 Upstream project: RxDB, https://rxdb.info. These pages document the RxDB API that CLA DB preserves; the upstream documentation remains authoritative for upstream-specific questions.
 
 Topic-specific documentation files:
-- [Core API](https://db.claangel.site/llms-api.txt): RxDatabase, RxSchema, RxCollection, RxDocument, RxQuery
-- [Storages](https://db.claangel.site/llms-storages.txt): RxStorage layer, all storage backends and wrappers
-- [Replication](https://db.claangel.site/llms-replication.txt): Sync engine, HTTP, GraphQL, WebSocket, CouchDB, Firestore, Supabase, WebRTC P2P`,
+- [Core API](https://db.claangel.site/docs/ref/llms-api.txt): RxDatabase, RxSchema, RxCollection, RxDocument, RxQuery
+- [Storages](https://db.claangel.site/docs/ref/llms-storages.txt): RxStorage layer, all storage backends and wrappers
+- [Replication](https://db.claangel.site/docs/ref/llms-replication.txt): Sync engine, HTTP, GraphQL, WebSocket, CouchDB, Firestore, Supabase, WebRTC P2P`,
                 excludeImports: false,
                 removeDuplicateHeadings: true,
                 generateMarkdownFiles: true,
@@ -557,8 +562,9 @@ Topic-specific documentation files:
             { name: 'keywords', content: 'CLA DB, RxDB, JavaScript database, local-first, offline-first, reactive database, NoSQL, real-time sync, browser database, IndexedDB, TypeScript' },
             { property: 'og:type', content: 'website' },
             { name: 'twitter:card', content: 'summary_large_image' },
-            { property: 'og:image', content: 'https://db.claangel.site/img/cla-db-social-card.png' },
-            { name: 'twitter:image', content: 'https://db.claangel.site/img/cla-db-social-card.png' },
+            // CLA-DB: social card is served under /docs/ref/.
+            { property: 'og:image', content: 'https://db.claangel.site/docs/ref/img/cla-db-social-card.png' },
+            { name: 'twitter:image', content: 'https://db.claangel.site/docs/ref/img/cla-db-social-card.png' },
         ],
         colorMode: {
             defaultMode: 'dark',
@@ -578,21 +584,25 @@ Topic-specific documentation files:
             },
             items: [
                 {
+                    // CLA-DB: internal docs links must be prefixed with baseUrl.
                     href: '/overview.html',
                     label: 'Docs',
-                    position: 'left'
+                    position: 'left',
+                    prependBaseUrlToHref: true,
                 },
                 {
                     href: '/replication.html',
                     label: 'Sync',
                     position: 'left',
-                    dropdown: 'sync'
+                    dropdown: 'sync',
+                    prependBaseUrlToHref: true,
                 },
                 {
                     href: '/rx-storage.html',
                     label: 'Storages',
                     position: 'left',
-                    dropdown: 'storages'
+                    dropdown: 'storages',
+                    prependBaseUrlToHref: true,
                 },
                 {
                     href: 'https://github.com/AngelCLA/cla-db',
@@ -604,6 +614,14 @@ Topic-specific documentation files:
                     href: 'https://www.npmjs.com/package/@clatech/db',
                     target: '_blank',
                     label: 'npm',
+                    position: 'right',
+                },
+                // CLA-DB: link back to the Spanish guide at /docs, outside baseUrl.
+                // Docusaurus Link prepends baseUrl to href values, so use a raw html
+                // item to keep the href exactly /docs.
+                {
+                    type: 'html',
+                    value: '<a href="/docs" class="navbar__item navbar__link">Guía (ES)</a>',
                     position: 'right',
                 },
             ],

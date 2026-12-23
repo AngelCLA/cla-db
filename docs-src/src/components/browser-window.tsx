@@ -1,4 +1,5 @@
 import React, { ReactNode } from 'react';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 
 /**
  * Frame that looks like a browser window around its children.
@@ -12,6 +13,8 @@ export function BrowserWindow(props: {
     children?: ReactNode;
 }) {
     const opacity = props.opacity ? props.opacity : 1;
+    // CLA-DB: resolve the logo against baseUrl so it works under /docs/ref/.
+    const logoUrl = useBaseUrl('/files/logo/logo_text.svg');
     const dot = (color: string) => <span style={{
         height: 12,
         width: 12,
@@ -60,7 +63,7 @@ export function BrowserWindow(props: {
                 props.iconUrl ? <img src={props.iconUrl} style={{ position: 'absolute', height: 35, left: 8, top: -42 }} alt={props.iconAlt} /> : null
             }
             <img
-                src="/files/logo/logo_text.svg"
+                src={logoUrl}
                 className="hero-img"
                 style={{ display: 'block', width: '100%', maxWidth: 360, boxSizing: 'border-box', padding: '40px 10%', margin: '0 auto' }}
                 alt="RxDB logo"

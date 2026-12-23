@@ -2,14 +2,22 @@ import BrowserIcon from '@site/static/files/icons/browser.svg';
 import MobileIcon from '@site/static/files/icons/mobile.svg';
 import DesktopIcon from '@site/static/files/icons/desktop.svg';
 import ServerIcon from '@site/static/files/icons/server.svg';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import { replicationLinks } from './replication-links';
 import { useState } from 'react';
 import { iconAlt } from './icon-alt';
+
+// CLA-DB: helper to prefix internal paths with baseUrl for /docs/ref/.
+function useInternalUrl(href: string): string {
+    const resolved = useBaseUrl(href);
+    return href.startsWith('/') ? resolved : href;
+}
 
 
 export function NavbarDropdownSyncList() {
     return <div className="dropdown-content-sync-integrations">
         {replicationLinks.map((item) => (
+            // CLA-DB: SyncTag resolves internal hrefs against baseUrl.
             <SyncTag img={item.iconUrl} href={item.url} key={item.label}>{item.label}</SyncTag>
         ))}
         <div className='clear'></div>
@@ -17,12 +25,21 @@ export function NavbarDropdownSyncList() {
 }
 
 export function NavbarDropdown(props: { which: 'sync' | 'storages'; }) {
+    // CLA-DB: resolve internal docs paths against baseUrl.
+    const replicationUrl = useBaseUrl('/replication.html');
+    const localStorageUrl = useInternalUrl('/rx-storage-localstorage.html');
+    const dexieUrl = useInternalUrl('/rx-storage-dexie.html');
+    const memoryUrl = useInternalUrl('/rx-storage-memory.html');
+    const sqliteUrl = useInternalUrl('/rx-storage-sqlite.html');
+    const mongoDbUrl = useInternalUrl('/rx-storage-mongodb.html');
+    const denoKvUrl = useInternalUrl('/rx-storage-denokv.html');
+    const foundationDbUrl = useInternalUrl('/rx-storage-foundationdb.html');
     switch (props.which) {
         case 'sync':
             return <div className="dropdown-content dropdown-content-sync" >
                 <a
                     className="dropdown-content-sync-title"
-                    href="/replication.html"
+                    href={replicationUrl}
                 >
                     <div className="dropdown-content-sync-card">
                         <span
@@ -51,15 +68,15 @@ export function NavbarDropdown(props: { which: 'sync' | 'storages'; }) {
                             links: [
                                 // CLA-DB: hide upstream Premium-only storages (IndexedDB, OPFS).
                                 {
-                                    href: '/rx-storage-localstorage.html',
+                                    href: localStorageUrl,
                                     text: 'LocalStorage'
                                 },
                                 {
-                                    href: '/rx-storage-dexie.html',
+                                    href: dexieUrl,
                                     text: 'Dexie.js'
                                 },
                                 {
-                                    href: '/rx-storage-memory.html',
+                                    href: memoryUrl,
                                     text: 'Memory'
                                 },
                             ]
@@ -71,11 +88,11 @@ export function NavbarDropdown(props: { which: 'sync' | 'storages'; }) {
                             links: [
                                 // CLA-DB: hide upstream Premium-only storages (Expo Filesystem, IndexedDB, OPFS).
                                 {
-                                    href: '/rx-storage-sqlite.html',
+                                    href: sqliteUrl,
                                     text: 'SQLite'
                                 },
                                 {
-                                    href: '/rx-storage-memory.html',
+                                    href: memoryUrl,
                                     text: 'Memory'
                                 },
                             ]
@@ -87,11 +104,11 @@ export function NavbarDropdown(props: { which: 'sync' | 'storages'; }) {
                             links: [
                                 // CLA-DB: hide upstream Premium-only storage (Node Filesystem).
                                 {
-                                    href: '/rx-storage-sqlite.html',
+                                    href: sqliteUrl,
                                     text: 'SQLite'
                                 },
                                 {
-                                    href: '/rx-storage-memory.html',
+                                    href: memoryUrl,
                                     text: 'Memory'
                                 }
                             ]
@@ -103,22 +120,22 @@ export function NavbarDropdown(props: { which: 'sync' | 'storages'; }) {
                             links: [
                                 // CLA-DB: hide upstream Premium-only storage (Node Filesystem).
                                 {
-                                    href: '/rx-storage-sqlite.html',
+                                    href: sqliteUrl,
                                     text: 'SQLite'
                                 },
                                 {
-                                    href: '/rx-storage-mongodb.html',
+                                    href: mongoDbUrl,
                                     text: 'MongoDB'
                                 },
                                 {
-                                    href: '/rx-storage-denokv.html',
+                                    href: denoKvUrl,
                                     text: 'DenoKV'
                                 }, {
-                                    href: '/rx-storage-foundationdb.html',
+                                    href: foundationDbUrl,
                                     text: 'FoundationDB'
                                 },
                                 {
-                                    href: '/rx-storage-memory.html',
+                                    href: memoryUrl,
                                     text: 'Memory'
                                 },
                             ]
@@ -172,10 +189,11 @@ export function SyncTag(props: {
 }) {
     const hasImg = !!props.img;
     const [hovered, setHovered] = useState(false);
+    const href = useInternalUrl(props.href);
 
     return (
         <a
-            href={props.href}
+            href={href}
             style={{
                 display: 'inline-flex',
                 alignItems: 'center',

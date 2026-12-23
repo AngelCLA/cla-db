@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import { iconAlt } from './icon-alt';
 
 export function Tag(props: {
@@ -10,6 +11,11 @@ export function Tag(props: {
 }) {
     const hasImg = !!props.img;
     const [hovered, setHovered] = useState(false);
+    // CLA-DB: resolve internal image paths against baseUrl for /docs/ref/.
+    const resolvedImg = useBaseUrl(typeof props.img === 'string' ? props.img : '');
+    const imgSrc = typeof props.img === 'string' && props.img.startsWith('/')
+        ? resolvedImg
+        : props.img;
 
     return (
         <div
@@ -45,12 +51,12 @@ export function Tag(props: {
             onMouseLeave={() => setHovered(false)}
         >
             {hasImg &&
-                (typeof props.img === 'string' ? (
+                (typeof imgSrc === 'string' ? (
                     <img
                         draggable={false}
-                        src={props.img}
+                        src={imgSrc}
                         loading="lazy"
-                        alt={iconAlt(props.img)}
+                        alt={iconAlt(typeof props.img === 'string' ? props.img : imgSrc)}
                         aria-hidden
                         className={props.wideMode ? 'margin-right-8' : 'margin-right-6-8'}
                         style={{
@@ -77,7 +83,7 @@ export function Tag(props: {
                             transition: 'filter 0.2s ease-in-out',
                         }}
                     >
-                        {props.img}
+                        {imgSrc}
                     </span>
                 ))}
 

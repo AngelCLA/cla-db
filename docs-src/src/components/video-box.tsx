@@ -1,4 +1,5 @@
 import { CSSProperties, useEffect, useRef, useState } from 'react';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import { triggerTrackingEvent } from './trigger-event';
 import { VideoPlayButton } from './video-button';
 import { Modal } from './modal';
@@ -148,15 +149,29 @@ const styles: Record<string, CSSProperties> = {
 /**
  * Sharp SVG versions of video thumbnails. Videos without an entry use
  * the JPEG that the docs build downloads from YouTube.
+ * CLA-DB: paths are raw and resolved with useBaseUrl so they work under /docs/ref/.
  */
 const VIDEO_TEASERS: { [videoId: string]: string; } = {
     tj7AaDDHv2g: '/files/video-teasers/tj7AaDDHv2g.svg',
 };
 
+/**
+ * Resolves a video thumbnail path against baseUrl. External URLs are returned unchanged.
+ * Returns both a relative (for the <img>) and absolute (for JSON-LD) URL.
+ */
+function useVideoThumbnailUrls(videoId: string, thumbnail?: string) {
+    const rawPath = thumbnail ?? (VIDEO_TEASERS[videoId] ?? `/files/video-thumbnails/${videoId}.jpg`);
+    const relativeUrl = useBaseUrl(rawPath);
+    const absoluteUrl = useBaseUrl(rawPath, { absolute: true });
+    return { relativeUrl, absoluteUrl };
+}
+
 export function VideoBox({ videoId, title, duration, startAt, dark, description, uploadDate, language, hideTitle, size, thumbnail, onOpen, className }: VideoBoxProps) {
     const large = size === 'large';
     const [isHovered, setIsHovered] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
+    // CLA-DB: resolve the thumbnail against baseUrl so it works under /docs/ref/.
+    const { relativeUrl: thumbnailUrl, absoluteUrl: absoluteThumbnailUrl } = useVideoThumbnailUrls(videoId, thumbnail);
 
     const isoDuration = toIsoDuration(duration);
     if (!uploadDate) {
@@ -172,7 +187,8 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
         '@type': 'VideoObject',
         name: title,
         description: description || title,
-        thumbnailUrl: `https://rxdb.info/files/video-thumbnails/${videoId}.jpg`,
+        // CLA-DB: use an absolute URL that includes /docs/ref/.
+        thumbnailUrl: absoluteThumbnailUrl,
         contentUrl: `https://www.youtube.com/watch?v=${videoId}`,
         embedUrl: `https://www.youtube.com/embed/${videoId}`,
         ...(isoDuration ? { duration: isoDuration } : {}),
@@ -221,8 +237,9 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
                          * scripts/docs-download-video-thumbnails.mjs and served
                          * from the docs host itself, because the YouTube CDN
                          * (i3.ytimg.com) is blocked in China.
+                         * CLA-DB: resolved through useBaseUrl for /docs/ref/.
                          */
-                        src={thumbnail ?? VIDEO_TEASERS[videoId] ?? `/files/video-thumbnails/${videoId}.jpg`}
+                        src={thumbnailUrl}
                         alt={title}
                         style={{
                             ...styles.thumbnail,

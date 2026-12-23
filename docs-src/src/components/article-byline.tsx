@@ -57,6 +57,8 @@ export function ArticleByline(props: ArticleBylineProps) {
     const pageUrl = siteConfig.url + metadata.permalink;
     const imagePath = (frontMatter as { image?: string; }).image;
     const imageUrl = useBaseUrl(imagePath ?? '', { absolute: true });
+    // CLA-DB: resolve the author avatar against baseUrl for /docs/ref/.
+    const avatarUrl = useBaseUrl(ARTICLE_AUTHOR.avatar);
 
     const published = props.published;
     const modified = props.modified ?? published;
@@ -107,7 +109,7 @@ export function ArticleByline(props: ArticleBylineProps) {
             <div className="article-byline">
                 <img
                     className="article-byline-avatar"
-                    src={ARTICLE_AUTHOR.avatar}
+                    src={avatarUrl}
                     alt={ARTICLE_AUTHOR.name}
                     width={44}
                     height={44}

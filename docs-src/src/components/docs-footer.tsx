@@ -1,5 +1,6 @@
 import type { WrapperProps } from '@docusaurus/types';
 import type LayoutType from '@theme/DocItem/Layout';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import { useState } from 'react';
 import { triggerTrackingEvent } from './trigger-event';
 import { lastOfArray } from '../../../plugins/core';
@@ -89,21 +90,25 @@ export function DocsFooter(props: Props) {
         setVoted(true);
     }
 
+    // CLA-DB: resolve internal asset/link paths against baseUrl for /docs/ref/.
+    const thumbsUpUrl = useBaseUrl('/img/thumbs-up-white.svg');
+    const chatUrl = useBaseUrl('/chat/');
+    const discordLogoUrl = useBaseUrl('/img/community-links/discord-logo.svg');
     return <ul style={styles.ul}>
         {!voted ?
             <li style={styles.li}>
                 Was this page helpful?
                 <div style={styles.vote}>
-                    <img src="/img/thumbs-up-white.svg" alt="Thumbs up" loading="lazy" width="14" height="14" onClick={() => vote('up')} />
+                    <img src={thumbsUpUrl} alt="Thumbs up" loading="lazy" width="14" height="14" onClick={() => vote('up')} />
                 </div>
                 <div style={{ ...styles.vote, ...styles.down }}>
-                    <img src="/img/thumbs-up-white.svg" alt="Thumbs down" loading="lazy" width="14" height="14" onClick={() => vote('down')} />
+                    <img src={thumbsUpUrl} alt="Thumbs down" loading="lazy" width="14" height="14" onClick={() => vote('down')} />
                 </div>
             </li> : <li style={styles.li}>Thank you for your vote! <div style={styles.heart}>&#x2665;</div></li>
         }
         <li>
-            <a href="/chat/" target="_blank" style={styles.a}>
-                <img src="/img/community-links/discord-logo.svg" alt="Discord" width="22" height="18" style={styles.img} loading="lazy" />
+            <a href={chatUrl} target="_blank" style={styles.a}>
+                <img src={discordLogoUrl} alt="Discord" width="22" height="18" style={styles.img} loading="lazy" />
                 Ask a question on the forums about {showTitle}
             </a>
         </li>
