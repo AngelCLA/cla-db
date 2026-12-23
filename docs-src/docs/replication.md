@@ -1,7 +1,7 @@
 ---
-title: RxDB realtime Sync Engine for Local-First Apps
+title: CLA DB Sync Engine - Replication for Local-First Apps
 slug: replication.html
-description: Learn how the RxDB Sync Engine replicates data between clients and any backend in realtime, how it works offline, and how conflicts are resolved.
+description: Replicate CLA DB collections in realtime. Learn how the Sync Engine pushes and pulls documents, resumes after a disconnect, and resolves conflicts.
 image: /headers/replication.jpg
 ---
 
@@ -10,14 +10,11 @@ import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 import {DocsAnimation} from '@site/src/components/docs-animation';
 import {ReplicationPushPull} from '@site/src/components/animations/replication-push-pull';
 
-# <HeadlineWithIcon h1 icon={<IconGear />}>RxDB's realtime Sync Engine for Local-First Apps</HeadlineWithIcon>
+# <HeadlineWithIcon h1 icon={<IconGear />}>CLA DB Sync Engine</HeadlineWithIcon> {#rxdbs-realtime-sync-engine-for-local-first-apps}
 
-The **RxDB Sync Engine** is the replication protocol of [RxDB](https://rxdb.info/). It syncs the database state in **realtime** between the clients and the server: writes on the client are pushed to the backend, and changes from the backend are pulled to the client.
+The **CLA DB Sync Engine** replicates [collections](./rx-collection.md) between a client and a backend using the protocol inherited from [upstream RxDB](https://rxdb.info/replication.html). The client pushes local writes to the backend and pulls changes from it. When the client is [offline](./offline-first.md), reads and writes continue against the [local database](./rx-database.md). Replication resumes when the connection returns.
 
-The backend server does not have to be an RxDB instance; you can build a replication with **any infrastructure**.
-For example you can replicate with a [custom GraphQL endpoint](./replication-graphql.md) or an [HTTP server](./replication-http.md) on top of a PostgreSQL or MongoDB database.
-
-The replication is made to support the [Local-First](./articles/local-first-future.md) paradigm, so that when the client goes [offline](./offline-first.md), the RxDB [database](./rx-database.md) can still read and write [locally](./articles/local-database.md) and will continue the replication when the client goes online again.
+The backend does not need to run CLA DB. You can expose a [GraphQL endpoint](./replication-graphql.md) or provide pull and push handlers for [HTTP endpoints](#start-a-replication) in front of a database such as PostgreSQL or MongoDB.
 
 This page explains how the Sync Engine works. The options to start a replication are documented on the [replicateRxCollection()](./replicate-rx-collection.md) page, and the methods and observables of a running replication are on the [RxReplicationState](./rx-replication-state.md) page.
 
@@ -27,21 +24,21 @@ This page explains how the Sync Engine works. The options to start a replication
 
 ## Design Decisions of the Sync Engine
 
-In contrast to other (server-side) database replication protocols, the RxDB Sync Engine was designed with these goals in mind:
+The Sync Engine keeps replication logic on the client. The backend exposes changes and accepts writes.
 
 - **Easy to Understand**: The sync engine works in a simple "git-like" way that is easy to understand for an average developer. You only have to understand how two simple endpoints work, one to pull and one to push changes. A third endpoint that streams changes is optional and adds realtime updates.
-- **Complex Parts are in RxDB, not in the Backend**: The complex parts of the Sync Engine, like [conflict handling](./transactions-conflicts-revisions.md#replication-conflicts) or offline-online switches, are implemented inside of RxDB itself. This makes creating a compatible backend very easy.
-- **Compatible with any Backend**: Because the complex parts are in RxDB, the backend can be "dumb" which makes the protocol compatible to almost every backend. No matter if you use PostgreSQL, MongoDB or anything else.
-- **Performance is optimized for Client Devices and Browsers**: By grouping updates and fetches into batches, it is faster to transfer and easier to compress. Client devices and browsers can also process this data faster, for example running `JSON.parse()` on a chunk of data is faster than calling it once per row. Same goes for how client side storage like [IndexedDB](./rx-storage-indexeddb.md) or [OPFS](./rx-storage-opfs.md) works where writing data in bulks is faster.
+- **Client-Side Conflict Handling**: The client runs the [conflict handler](./transactions-conflicts-revisions.md#replication-conflicts) and retries after a disconnect.
+- **Backend Independence**: The server implements the pull and push contracts on top of its existing data store.
+- **Performance is optimized for Client Devices and Browsers**: By grouping updates and fetches into batches, it is faster to transfer and easier to compress. Client devices and browsers can also process this data faster, for example running `JSON.parse()` on a chunk of data is faster than calling it once per row. The same applies to client-side storage such as [Dexie](./rx-storage.md#dexiejs), which can write documents in batches.
 - **Offline-First Support**: By incorporating conflict handling at the client side, the protocol fully supports [offline-first apps](./offline-first.md). Users can continue making changes while offline, and those updates will sync seamlessly once a connection is reestablished - all without risking data loss or having undefined behavior.
-- **Multi-Tab Support**: When RxDB is used in a browser and multiple tabs of the same application are opened, only exactly one runs the replication at any given time. This reduces client- and backend resources.
+- **Multi-Tab Support**: With [leader election enabled](#multi-tab-support), only one instance runs the replication. This reduces duplicate requests.
 
 
 ## The Sync Engine on the document level
 
 On the [RxDocument](./rx-document.md) level, the replication works like git, where the fork/client contains all new writes and must be merged with the master/server before it can push its new state to the master/server.
 
-<p align="center"><img src="./files/replication-document-level.svg" alt="RxDB replication on the document level" width="780" /></p>
+<p align="center"><img src="./files/replication-document-level.svg" alt="Replication on the document level" width="780" /></p>
 
 - The client pulls the latest state `B` from the master.
 - The client does some changes `C+D`.
@@ -61,7 +58,7 @@ The server **must** implement the following methods to be compatible with the re
 - **pullStream** an observable that emits batches of all master writes and the latest checkpoint of the write batches.
 
 
-<p align="center"><img src="./files/replication-transfer-level.svg" alt="RxDB replication on the transfer level with pullHandler, pushHandler and pullStream" width="780" /></p>
+<p align="center"><img src="./files/replication-transfer-level.svg" alt="Replication on the transfer level with pullHandler, pushHandler and pullStream" width="780" /></p>
 
 
 
@@ -79,7 +76,7 @@ When the checkpoint iteration reaches the last checkpoint, where the backend ret
 
 While the client is connected to the backend, the events from the backend are observed via `pullStream$` and persisted to the client.
 
-If your backend for any reason is not able to provide a full `pullStream$` that contains all events and the checkpoint, you can instead only emit `RESYNC` events that tell RxDB that anything unknown has changed on the server and it should run the pull replication via [checkpoint iteration](#checkpoint-iteration).
+If your backend for any reason is not able to provide a full `pullStream$` that contains all events and the checkpoint, you can instead only emit `RESYNC` events that tell the client to pull again via [checkpoint iteration](#checkpoint-iteration).
 
 When the client goes offline and online again, it might happen that the `pullStream$` has missed out some events. Therefore the `pullStream$` should also emit a `RESYNC` event each time the client reconnects, so that the client can become in sync with the backend via the [checkpoint iteration](#checkpoint-iteration) mode.
 
@@ -101,7 +98,7 @@ For example if your documents look like this:
 ```ts
 const docData = {
     "id": "todo1",
-    "name": "Learn RxDB",
+    "name": "Learn CLA DB",
     "done": false,
     /**
      * Contains the last write timestamp
@@ -117,7 +114,7 @@ const docData = {
 }
 ```
 
-Then your data is always sortable by `updatedAt`. This ensures that when RxDB fetches 'new' changes via `pullHandler()`, it can send the latest `updatedAt+id` checkpoint to the remote endpoint and then receive all newer documents.
+Then your data is always sortable by `updatedAt`. This ensures that when CLA DB fetches new changes via `pullHandler()`, it can send the latest `updatedAt+id` checkpoint to the remote endpoint and then receive all newer documents.
 
 By default, the field is `_deleted`. If your remote endpoint uses a different field to mark deleted documents, you can set the [`deletedField`](./replicate-rx-collection.md#options) in the replication options which will automatically map the field on all pull and push requests.
 
@@ -125,7 +122,7 @@ By default, the field is `_deleted`. If your remote endpoint uses a different fi
 
 When multiple clients (or the server) modify the same document at the same time (or when they are offline), it can happen that a conflict arises during the replication. The master then rejects the write of the client and sends back its actual document state.
 
-**RxDB resolves all conflicts on the client.** It calls the conflict handler of the [RxCollection](./rx-collection.md) and writes the resolved document state to the master again. By default the master state wins, so that clients that were offline for a long time do not overwrite the changes of other people.
+**CLA DB resolves replication conflicts on the client.** It calls the conflict handler of the [RxCollection](./rx-collection.md) and writes the resolved document state to the master again. By default the master state wins, so that clients that were offline for a long time do not overwrite the changes of other people.
 
 How replication conflicts appear, how the default conflict handler works, and how to write a custom one is explained in [replication conflicts](./transactions-conflicts-revisions.md#replication-conflicts).
 
@@ -134,7 +131,7 @@ How replication conflicts appear, how the default conflict handler works, and ho
 You start the replication of a single `RxCollection` with `replicateRxCollection()`. In the following minimal example the backend has one endpoint for pulling and one for pushing:
 
 ```ts
-import { replicateRxCollection } from 'rxdb/plugins/replication';
+import { replicateRxCollection } from '@clatech/db/plugins/replication';
 
 const replicationState = replicateRxCollection({
     collection: myDatabase.todos,
@@ -167,18 +164,16 @@ const replicationState = replicateRxCollection({
 All options like `live`, `retryTime`, `deletedField`, batch sizes, modifiers and the realtime `pull.stream$` are documented on the [replicateRxCollection()](./replicate-rx-collection.md) page.
 The returned [RxReplicationState](./rx-replication-state.md) lets you observe errors, await the initial sync and cancel or pause the replication.
 
-Instead of writing the handlers yourself, you can also use one of the replication plugins that already implement them, like the [HTTP replication](./replication-http.md), the [GraphQL replication](./replication-graphql.md), or the [WebSocket replication](./replication-websocket.md).
+For HTTP, use `@clatech/db/plugins/replication` with your own handlers as shown above. For other transports, CLA DB exports plugins such as `@clatech/db/plugins/replication-graphql` and `@clatech/db/plugins/replication-websocket`. See the [import reference](./install.md#import-reference) for package paths.
 
 ## Multi Tab support
 
-For better performance, the replication runs only in one instance when RxDB is used in multiple browser tabs or Node.js processes.
-By setting `waitForLeadership: false` you can enforce that each tab runs its own replication cycles.
-In a multi instance setting, so when at database creation `multiInstance: false` was not set, RxDB uses the [leader election plugin](./leader-election.md) to decide which browser tab runs the replication. `replicateRxCollection()` adds that plugin by itself, so you do not have to import it.
+When `multiInstance` and `waitForLeadership` are enabled, only the leader runs replication. `replicateRxCollection()` registers the [leader election plugin](./leader-election.md) for you. Set `waitForLeadership: false` if each instance should run its own replication.
 
 ## Security
 
 Be aware that client side clocks can never be trusted. When you have a client-backend replication, the backend should overwrite the `updatedAt` timestamp or use another field, when it receives the change from the client.
 
-## Partial Sync with RxDB
+## Partial Sync with CLA DB {#partial-sync-with-rxdb}
 
-RxDB supports partial sync patterns where you dynamically manage multiple replication states for different data scopes. This keeps local storage lean and reduces network overhead. Learn more on the dedicated [Partial Sync](./partial-sync.md) page.
+Use multiple replication states to sync different scopes, such as workspaces. This limits the documents each client downloads and stores. See the [partial sync pattern](./partial-sync.md).
