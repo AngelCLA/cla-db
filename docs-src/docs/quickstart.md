@@ -1,163 +1,61 @@
 ---
-title: RxDB Quickstart Guide - Build a Realtime App
+title: CLA DB Quickstart - Build a Local-First App
 slug: quickstart.html
-description: Learn how to build a realtime app with RxDB. Follow this quickstart for setup, schema creation, data operations, and real-time syncing.
+description: Install CLA DB, create a local database, and build a reactive query. Start with Memory and use Dexie when your browser data must persist.
 image: /headers/quickstart.jpg
 ---
 
 import {Steps} from '@site/src/components/steps';
-import {TriggerEvent} from '@site/src/components/trigger-event';
 import {Tabs} from '@site/src/components/tabs';
-import {NavbarDropdownSyncList} from '@site/src/components/navbar-dropdowns';
 import {DocsAnimation} from '@site/src/components/docs-animation';
 import {ReactiveQuery} from '@site/src/components/animations/reactive-query';
 
 import { IconQuickstart } from '@site/src/components/icons/quickstart';
 import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-<TriggerEvent type="page_quickstart" value={0.2} maxPerUser={1} redditEventType="PageVisit" />
+# <HeadlineWithIcon h1 icon={<IconQuickstart />}>CLA DB Quickstart</HeadlineWithIcon>
 
-# <HeadlineWithIcon h1 icon={<IconQuickstart />}>RxDB Quickstart</HeadlineWithIcon>
-
-Welcome to the RxDB Quickstart. Here we'll learn how to create a simple real-time app with the RxDB database that is able to store and query data persistently in a browser and does realtime updates to the UI on changes.
-
-<br />
-<RxdbLogo alt="JavaScript Embedded Database" />
-
-<br />
+With **CLA DB**, you can store JSON documents locally and subscribe to [query results](./rx-query.md) as they change. In this guide you will create a todo collection using [Memory](./rx-storage-memory.md), then see how to switch to [Dexie](./rx-storage-dexie.md) for browser persistence. No backend is needed for the local example.
 
 <Steps>
 
 ### Installation
-Install the RxDB library and the RxJS dependency:
- 
+
 ```bash
-npm install rxdb rxjs
+npm install @clatech/db
 ```
+
+The [installation guide](./install.md) explains the RxJS peer dependency and import paths.
 
 ### Pick a Storage
 
-RxDB is able to run in a wide range of JavaScript runtimes like browsers, mobile apps, desktop and servers. Therefore different storage engines exist that ensure the best performance depending on where RxDB is used.
-
-
-<Tabs>
-
-#### LocalStorage
-
-Use this for the simplest browser setup and very small datasets. It has a tiny bundle size and works anywhere [localStorage](./articles/localstorage.md) is available, but is not optimized for large data or heavy writes.
+Start with Memory. It works without browser APIs and starts empty each time you open a new instance. Use it for the quickstart and for tests, not for data that must survive a restart.
 
 ```ts
-import {
-    getRxStorageLocalstorage
-} from 'rxdb/plugins/storage-localstorage';
+import { getRxStorageMemory } from '@clatech/db/plugins/storage-memory';
 
-let storage = getRxStorageLocalstorage();
+let storage = getRxStorageMemory();
 ```
 
-
-#### IndexedDB <PremiumIcon />
-
-The premium [IndexedDB storage](./rx-storage-indexeddb.md) is a high-performance, browser-native storage with a smaller bundle and faster startup compared to Dexie-based IndexedDB. Recommended when you have [<PremiumIcon /> premium](/premium/) access and care about performance and bundle size.
+In a browser, use [Dexie](./rx-storage-dexie.md) instead to keep data in IndexedDB across reloads. Replace the Memory snippet with:
 
 ```ts
-import {
-    getRxStorageIndexedDB
-} from 'rxdb-premium/plugins/storage-indexeddb';
-
-let storage = getRxStorageIndexedDB();
-```
-
-
-#### Dexie.js
-
-[Dexie.js](./rx-storage-dexie.md) is a friendly wrapper around IndexedDB and is a great default for browser apps when you don't use premium. It's reliable, works well for medium-sized datasets, and is free to use.
-
-```ts
-import {
-    getRxStorageDexie
-} from 'rxdb/plugins/storage-dexie';
+import { getRxStorageDexie } from '@clatech/db/plugins/storage-dexie';
 
 let storage = getRxStorageDexie();
 ```
 
-
-#### SQLite
-
-[SQLite](./rx-storage-sqlite.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. The core version is free, the <PremiumIcon /> premium storage is faster.
-
-**Premium SQLite (Node.js example)**
-
-```ts
-import {
-    getRxStoragePremiumSQLite,
-    getSQLiteBasicsNode
-} from 'rxdb-premium/plugins/storage-sqlite';
-
-// Provide the sqliteBasics adapter for your runtime, e.g. Node.js, React Native, etc.
-// For example in Node.js you would derive
-// sqliteBasics from a sqlite3-compatible library:
-import sqlite3 from 'sqlite3';
-
-const storage = getRxStoragePremiumSQLite({
-  sqliteBasics: getSQLiteBasicsNode(sqlite3)
-});
-```
-
-**SQLite storage (Node.js, free)**
-
-```ts
-import {
-    getRxStorageSQLite,
-    getSQLiteBasicsNodeNative
-} from 'rxdb/plugins/storage-sqlite';
-import { DatabaseSync } from 'node:sqlite';
-
-const storage = getRxStorageSQLite({
-sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
-});
-```
-
-#### Expo Filesystem <PremiumIcon />
-
-For React Native and Expo applications, the [Expo Filesystem storage](./rx-storage-filesystem-expo.md) offers superior performance compared to SQLite and Async Storage by utilizing OPFS JSI bindings.
-
-```ts
-import {
-    getRxStorageExpoAsync
-} from 'rxdb-premium/plugins/storage-filesystem-expo';
-
-let storage = getRxStorageExpoAsync();
-```
-
-#### And more...
-
-There are many more storages such as [MongoDB](./rx-storage-mongodb.md), [Filesystem](./rx-storage-filesystem-node.md), [Memory](./rx-storage-memory.md), [Memory-Mapped](./rx-storage-memory-mapped.md), [FoundationDB](./rx-storage-foundationdb.md) and more. [Browse the full list of storages](/rx-storage.html).
-
-
-</Tabs>
-
-<details>
-    <summary>Which storage should I use?</summary>
-    <div>
-        RxDB provides a wide range of storages depending on your JavaScript runtime and performance needs.
-        <ul>
-    <li>In the Browser: Use the <a href="/rx-storage-localstorage.html">LocalStorage</a> storage for simple setup and small build size. For bigger datasets, use either the <a href="/rx-storage-dexie.html">dexie.js storage</a> (free) or the <a href="/rx-storage-indexeddb.html">IndexedDB RxStorage</a> if you have <a href="/premium/"><PremiumIcon /> premium access</a> which is a bit faster and has a smaller build size.</li>
-    <li>In <a href="/electron-database.html">Electron</a> and <a href="/react-native-database.html">React Native</a>: Use the <a href="./rx-storage-sqlite.html">SQLite RxStorage</a> if you have <a href="/premium/"><PremiumIcon /> premium access</a> for more speed or the <a href="/rx-storage-sqlite.html">free core SQLite RxStorage</a>.</li>
-    <li>In Capacitor: Use the <a href="/rx-storage-sqlite.html">SQLite RxStorage</a> if you have <a href="/premium/"><PremiumIcon /> premium access</a>, otherwise use the <a href="/rx-storage-localstorage.html">LocalStorage</a> storage.</li>
-</ul>
-
-    </div>
-</details>
+See the [storage reference](./rx-storage.md) for other runtimes and persistence options.
 
 ### Dev-Mode
 
-When you use RxDB in development, you should always enable the [dev-mode plugin](./dev-mode.md), which adds helpful checks and validations, and tells you if you do something wrong. The plugin adds about 90 KB to an esbuild bundle and slows down the runtime, so it must not be part of the production build. Load it with a dynamic import behind a check of `process.env.NODE_ENV`, so that bundlers can leave it out of the production bundle:
+The [dev-mode plugin](./dev-mode.md) catches common configuration mistakes. Register it before creating the database. In a build that substitutes `process.env.NODE_ENV`, a conditional import lets the bundler leave it out of production:
 
 ```ts
-import { addRxPlugin } from 'rxdb/plugins/core';
+import { addRxPlugin } from '@clatech/db/plugins/core';
 
 if (process.env.NODE_ENV !== 'production') {
-    const { RxDBDevModePlugin } = await import('rxdb/plugins/dev-mode');
+    const { RxDBDevModePlugin } = await import('@clatech/db/plugins/dev-mode');
     addRxPlugin(RxDBDevModePlugin);
 }
 ```
@@ -167,17 +65,17 @@ if (process.env.NODE_ENV !== 'production') {
 [Schema validation](./schema-validation.md) is required when using dev-mode and recommended (but optional) in production. Wrap your storage with the AJV schema validator to ensure all documents match your schema before being saved.
 
 ```ts
-import { wrappedValidateAjvStorage } from 'rxdb/plugins/validate-ajv';
+import { wrappedValidateAjvStorage } from '@clatech/db/plugins/validate-ajv';
 
 storage = wrappedValidateAjvStorage({ storage });
 ```
 
 ### Create a Database
 
-A database is the top‑level container in RxDB, responsible for managing collections, coordinating persistence, and providing reactive change streams.
+A database is the top-level container in CLA DB. It holds collections, coordinates storage, and emits changes.
 
 ```ts
-import { createRxDatabase } from 'rxdb/plugins/core';
+import { createRxDatabase } from '@clatech/db/plugins/core';
 
 const myDatabase = await createRxDatabase({
   name: 'mydatabase',
@@ -231,7 +129,7 @@ Now that we have an RxCollection we can store some [documents](./rx-document.md)
 ```ts
 const myDocument = await myDatabase.todos.insert({
     id: 'todo1',
-    name: 'Learn RxDB',
+    name: 'Build a CLA DB todo list',
     done: false,
     dueAt: '2026-01-01T10:00:00.000Z'
 });
@@ -265,7 +163,7 @@ const updatedDocument = await firstDocument.patch({
 
 ### Delete a Document
 
-Delete the document so that it can no longer be found in queries:
+To remove the document from query results, call `remove()`. If you want to try the document subscription below first, run this line after the subscription example:
 
 ```ts
 await updatedDocument.remove();
@@ -273,7 +171,7 @@ await updatedDocument.remove();
 
 ### Observe a Query
 
-Subscribe to data changes so that your UI is always up-to-date with the data stored on disk. RxDB allows you to subscribe to data changes even when the change happens in another part of your application, another browser tab, or during database [replication/synchronization](./replication.md):
+Subscribe to the query to update the UI when matching documents change. Query results are reactive whether the storage is in memory or persistent. Changes can come from a local write or from [replication](./replication.md) when you configure it:
 
 <DocsAnimation subtitle="A reactive query emits a new result on every change">
 <ReactiveQuery />
@@ -287,11 +185,13 @@ const observable = myDatabase.todos.find({
         }
     }
 }).$ // get the observable via RxQuery.$;
-observable.subscribe(notDoneDocs => {
+const subscription = observable.subscribe(notDoneDocs => {
     console.log('Currently have ' + notDoneDocs.length + ' things to do');
-    // -> here you would re-render your app to show the updated document list
+    // Render the updated document list here.
 });
 ```
+
+Call `subscription.unsubscribe()` when the UI no longer needs the updates.
 
 ### Observe a Document Value
 
@@ -306,7 +206,7 @@ myDocument.done$.subscribe(isDone => {
 
 ### Sync the Client
 
-RxDB has multiple [replication plugins](./replication.md) to replicate database state with a server.
+The local example works without a server. To share selected collections across clients, configure a [replication plugin](./replication.md) and a compatible endpoint.
 
 
 <Tabs>
@@ -314,7 +214,7 @@ RxDB has multiple [replication plugins](./replication.md) to replicate database 
 #### HTTP
 
 ```ts
-import { replicateRxCollection } from "rxdb/plugins/replication";
+import { replicateRxCollection } from "@clatech/db/plugins/replication";
 
 replicateRxCollection({
   collection: myDatabase.todos,
@@ -348,7 +248,7 @@ replicateRxCollection({
 The `queryBuilder` functions create the GraphQL queries for your endpoint. The [GraphQL replication](./replication-graphql.md) page shows how to write them.
 
 ```ts
-import { replicateGraphQL } from 'rxdb/plugins/replication-graphql';
+import { replicateGraphQL } from '@clatech/db/plugins/replication-graphql';
 
 replicateGraphQL({
     collection: myDatabase.todos,
@@ -368,7 +268,7 @@ The easiest way to replicate data between your clients' devices is the [WebRTC r
 import {
     replicateWebRTC,
     getConnectionHandlerSimplePeer
-} from 'rxdb/plugins/replication-webrtc';
+} from '@clatech/db/plugins/replication-webrtc';
 replicateWebRTC({
     collection: myDatabase.todos,
     connectionHandlerCreator: getConnectionHandlerSimplePeer({}),
@@ -383,7 +283,7 @@ replicateWebRTC({
 
 
 ```ts
-import { replicateCouchDB } from 'rxdb/plugins/replication-couchdb';
+import { replicateCouchDB } from '@clatech/db/plugins/replication-couchdb';
 
 replicateCouchDB({
     collection: myDatabase.todos,
@@ -399,18 +299,13 @@ replicateCouchDB({
 
 Explore all [replication plugins](/replication.html), including advanced conflict handling and custom protocols.
 
-<NavbarDropdownSyncList />
-
 </Tabs>
 </Steps>
 
 
 ## Next steps
 
-You are now ready to dive deeper into RxDB. 
-- Start reading the full documentation [here](./install.md).
-- Build a complete app with its own sync server in the step by step guide [How to Build a Local-First App with Sync](./articles/how-to-build-local-first-app.md).
-- There is a full implementation of the [quickstart guide](https://github.com/pubkey/rxdb-quickstart) so you can clone that repository and play with the code.
-- For frameworks and runtimes like Angular, React Native and others, check out the list of [example implementations](https://github.com/pubkey/rxdb/tree/master/examples).
-- Also please continue reading the documentation, join the community on our [Discord chat](/chat/), and star the [GitHub repo](https://github.com/pubkey/rxdb).
-- If you are using RxDB in a production environment and are able to support its continued development, please take a look at the [<PremiumIcon /> Premium package](/premium/) which includes additional plugins and utilities.
+- Choose a persistent [storage](./rx-storage.md) for your runtime.
+- Learn how to define a [schema](./rx-schema.md) and [query documents](./rx-query.md).
+- Add [replication](./replication.md) when your clients need to synchronize with a backend.
+- Browse the [CLA DB repository](https://github.com/AngelCLA/cla-db) for source, issues, and releases.

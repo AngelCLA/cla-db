@@ -188,7 +188,7 @@ export function Overview() {
             <div className="overview-stack-column">
                 <StackLayer category={byLabel('Integrations')} eyebrow="Your App" icon={<IconCode />} />
                 <div className="overview-stack-connector">queries and writes</div>
-                <StackLayer category={byLabel('Core Entities')} eyebrow="RxDB Core" icon={<IconGear />} variant="core" />
+                <StackLayer category={byLabel('Core Entities')} eyebrow="CLA DB Core" icon={<IconGear />} variant="core" />
                 <div className="overview-stack-connector">optional</div>
                 <StackLayer category={byLabel('Storage Wrappers')} eyebrow="Wrappers" icon={<IconEncryption />} variant="optional" />
                 <div className="overview-stack-connector">reads and writes documents</div>

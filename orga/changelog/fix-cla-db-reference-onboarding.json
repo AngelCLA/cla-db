@@ -1,0 +1,5 @@
+{
+    "text": "FIX The CLA DB reference now installs @clatech/db and uses published CLA DB imports in its quickstart and install examples.",
+    "links": [],
+    "priority": 1
+}

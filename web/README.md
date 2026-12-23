@@ -47,7 +47,10 @@ After building and starting `npm run preview`, check the production assets local
 ```sh
 npm run check:routes -- http://127.0.0.1:4321
 npm run check:routes -- https://<your-preview>.vercel.app
+node scripts/check-ref-onboarding.mjs http://127.0.0.1:4321
 ```
+
+The onboarding check verifies the product names, package installation guide, and existing anchors in the built reference.
 
 Cloudflare Pages redirects reference `.html` URLs to their extensionless forms. Check that both forms still show the expected page after Docusaurus hydrates. Pass a directory containing the [pinned Playwright installation](../scripts/browser-integration/README.md) and install its Chromium browser with `playwright install chromium` first:
 

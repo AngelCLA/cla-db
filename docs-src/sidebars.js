@@ -272,7 +272,8 @@ const sidebars = {
     // CLA-DB: RxServer is not part of this fork, so the Server category is hidden.
     {
       type: 'category',
-      label: 'How RxDB works',
+      // CLA-DB: name the documented product without changing page IDs.
+      label: 'How CLA DB works',
       items: [
         {
           type: 'doc',
