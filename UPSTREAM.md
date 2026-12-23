@@ -51,7 +51,7 @@ Reproduce the ancestry inventory with `git log --format='%H %s' 9d5849cf4c695ffc
 
 ## Sync Through 17.7.2 Plus 70
 
-The current sync target is `cf21be1d7baa8059de7daec6d01c55325c9bc3dc`, 70 commits after RxDB `17.7.2`. `package.json#claDb` records this target and sets `upstreamVersion` to `17.7.2`. The previous foundation remains part of the history below. The `DM5` version check compares major versions; this alone does not prove storage interoperability. Run `scripts/verify-storage-compat.mjs` against the built candidate before release.
+The current sync target is `cf21be1d7baa8059de7daec6d01c55325c9bc3dc`, 70 commits after RxDB `17.7.2`. This sync ships in `@clatech/db@0.1.4`. `package.json#claDb` records this target and sets `upstreamVersion` to `17.7.2`. The previous foundation remains part of the history below. The `DM5` version check compares major versions; this alone does not prove storage interoperability. Run `scripts/verify-storage-compat.mjs` against the built candidate before release.
 
 Remote storage checks exact RxDB versions, so 17.6.0 and 17.7.2 clients and servers can reject each other. Coordinate remote client and server upgrades, and verify storage compatibility before deployment. The major-version `DM5` check does not establish remote protocol or data interoperability.
 

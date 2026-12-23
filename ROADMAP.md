@@ -20,6 +20,13 @@ CLA DB keeps its core fork minimal. New adapters and operational tooling are pla
 - `0.1.3` is npm `latest`, verified on 2026-11-26. Hosted CI, compatibility, and staging succeeded at revision `c4c06825382872af9551435cbbfeca0e661df565`; see [CI evidence](./release/0.1.3/CI.md) and [publication evidence](./release/0.1.3/PUBLISHING.md).
 - The [compatibility matrix](./release/0.1.3/COMPATIBILITY.md) records 45 local browser passes and scoped consumer/storage results. Full Bun suites, skipped targets, and crash/quota durability remain outside the verified claim.
 
+## v0.1.4 - RxDB 17.7.2 Sync (Published December 23, 2026)
+
+- `0.1.4` is npm `latest`, verified on 2026-12-23. Hosted CI, compatibility, and staging succeeded at revision `4933d54d1b6f366b315cd8a07b650c3c7261a34f`; see [CI evidence](./release/0.1.4/CI.md) and [publication evidence](./release/0.1.4/PUBLISHING.md).
+- Synchronizes the fork with RxDB `17.7.2` plus 70 commits through commit `cf21be1d7baa8059de7daec6d01c55325c9bc3dc` while preserving the CLA DB identity, fork constraints, and removed upstream release workflows.
+- Storage compatibility version is `17.7.2`. Mixed `17.6.0` and `17.7.2` remote clients and servers can reject each other, so remote deployments require coordinated upgrades.
+- The [compatibility matrix](./release/0.1.4/COMPATIBILITY.md) records the hosted CI and compatibility checks and their limits.
+
 ## v0.2.0 - Cloudflare Workers And D1 (Planned)
 
 - External replication adapter and reference backend with persistent checkpoints, conflicts, and authentication.

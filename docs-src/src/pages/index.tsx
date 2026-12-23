@@ -39,7 +39,7 @@ export default function Home() {
                             the reactive, local-first NoSQL database for JavaScript.
                         </p>
                         <p style={{ maxWidth: 720, margin: '0 auto 32px' }}>
-                            The fork preserves RxDB public interfaces and storage compatibility version 17.6.0
+                            The fork preserves RxDB public interfaces and storage compatibility version 17.7.2
                             while removing the artificial 13-collection cap. These pages are inherited API
                             reference, including experimental integrations and Premium features not included in CLA DB.
                             See the <a href={`${repoUrl}/blob/master/README.md`}>consumer README and evidence</a> for tested boundaries.

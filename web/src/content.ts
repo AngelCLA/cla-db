@@ -18,14 +18,14 @@ export const navLinks: readonly NavLink[] = [
 export const repoUrl = 'https://github.com/AngelCLA/cla-db';
 
 export const hero = {
-    badgeVersion: 'v0.1.3',
+    badgeVersion: 'v0.1.4',
     badgeLabel: 'Disponible',
     titleLead: 'Tus datos,',
     titleAccent: 'local-first.',
     lede: 'La base de datos NoSQL reactiva para JavaScript y TypeScript. Almacena datos localmente, trabaja sin conexión y sincroniza con tu backend.',
     primaryCta: 'Empezar ahora',
     secondaryCta: 'Ver ejemplo',
-    caption: 'CLA DB CORE // V0.1.3'
+    caption: 'CLA DB CORE // V0.1.4'
 } as const;
 
 export type StackItem = {
@@ -70,12 +70,12 @@ export const features: readonly Feature[] = [
     {
         icon: 'check',
         title: 'Persistencia verificada',
-        text: 'La evidencia local de 0.1.3 incluye hasta 100 colecciones, CRUD, persistencia y migraciones: 45 pruebas de navegador aprobadas en Chromium, Firefox y WebKit. No certifica durabilidad ante fallos o cuotas; la reapertura entre versiones usa fake-indexeddb.'
+        text: 'La evidencia de compatibilidad incluye hasta 100 colecciones, CRUD, persistencia y migraciones: 45 pruebas de navegador aprobadas en Chromium, Firefox y WebKit. No certifica durabilidad ante fallos o cuotas; la reapertura entre versiones usa fake-indexeddb.'
     },
     {
         icon: 'code',
         title: 'API de RxDB intacta',
-        text: 'Fork mínimo con base RxDB 17.6.0: cambia los imports a @clatech/db, sin mezclar módulos de rxdb y CLA DB en el mismo bundle. ESM, CJS y tipos de TypeScript listos para usar.'
+        text: 'Fork mínimo con base RxDB 17.7.2: cambia los imports a @clatech/db, sin mezclar módulos de rxdb y CLA DB en el mismo bundle. ESM, CJS y tipos de TypeScript listos para usar.'
     }
 ];
 
@@ -83,7 +83,7 @@ export const architecture = {
     kicker: '// Arquitectura',
     title: 'Fork mínimo, marcado',
     paragraphs: [
-        'CLA DB no reescribe RxDB. Es un fork Apache 2.0 con base RxDB 17.6.0 (9d5849cf) y correcciones posteriores integradas por merge. Conserva las interfaces públicas y la versión de compatibilidad 17.6.0; consulta la evidencia y sus límites en el README.',
+        'CLA DB no reescribe RxDB. Es un fork Apache 2.0 con base RxDB 17.7.2 (sync hasta `cf21be1d7b`). Conserva las interfaces públicas y la versión de compatibilidad 17.7.2; consulta la evidencia y sus límites en el README.',
         'Cada modificación del fork está aislada y marcada con comentarios // CLA-DB:, así que las futuras actualizaciones de upstream se aplican con fricción mínima. Las extensiones nuevas llegan como paquetes independientes, nunca dentro del core.',
         'Sin plugins propietarios, sin flags de licencia falsificados y sin history rewrites. Solo los cambios que el fork necesita, documentados en UPSTREAM.md y CLA_CHANGELOG.md.'
     ],
@@ -101,7 +101,7 @@ export const architecture = {
 export const docs = {
     kicker: '// Documentación',
     title: 'Empieza en cinco minutos',
-    lede: 'La versión 0.1.3 está publicada en npm como latest, verificado el 26 de noviembre de 2026. Arriba tienes los comandos de instalación. El README enlaza la evidencia y distingue funciones heredadas, experimentales, planificadas y Premium no incluidas.',
+    lede: 'La versión 0.1.4 está publicada en npm como latest, verificada el 23 de diciembre de 2026. Arriba tienes los comandos de instalación. El README enlaza la evidencia y distingue funciones heredadas, experimentales, planificadas y Premium no incluidas.',
     links: [
         { label: 'Quickstart de CLA DB (README)', href: `${repoUrl}/blob/master/README.md` },
         { label: 'API de RxDatabase (RxDB upstream)', href: 'https://rxdb.info/rx-database.html' },

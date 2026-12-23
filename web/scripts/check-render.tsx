@@ -34,7 +34,7 @@ const documentShell = readFileSync(resolve(webRoot, 'index.html'), 'utf8');
 check(documentShell.includes('lang="es"') && documentShell.includes('name="viewport"'), 'landing must declare Spanish and responsive viewport');
 check(documentShell.includes('property="og:title"') && documentShell.includes('property="og:description"') && documentShell.includes('name="twitter:card"'), 'landing must provide social metadata');
 const ogDescription = documentShell.match(/property="og:description" content="([^"]+)"/)?.[1] ?? '';
-check(ogDescription.includes('0.1.3') && !/0\.1\.2|candidata/.test(ogDescription), 'Open Graph must describe the published 0.1.3 release');
+check(ogDescription.includes('0.1.4') && !/0\.1\.2|candidata/.test(ogDescription), 'Open Graph must describe the published 0.1.4 release');
 const mainNavigation = html.match(/<nav\b[^>]*aria-label="Principal"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
 check(/<a\b[^>]*href="\/docs"[^>]*>Documentación<\/a>/.test(mainNavigation), 'main documentation link must open /docs directly');
 for (const [anchor, label] of [['instalacion', 'Instalación'], ['caracteristicas', 'Características'], ['arquitectura', 'Arquitectura']]) {
@@ -47,7 +47,7 @@ for (const anchor of ['instalacion', 'caracteristicas', 'arquitectura']) {
     check(docsHeader.includes(`href="/#${anchor}"`), `documentation header must link back to /#${anchor}`);
 }
 check(/href="\/docs"[^>]*aria-current="page"[^>]*>Documentación<\/a>/.test(docsHeader), 'documentation header must mark the current page');
-check(html.includes('npm install @clatech/db rxjs') && html.includes('La versión 0.1.3 está publicada en npm como latest.'), 'installation must identify 0.1.3 as the published npm latest');
+check(html.includes('npm install @clatech/db rxjs') && html.includes('La versión 0.1.4 está publicada en npm como latest.'), 'installation must identify 0.1.4 as the published npm latest');
 const systemDoc = readFileSync(resolve(repoRoot, 'design/system.md'), 'utf8');
 
 // 1. Section contract from the artboard.
@@ -56,14 +56,14 @@ const requiredCopy: readonly (readonly [string, string])[] = [
     ['nav link', 'Características'],
     ['nav link', 'Arquitectura'],
     ['nav link', 'Documentación'],
-    ['hero badge', 'v0.1.3'],
+    ['hero badge', 'v0.1.4'],
     ['hero title lead', 'Tus datos,'],
     ['hero title accent', 'local-first.'],
     ['hero availability', 'Disponible'],
     ['hero lede', 'Almacena datos localmente, trabaja sin conexión y sincroniza con tu backend.'],
     ['hero cta', 'Empezar ahora'],
     ['hero cta', 'Ver ejemplo'],
-    ['hero caption', 'CLA DB CORE // V0.1.3'],
+    ['hero caption', 'CLA DB CORE // V0.1.4'],
     ['stack bar', 'STACK NATIVO'],
     ['stack item', 'JavaScript'],
     ['stack item', 'TypeScript'],
@@ -261,8 +261,8 @@ check(!/<form\b/.test(installSection), 'install selector must not submit forms')
 for (const stale of ['v0.1.1', 'V0.1.1', 'v0.1.2', 'V0.1.2']) {
     check(!html.includes(stale), `landing must not advertise the outdated ${stale} version`);
 }
-check(!html.includes('sin publicar') && !html.includes('candidata 0.1.3'), 'the published 0.1.3 must not be described as unpublished');
-check(html.includes('0.1.3 está publicada en npm como latest'), 'installation copy must state the published version and latest tag');
+check(!html.includes('sin publicar') && !html.includes('candidata 0.1.4'), 'the published 0.1.4 must not be described as unpublished');
+check(html.includes('0.1.4 está publicada en npm como latest'), 'installation copy must state the published version and latest tag');
 for (const overclaim of ['verificado en pnpm', 'verificado en Bun', 'verificado en Yarn', 'verificado en Deno', 'soportado en todos']) {
     check(!html.includes(overclaim), `install copy must not claim unverified support: ${overclaim}`);
 }

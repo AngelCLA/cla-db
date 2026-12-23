@@ -19,7 +19,7 @@ for (const id of destinations) {
     assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) ?? []).length, 1, `unique destination #${id}`);
     assert.match(html, new RegExp(`<section\\b[^>]*id="${id}"[^>]*>[\\s\\S]*?<h2\\b`), `heading for #${id}`);
 }
-for (const path of ['README.md', 'release/0.1.3/COMPATIBILITY.md', 'LICENSE.txt']) {
+for (const path of ['README.md', 'release/0.1.4/COMPATIBILITY.md', 'LICENSE.txt']) {
     assert.ok(html.includes(`https://github.com/AngelCLA/cla-db/blob/master/${path}`), `exact repository link: ${path}`);
 }
 assert.ok(html.includes('href="/licenses/rxdb-apache-2.0.txt"'), 'link the locally served original Apache license');

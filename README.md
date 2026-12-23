@@ -4,7 +4,7 @@
 
 ## Install
 
-One official package, `@clatech/db`, with `rxjs` as its peer dependency. Version **`0.1.3` is published on npm as `latest`**, verified on 2026-11-26.
+One official package, `@clatech/db`, with `rxjs` as its peer dependency. Version **`0.1.4` is published on npm as `latest`**, verified on 2026-12-23.
 
 ```bash
 # npm
@@ -19,9 +19,9 @@ yarn add @clatech/db rxjs
 deno add npm:@clatech/db npm:rxjs
 ```
 
-Every manager installs the same npm artifact. The commands describe how each tool installs a package; they are not a per-manager support certification. See the [0.1.3 package and registry identity](./release/0.1.3/PACKAGE.md), [compatibility evidence and limits](./release/0.1.3/COMPATIBILITY.md), and [network audit](./release/0.1.3/NETWORK_AUDIT.md).
+Every manager installs the same npm artifact. The commands describe how each tool installs a package; they are not a per-manager support certification. See the [0.1.4 package and registry identity](./release/0.1.4/PACKAGE.md) and [compatibility evidence and limits](./release/0.1.4/COMPATIBILITY.md).
 
-[CI, compatibility, and staging succeeded](./release/0.1.3/CI.md) at revision `c4c06825382872af9551435cbbfeca0e661df565`. The registry reports a provenance attestation; this documentation update did not cryptographically verify it. [Publication evidence](./release/0.1.3/PUBLISHING.md) distinguishes registry identity from historical local candidate hashes.
+[CI, compatibility, and staging succeeded](./release/0.1.4/CI.md) at revision `4933d54d1b6f366b315cd8a07b650c3c7261a34f`. The registry reports a provenance attestation; this documentation update did not cryptographically verify it. [Publication evidence](./release/0.1.4/PUBLISHING.md) distinguishes registry identity from historical local candidate hashes.
 
 ## Quick Start With JavaScript
 
@@ -172,7 +172,7 @@ The inherited SQLite trial is **not CLA DB's own production adapter**. Source li
 
 ## Compatibility And Project Status
 
-The public package version is decoupled from storage compatibility version **17.6.0**. CLA DB preserves the RxDB public interfaces and internal storage prefixes; this is an intended compatibility boundary, not a blanket guarantee for every plugin or runtime. The fork removes the artificial 13-collection limit and preserves `OPEN_COLLECTIONS` cleanup tracking. Physical memory, handles, and initialization costs still limit workloads.
+The public package version is decoupled from storage compatibility version **17.7.2**. CLA DB preserves the RxDB public interfaces and internal storage prefixes; this is an intended compatibility boundary, not a blanket guarantee for every plugin or runtime. The fork removes the artificial 13-collection limit and preserves `OPEN_COLLECTIONS` cleanup tracking. Physical memory, handles, and initialization costs still limit workloads.
 
 The package declares Node.js `>=20`. The [0.1.3 matrix](./release/0.1.3/COMPATIBILITY.md) records scoped Node, package-manager, Deno, Bun, browser, and framework probes. Full inherited Bun Memory/Dexie suites still fail; narrower detached passes do not imply full Bun support. Electron, React Native, and Capacitor remain unverified integration targets. Choose storage and platform dependencies explicitly. No comparative speed claim is made.
 
@@ -194,4 +194,4 @@ The description and homepage were applied separately in GitHub settings and read
 
 ## License And Attribution
 
-Derived from RxDB by Daniel Meyer (`pubkey`) and contributors. The original [Apache License 2.0](./LICENSE.txt), copyrights, and upstream history are preserved. Fork modifications are recorded separately by CLA Tech. CLA DB is independent and is not affiliated with or endorsed by RxDB or RxDB Premium. See [package evidence](./release/0.1.3/PACKAGE.md) for the inspected NOTICE boundary; final third-party license and security disposition belongs to the release audit.
+Derived from RxDB by Daniel Meyer (`pubkey`) and contributors. The original [Apache License 2.0](./LICENSE.txt), copyrights, and upstream history are preserved. Fork modifications are recorded separately by CLA Tech. CLA DB is independent and is not affiliated with or endorsed by RxDB or RxDB Premium. See [package evidence](./release/0.1.4/PACKAGE.md) for the inspected NOTICE boundary; final third-party license and security disposition belongs to the release audit.
