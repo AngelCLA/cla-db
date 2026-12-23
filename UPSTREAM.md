@@ -75,6 +75,7 @@ Keep fork modifications small. The historical conflict surface below is a guide,
 | --- | --- |
 | `src/rx-collection.ts` | Removal of the artificial `COL23` collection limit check (marked with `// CLA-DB:`) |
 | `src/plugins/dev-mode/index.ts` | No unsolicited dev-mode tracking iframe (marked with `// CLA-DB:`). Upstream keeps adding helper imports from `check-document.ts`; keep those and drop only the tracking import and its call |
+| `src/plugins/local-documents/rx-local-document.ts` | Reject array `item` traversal in `get$()` without rejecting object fields named `item` (marked with `// CLA-DB:`) |
 | `docs-src/` | CLA DB branding: `src/pages/index.tsx` (replaced RxDB marketing homepage), `docusaurus.config.ts`, `sidebars.js`, `src/constants.ts`, `src/pages/code.tsx`. Upstream additions (SEM templates under `src/pages/sem/`, new docs pages, icons) are additive and merge clean |
 | `test/unit/rx-collection.test.ts` | Updated test asserting >13 collections work without `COL23` |
 | `test/unit/cla-db.test.ts` | CLA DB-specific test and benchmark suite (fork-only file) |

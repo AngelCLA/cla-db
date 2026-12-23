@@ -49,17 +49,10 @@ export function NavbarDropdown(props: { which: 'sync' | 'storages'; }) {
                             sub: 'All browsers',
                             icon: <BrowserIcon style={{ height: 26 }} />,
                             links: [
-                                {
-                                    href: '/rx-storage-indexeddb.html',
-                                    text: 'IndexedDB'
-                                },
+                                // CLA-DB: hide upstream Premium-only storages (IndexedDB, OPFS).
                                 {
                                     href: '/rx-storage-localstorage.html',
                                     text: 'LocalStorage'
-                                },
-                                {
-                                    href: '/rx-storage-opfs.html',
-                                    text: 'OPFS'
                                 },
                                 {
                                     href: '/rx-storage-dexie.html',
@@ -76,25 +69,14 @@ export function NavbarDropdown(props: { which: 'sync' | 'storages'; }) {
                             sub: 'React Native, Capacitor',
                             icon: <MobileIcon style={{ height: 26 }} />,
                             links: [
+                                // CLA-DB: hide upstream Premium-only storages (Expo Filesystem, IndexedDB, OPFS).
                                 {
                                     href: '/rx-storage-sqlite.html',
                                     text: 'SQLite'
                                 },
                                 {
-                                    href: '/rx-storage-filesystem-expo.html',
-                                    text: 'Expo Filesystem'
-                                },
-                                {
                                     href: '/rx-storage-memory.html',
                                     text: 'Memory'
-                                },
-                                {
-                                    href: '/rx-storage-indexeddb.html',
-                                    text: 'IndexedDB'
-                                },
-                                {
-                                    href: '/rx-storage-opfs.html',
-                                    text: 'OPFS'
                                 },
                             ]
                         },
@@ -103,13 +85,10 @@ export function NavbarDropdown(props: { which: 'sync' | 'storages'; }) {
                             sub: 'Electron, Tauri',
                             icon: <DesktopIcon style={{ height: 26 }} />,
                             links: [
+                                // CLA-DB: hide upstream Premium-only storage (Node Filesystem).
                                 {
                                     href: '/rx-storage-sqlite.html',
                                     text: 'SQLite'
-                                },
-                                {
-                                    href: '/rx-storage-filesystem-node.html',
-                                    text: 'Node Fileystem'
                                 },
                                 {
                                     href: '/rx-storage-memory.html',
@@ -122,13 +101,10 @@ export function NavbarDropdown(props: { which: 'sync' | 'storages'; }) {
                             sub: 'Node.js, Bun, Deno',
                             icon: <ServerIcon style={{ height: 26 }} />,
                             links: [
+                                // CLA-DB: hide upstream Premium-only storage (Node Filesystem).
                                 {
                                     href: '/rx-storage-sqlite.html',
                                     text: 'SQLite'
-                                },
-                                {
-                                    href: '/rx-storage-filesystem-node.html',
-                                    text: 'Node Fileystem'
                                 },
                                 {
                                     href: '/rx-storage-mongodb.html',

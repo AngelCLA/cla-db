@@ -105,22 +105,7 @@ const sidebars = {
           id: 'rx-storage-localstorage',
           label: 'LocalStorage (Browser)'
         },
-        {
-          type: 'doc',
-          id: 'rx-storage-indexeddb',
-          label: 'IndexedDB (Browser, Capacitor)',
-          customProps: {
-            iconAfter: 'premium'
-          }
-        },
-        {
-          type: 'doc',
-          id: 'rx-storage-opfs',
-          label: 'OPFS (Browser)',
-          customProps: {
-            iconAfter: 'premium'
-          }
-        },
+        // CLA-DB: upstream Premium storages (IndexedDB, OPFS, Filesystem Node, Expo Filesystem) are hidden.
         {
           type: 'doc',
           id: 'rx-storage-memory',
@@ -128,24 +113,8 @@ const sidebars = {
         },
         {
           type: 'doc',
-          id: 'rx-storage-filesystem-node',
-          label: 'Filesystem Node (Node.js)',
-          customProps: {
-            iconAfter: 'premium'
-          }
-        },
-        {
-          type: 'doc',
           id: 'rx-storage-sqlite',
           label: 'SQLite (Capacitor, React-Native, Expo, Tauri, Electron, Node.js)'
-        },
-        {
-          type: 'doc',
-          id: 'rx-storage-filesystem-expo',
-          label: 'Expo Filesystem (React Native, Expo)',
-          customProps: {
-            iconAfter: 'premium'
-          }
         },
         {
           type: 'category',
@@ -194,58 +163,11 @@ const sidebars = {
           id: 'key-compression',
           label: 'Key Compression'
         },
-        {
-          type: 'doc',
-          id: 'logger',
-          label: 'Logger',
-          customProps: {
-            iconAfter: 'premium'
-          }
-        },
+        // CLA-DB: upstream Premium storage wrappers (Logger, Worker, SharedWorker, Memory Mapped, Sharding, Localstorage Meta Optimizer) are hidden.
         {
           type: 'doc',
           id: 'rx-storage-remote',
           label: 'Remote RxStorage'
-        },
-        {
-          type: 'doc',
-          id: 'rx-storage-worker',
-          label: 'Worker RxStorage',
-          customProps: {
-            iconAfter: 'premium'
-          }
-        },
-        {
-          type: 'doc',
-          id: 'rx-storage-shared-worker',
-          label: 'SharedWorker',
-          customProps: {
-            iconAfter: 'premium'
-          }
-        },
-        {
-          type: 'doc',
-          id: 'rx-storage-memory-mapped',
-          label: 'Memory Mapped',
-          customProps: {
-            iconAfter: 'premium'
-          }
-        },
-        {
-          type: 'doc',
-          id: 'rx-storage-sharding',
-          label: 'Sharding',
-          customProps: {
-            iconAfter: 'premium'
-          }
-        },
-        {
-          type: 'doc',
-          id: 'rx-storage-localstorage-meta-optimizer',
-          label: 'Localstorage Meta Optimizer',
-          customProps: {
-            iconAfter: 'premium'
-          }
         },
         {
           type: 'doc',
@@ -284,11 +206,7 @@ const sidebars = {
           id: 'replication-http',
           label: 'HTTP Replication'
         },
-        {
-          type: 'doc',
-          id: 'replication-server',
-          label: 'RxServer Replication'
-        },
+        // CLA-DB: RxServer replication is not part of this fork.
         {
           type: 'doc',
           id: 'replication-graphql',
@@ -351,22 +269,7 @@ const sidebars = {
         },
       ],
     },
-    {
-      type: 'category',
-      label: 'Server',
-      items: [
-        {
-          type: 'doc',
-          id: 'rx-server',
-          label: 'RxServer'
-        },
-        {
-          type: 'doc',
-          id: 'rx-server-scaling',
-          label: 'RxServer Scaling'
-        }
-      ],
-    },
+    // CLA-DB: RxServer is not part of this fork, so the Server category is hidden.
     {
       type: 'category',
       label: 'How RxDB works',
@@ -497,14 +400,7 @@ const sidebars = {
           id: 'orm',
           label: 'ORM'
         },
-        {
-          type: 'doc',
-          id: 'fulltext-search',
-          label: 'Fulltext Search',
-          customProps: {
-            iconAfter: 'premium'
-          }
-        },
+        // CLA-DB: upstream Premium features (Fulltext Search, Query Optimizer) are hidden.
         {
           type: 'doc',
           id: 'articles/javascript-vector-database',
@@ -514,14 +410,6 @@ const sidebars = {
           type: 'doc',
           id: 'articles/embeddinggemma-2-vector-search',
           label: 'EmbeddingGemma 2'
-        },
-        {
-          type: 'doc',
-          id: 'query-optimizer',
-          label: 'Query Optimizer',
-          customProps: {
-            iconAfter: 'premium'
-          }
         },
         {
           type: 'doc',
