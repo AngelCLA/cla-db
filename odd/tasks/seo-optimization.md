@@ -25,10 +25,11 @@ Scope: User selected `technical_plus_all_docs` (site-wide technical SEO + optimi
 - T2 | S3 | delegated worker (`gentle-ai-worker`) | Pages SEO cleanup (`noindex` + canonical/metadata cleanup for `sem/*` and legacy RxDB pages) | commit: `04c317cfc3`
 - T3 | S4 | delegated worker (`gentle-ai-worker`) | Docs SEO optimization for root, `tutorials/`, and `releases/` markdown files | commit: `bf533e27c5`
 - T4 | S4 | delegated worker (`gentle-ai-worker`) | Docs SEO optimization for `articles/` markdown files | commit: `4289360864`
-- T5 | S5 | inline + verify | Run docs checks, `npm run lint`, `npm run docs:build`, update `CLA_CHANGELOG.md`, and commit slices | commit: pending
+- T5 | S5 | inline + verify | Run docs checks, `npm run lint`, `npm run docs:build`, update `CLA_CHANGELOG.md`, and commit slices | commit: `a58bef8dac` (done)
 
 ## Log
 - L1: User request verbatim: "Optimiza el SEO de la web"
 - L2: User answered `ask_user_choice`: `2. SEO técnico + optimizar todos los docs (.md) (value: technical_plus_all_docs)`
 - L3: Created feature branch `feat/seo-optimization` from `master` (`0d24836b56`).
 - L4: Verified `check-docs-titles.js`, `check-em-dashes.js`, `notify-indexnow.mjs --dry-run`, `npm run lint`, `npm run check-types`, and `npm run docs:build` (zero broken anchor warnings after fixing `/#reviews` in `alternatives.md`; `markdown-page.md` marked `noindex, nofollow` and excluded from `sitemap.xml`).
+- L5: Committed 5 reviewable slices (`58b38b0f21`, `04c317cfc3`, `bf533e27c5`, `4289360864`, `a58bef8dac`, 941 authored changed lines total across `feat/seo-optimization`); `gentle_review` `assess` returned `risk: medium`, `reviewDue: false` (`under_budget`).
