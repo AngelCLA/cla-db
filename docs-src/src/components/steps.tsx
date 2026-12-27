@@ -106,7 +106,7 @@ const styles = {
         height: '33px',
         borderRadius: '50%',
         backgroundColor: 'var(--color-top)',
-        color: '#fff',
+        color: 'var(--color-brand-on)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

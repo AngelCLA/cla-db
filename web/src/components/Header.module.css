@@ -11,22 +11,13 @@
 .brand {
     display: inline-flex;
     align-items: center;
-    gap: var(--font-size-xs);
-    color: var(--color-text);
-    font-size: var(--font-size-l);
-    font-weight: bold;
-    letter-spacing: -0.02em;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.brandAccent {
-    color: var(--color-primary);
-}
-
-.mark {
-    display: block;
     flex-shrink: 0;
+}
+
+.wordmark {
+    display: block;
+    width: 132px;
+    height: auto;
 }
 
 .nav {
@@ -61,7 +52,7 @@
 
 .githubButton:hover {
     border-color: var(--color-primary);
-    color: var(--color-primary);
+    color: var(--color-accent-text);
 }
 
 @media (max-width: 60rem) {

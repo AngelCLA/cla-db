@@ -33,7 +33,7 @@ ul {
 }
 
 a {
-    color: var(--color-primary);
+    color: var(--color-accent-text);
 }
 
 :focus-visible {
@@ -63,14 +63,14 @@ a {
 }
 
 .section-title .accent {
-    color: var(--color-primary);
+    color: var(--color-accent-text);
 }
 
 .kicker {
     font-size: var(--font-size-xs);
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--color-primary);
+    color: var(--color-accent-text);
     margin-bottom: calc(var(--font-size-xs) * 1);
 }
 
@@ -82,7 +82,7 @@ a {
     font-family: var(--font-family-base);
     font-size: var(--font-size-m);
     font-weight: bold;
-    color: var(--color-text);
+    color: var(--color-on-primary);
     background-color: var(--color-primary);
     border: 1px solid var(--color-primary);
     border-radius: var(--radius-button);
@@ -93,8 +93,8 @@ a {
 
 .button:hover,
 .button:focus-visible {
-    background-color: var(--color-primary-darker);
-    border-color: var(--color-primary-darker);
+    background-color: var(--color-accent-text);
+    border-color: var(--color-accent-text);
 }
 
 .button--secondary {
@@ -107,7 +107,7 @@ a {
 .button--secondary:focus-visible {
     background-color: transparent;
     border-color: var(--color-primary);
-    color: var(--color-primary);
+    color: var(--color-accent-text);
 }
 
 /* Surface primitive: background equals the base background, 1px border in the

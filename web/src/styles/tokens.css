@@ -6,12 +6,14 @@
  */
 :root {
     /* Brand colors */
-    --color-primary: #ed168f;
-    --color-primary-dark: #ed168f;
-    --color-primary-darker: #8d2089;
-    --color-gradient-top: #ed168f;
-    --color-gradient-middle: #b2218b;
-    --color-gradient-bottom: #752a8a;
+    --color-primary: #cd00f5;
+    --color-primary-dark: #a000c2;
+    --color-primary-darker: #6a1686;
+    --color-accent-text: #e161ff;
+    --color-on-primary: #000000;
+    --color-gradient-top: var(--color-primary);
+    --color-gradient-middle: var(--color-accent-text);
+    --color-gradient-bottom: var(--color-primary-darker);
 
     /* Surfaces */
     --color-bg: #20293c;

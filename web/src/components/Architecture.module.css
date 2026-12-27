@@ -22,7 +22,7 @@
 
 .deltaTitle {
     margin-bottom: var(--font-size-xs);
-    color: var(--color-primary);
+    color: var(--color-accent-text);
     font-size: var(--font-size-xs);
     letter-spacing: 0.14em;
 }
@@ -33,6 +33,11 @@
     gap: var(--font-size-xs);
     margin: 0;
     padding-left: var(--font-size-l);
+}
+
+.illustration {
+    width: min(100%, 34rem);
+    margin: var(--font-size-3xl) auto 0;
 }
 
 @media (max-width: 60rem) {

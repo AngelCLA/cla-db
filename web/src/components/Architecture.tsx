@@ -1,4 +1,5 @@
 import { architecture } from '../content';
+import { CoreIllustration } from './CoreIllustration';
 import styles from './Architecture.module.css';
 
 export const Architecture = () => (
@@ -24,6 +25,9 @@ export const Architecture = () => (
                     ))}
                 </ul>
             </div>
+        </div>
+        <div className={styles.illustration}>
+            <CoreIllustration />
         </div>
     </section>
 );

@@ -6,12 +6,13 @@ Captured from the project's existing design sources. Values are recorded only wh
 
 | Token | Value | Usage | Source |
 | --- | --- | --- | --- |
-| `--ifm-color-primary` | `#ED168F` | Primary action color (links, buttons, search) | `docs-src/src/css/custom.css` |
-| `--ifm-color-primary-dark` | `#ED168F` | Hover states | `docs-src/src/css/custom.css` |
-| `--ifm-color-primary-darker` | `#8d2089` | Pressed states | `docs-src/src/css/custom.css` |
-| `--color-top` | `#ED168F` | Gradient top / solid button background | `docs-src/src/css/custom.css` |
-| `--color-middle` | `#b2218b` | Gradient middle | `docs-src/src/css/custom.css` |
-| `--color-bottom` | `#752a8a` | Gradient bottom | `docs-src/src/css/custom.css` |
+| `--ifm-color-primary` | `#E161FF` | Readable magenta on dark surfaces (links, sidebar, focus) | `docs-src/src/css/custom.css` |
+| `--ifm-color-primary-dark` | `#E161FF` | Dark-theme hover and active states | `docs-src/src/css/custom.css` |
+| `--ifm-color-primary-darker` | `#A000C2` | Deeper magenta | `docs-src/src/css/custom.css` |
+| `--color-top` / `--color-primary` | `#CD00F5` | CLA Magenta: primary fill and large accent text | `docs-src/src/css/custom.css`, `web/src/styles/tokens.css` |
+| `--color-middle` / `--color-accent-text` | `#E161FF` | Gradient middle and small text on dark surfaces | `docs-src/src/css/custom.css`, `web/src/styles/tokens.css` |
+| `--color-bottom` / `--color-primary-darker` | `#6A1686` | Gradient bottom | `docs-src/src/css/custom.css`, `web/src/styles/tokens.css` |
+| `--color-brand-on` / `--color-on-primary` | `#000000` | Text on a filled magenta action | `docs-src/src/css/custom.css`, `web/src/styles/tokens.css` |
 | `--bg-color` | `#20293C` | Page background tone | `docs-src/src/css/custom.css` |
 | `--bg-color-dark` | `#0D0F18` | Dark background (dark theme base) | `docs-src/src/css/custom.css` |
 | `--bg-color-code` | `#282330` | Code block background | `docs-src/src/css/custom.css` |
@@ -27,7 +28,7 @@ Captured from the project's existing design sources. Values are recorded only wh
 | `--fontColor-gray` | `lightgray` | Secondary text | `docs-src/src/css/custom.css` |
 | Ionic primary (examples only) | `#e6008d` / shade `#ca007c` / tint `#e91a98` | Mobile example app theme | `examples/ionic/src/theme/variables.css` |
 
-The brand gradient runs top to bottom: `#ED168F` → `#b2218b` → `#752a8a`.
+The brand gradient runs top to bottom: `#CD00F5` → `#E161FF` → `#6A1686`.
 
 The site is dark-only: `color-scheme: dark`, background `#0D0F18`, navbar `#0D0F18`.
 
@@ -65,7 +66,7 @@ No shadow tokens found in the sources.
 
 ## Component rules
 
-- **Button**: solid background `--color-top` (`#ED168F`), 1px solid border same color, radius 8px, white bold text, padding 10px 18px, cursor pointer (source: `.button` in `docs-src/src/css/custom.css`).
+- **Button**: solid background `--color-top` (`#CD00F5`), 1px solid border same color, radius 8px, black bold text, padding 10px 18px, cursor pointer (source: `.button` in `docs-src/src/css/custom.css`).
 - **Footer**: solid 1px white top border (source: `.footer`).
 - **Cards**: background equals navbar background `#0D0F18` (source: `.card`).
 - **Dark blocks**: `.dark` / `.block.dark` use `#0D0F18` (source: `docs-src/src/css/custom.css`).

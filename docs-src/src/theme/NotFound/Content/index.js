@@ -7,7 +7,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 // removed the SearchBar, which was deleted together with the Algolia config.
 export default function NotFoundContent({ className }) {
   const homeUrl = useBaseUrl('/');
-  const logoUrl = useBaseUrl('/files/logo/cla-db-mark.svg');
+  const logoUrl = useBaseUrl('/cla-db-mark.svg');
   const docsUrl = useBaseUrl('/overview.html');
   return (
     <main className={clsx('container margin-vert--xl', className)}>

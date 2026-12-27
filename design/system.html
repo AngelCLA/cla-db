@@ -6,11 +6,11 @@
 <title>CLA DB Design System</title>
 <style>
     :root {
-        --primary: #ED168F;
-        --primary-darker: #8d2089;
-        --grad-top: #ED168F;
-        --grad-middle: #b2218b;
-        --grad-bottom: #752a8a;
+        --primary: #CD00F5;
+        --primary-darker: #6a1686;
+        --grad-top: #CD00F5;
+        --grad-middle: #e161ff;
+        --grad-bottom: #6a1686;
         --bg-color: #20293C;
         --bg-dark: #0D0F18;
         --bg-code: #282330;
@@ -34,7 +34,7 @@
         max-width: 1440px;
     }
     h1 { font-size: 2rem; margin: 0 0 8px; }
-    h2 { font-size: 1.25rem; margin: 48px 0 16px; color: var(--primary); }
+    h2 { font-size: 1.25rem; margin: 48px 0 16px; color: var(--grad-middle); }
     p.source { color: var(--text-gray); font-size: 0.75rem; margin: 0 0 12px; }
     .row { display: flex; flex-wrap: wrap; gap: 12px; }
 
@@ -51,13 +51,13 @@
         background: var(--grad-top);
         border: 1px solid var(--grad-top);
         border-radius: 8px;
-        color: #fff;
+        color: #000000;
         font-weight: bold;
         font-size: 1rem;
         padding: 10px 18px;
         cursor: pointer;
     }
-    .btn.ghost { background: transparent; color: var(--primary); }
+    .btn.ghost { background: transparent; color: var(--grad-middle); }
 
     .card {
         background: var(--bg-dark);
@@ -68,7 +68,7 @@
     .card h3 { margin: 0 0 8px; font-size: 1rem; }
     .card p { margin: 0; color: var(--text-gray); font-size: 0.9rem; }
 
-    .radius-demo { width: 96px; height: 48px; background: var(--primary); display: inline-flex; align-items: center; justify-content: center; font-size: 0.7rem; margin-right: 16px; }
+    .radius-demo { width: 96px; height: 48px; color: #000000; background: var(--primary); display: inline-flex; align-items: center; justify-content: center; font-size: 0.7rem; margin-right: 16px; }
 
     pre {
         background: var(--bg-code);
@@ -98,10 +98,10 @@
 
     <h2>Colors</h2>
     <div class="row">
-        <div class="swatch"><div class="chip" style="background:#ED168F"></div><div class="label"><strong>primary</strong>#ED168F</div></div>
-        <div class="swatch"><div class="chip" style="background:#8d2089"></div><div class="label"><strong>primary-darker</strong>#8d2089</div></div>
-        <div class="swatch"><div class="chip" style="background:#b2218b"></div><div class="label"><strong>gradient middle</strong>#b2218b</div></div>
-        <div class="swatch"><div class="chip" style="background:#752a8a"></div><div class="label"><strong>gradient bottom</strong>#752a8a</div></div>
+        <div class="swatch"><div class="chip" style="background:#CD00F5"></div><div class="label"><strong>primary</strong>#CD00F5</div></div>
+        <div class="swatch"><div class="chip" style="background:#6a1686"></div><div class="label"><strong>primary-darker</strong>#6a1686</div></div>
+        <div class="swatch"><div class="chip" style="background:#e161ff"></div><div class="label"><strong>gradient middle</strong>#e161ff</div></div>
+        <div class="swatch"><div class="chip" style="background:#6a1686"></div><div class="label"><strong>gradient bottom</strong>#6a1686</div></div>
         <div class="swatch"><div class="chip" style="background:#20293C"></div><div class="label"><strong>bg-color</strong>#20293C</div></div>
         <div class="swatch"><div class="chip" style="background:#0D0F18"></div><div class="label"><strong>bg-dark</strong>#0D0F18</div></div>
         <div class="swatch"><div class="chip" style="background:#282330"></div><div class="label"><strong>bg-code</strong>#282330</div></div>

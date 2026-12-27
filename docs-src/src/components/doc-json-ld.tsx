@@ -113,7 +113,7 @@ export function DocJsonLd() {
             url: siteConfig.url,
             logo: {
                 '@type': 'ImageObject',
-                url: useBaseUrl('/files/logo/cla-db-mark.svg', { absolute: true }),
+                url: useBaseUrl('/cla-db-mark.svg', { absolute: true }),
             },
         },
     };

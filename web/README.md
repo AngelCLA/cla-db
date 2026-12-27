@@ -19,7 +19,7 @@ The implementation follows `design/cla-db-landing/04-replica-espanol.html` for l
 Mapping notes:
 
 - Page background is `#0D0F18`, the recorded dark surface. Cards and panels use the documented card rule: background equal to the base background plus a 1px border in the `#20293C` tone.
-- The accent is `#ED168F`, and the isometric illustration uses the brand gradient `#ED168F` to `#752a8a`. The reference site's brighter pink and warmer near-black are not part of the project tokens.
+- CLA Magenta (`#CD00F5`) is the primary accent on the landing, guide, and reference. Small accent text uses `#E161FF` on dark surfaces. Filled magenta buttons use black labels for contrast.
 - Typography is the project monospace stack (`Atkinson Hyperlegible Mono` with system fallbacks). The reference artboard used a sans-serif display face.
 - Radii are limited to the recorded values: `8px` for buttons, `4px` for small tiles and badges, square corners for cards.
 - The design system records no shadow tokens, so the page ships none.
@@ -59,6 +59,12 @@ node scripts/check-ref-hydration.mjs http://127.0.0.1:4321 /path/to/playwright-p
 ```
 
 In the browser, paste `/docs#dexie` directly into the address bar and confirm the Dexie heading is visible. Then navigate to another section from the sidebar.
+
+## Brand Assets
+
+`public/brand/` is the shared CLA DB raven kit. Vite serves it under `/brand/`; the reference build serves the same four SVGs directly under its Docusaurus base URL. Update the SVGs in one place rather than copying them into the reference source.
+
+`public/media/cla-db-raven.webp` is the decorative landing artwork, rendered at 700 × 849 pixels from the supplied mascot SVG using librsvg and encoded as WebP. The source SVG is over 10 MB and is not served by the site.
 
 ## Layout
 

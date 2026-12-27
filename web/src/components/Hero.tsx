@@ -1,4 +1,3 @@
-import { CoreIllustration } from './CoreIllustration';
 import { hero } from '../content';
 import styles from './Hero.module.css';
 
@@ -35,7 +34,7 @@ export const Hero = () => (
             </div>
         </div>
         <figure className={styles.art}>
-            <CoreIllustration />
+            <img className={styles.raven} src="/media/cla-db-raven.webp" alt="" width="700" height="849" fetchPriority="high" />
             <figcaption className={styles.caption}>
                 <span className={styles.captionDot} aria-hidden="true" />
                 {hero.caption}

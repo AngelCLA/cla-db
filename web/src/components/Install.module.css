@@ -26,17 +26,17 @@
 
 .tab:hover {
     border-color: var(--color-primary);
-    color: var(--color-primary);
+    color: var(--color-accent-text);
 }
 
 .tab[aria-selected="true"] {
-    color: var(--color-bg-dark);
+    color: var(--color-on-primary);
     background-color: var(--color-primary);
     border-color: var(--color-primary);
 }
 
 .tab[aria-selected="true"]:hover {
-    color: var(--color-bg-dark);
+    color: var(--color-on-primary);
 }
 
 /* The panel holds the copy button, so keyboard focus lands on real controls. */
@@ -80,7 +80,7 @@
 .status {
     grid-column: 1 / -1;
     min-height: var(--font-size-m);
-    color: var(--color-primary);
+    color: var(--color-accent-text);
     font-size: var(--font-size-xs);
 }
 
