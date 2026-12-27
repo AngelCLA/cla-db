@@ -6,12 +6,16 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DocumentationPage } from '../src/guide/DocumentationPage';
+import { Header } from '../src/components/Header';
 
 const html = renderToStaticMarkup(<DocumentationPage />);
 assert.equal((html.match(/<h1\b/g) ?? []).length, 1, 'documentation must have one real H1');
 assert.match(html, /<main\b/, 'documentation must expose its main content landmark');
 assert.match(html, /<h3 id="dexie">Dexie<\/h3>/, 'direct #dexie links must target the storage heading');
 assert.ok(!/<header\b|<footer\b/.test(html), 'the parent owns the site header and footer');
+const header = renderToStaticMarkup(<Header page="docs" />);
+assert.match(header, /<a\b[^>]*href="\/">\s*<img\b[^>]*src="\/brand\/cla-db-logo-dark\.svg"[^>]*alt="CLA DB"/, 'guide must use the shared brand link to the landing');
+assert.doesNotMatch(header + html, /cla-db-raven\.webp/, 'the mascot belongs only on the landing');
 const sidebar = html.match(/<nav\b[^>]*aria-label="En esta guía"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
 const destinations = ['instalacion', 'quickstart', 'esquemas', 'colecciones', 'consultas', 'almacenamiento', 'modulos', 'compatibilidad', 'referencias'];
 assert.deepEqual([...sidebar.matchAll(/href="#([^"]+)"/g)].map(match => match[1]), destinations);

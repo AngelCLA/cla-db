@@ -27,7 +27,7 @@
 
 .sidebar a:hover,
 .sidebar a:focus-visible {
-    color: var(--color-primary);
+    color: var(--color-accent-text);
     background: var(--color-bg);
 }
 

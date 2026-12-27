@@ -34,11 +34,11 @@
 
 .link:hover {
     border-color: var(--color-primary);
-    color: var(--color-primary);
+    color: var(--color-accent-text);
 }
 
 .arrow {
-    color: var(--color-primary);
+    color: var(--color-accent-text);
     font-size: var(--font-size-s);
 }
 

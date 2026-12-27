@@ -78,17 +78,17 @@
 
 /* You can override the default Infima variables here. */
 :root {
-    --ifm-color-primary: var(--color-top);
-    --ifm-color-primary-dark: var(--color-top);
-    --ifm-color-primary-darker: #8d2089;
+    --ifm-color-primary: var(--color-brand-text);
+    --ifm-color-primary-dark: var(--color-brand-text);
+    --ifm-color-primary-darker: #a000c2;
     --ifm-code-font-size: var(--fontSizes-s);
 }
 
 /* For readability concerns, you should choose a lighter palette in dark mode. */
 [data-theme="dark"] {
-    --ifm-color-primary: var(--color-top);
-    --ifm-color-primary-dark: var(--color-top);
-    --ifm-color-primary-darker: #8d2089;
+    --ifm-color-primary: var(--color-brand-text);
+    --ifm-color-primary-dark: var(--color-brand-text);
+    --ifm-color-primary-darker: #a000c2;
 }
 
 html[data-theme="dark"] {
@@ -139,9 +139,11 @@ pre code {
     --ifm-hero-text-color: #fff;
     --fontColor-gray: lightgray;
 
-    --color-top: #b2218b;
-    --color-middle: #ED168F;
-    --color-bottom: #752a8a;
+    --color-top: #cd00f5;
+    --color-middle: #e161ff;
+    --color-bottom: #6a1686;
+    --color-brand-text: var(--color-middle);
+    --color-brand-on: #000000;
 }
 
 .container .col article {
@@ -283,7 +285,7 @@ a:visited {
     text-align: center;
     margin-right: 20px;
 
-    color: white;
+    color: var(--color-brand-on);
     font-weight: bold;
     user-select: none;
     vertical-align: middle;
@@ -295,11 +297,8 @@ a:visited {
     transition: all 0.15s ease-in-out;
 }
 
-.button:hover {
-    box-shadow: 0px px 6px #ca007c, -2px -1px 14px #ff009e;
-}
-
 .button.light {
+    color: white;
     background-color: var(--bg-color);
     border-style: solid;
     border-width: 1px;
@@ -334,7 +333,7 @@ h3 {
 
 /* Bold Text Styling */
 b {
-    color: var(--color-top);
+    color: var(--color-brand-text);
 }
 
 /* Body Text Styling */
@@ -384,7 +383,7 @@ td a,
 
 .markdown a:hover,
 p a:hover {
-    color: var(--color-top);
+    color: var(--color-brand-text);
     text-decoration-color: var(--color-top);
 }
 
@@ -409,7 +408,7 @@ body {
 }
 
 .pagination-nav a:hover {
-    color: var(--color-top);
+    color: var(--color-brand-text);
 }
 
 /* Right Sidebar styling */
@@ -422,7 +421,7 @@ body {
 }
 
 .table-of-contents__link--active {
-    color: var(--color-top);
+    color: var(--color-brand-text);
     font-weight: 500;
 }
 
@@ -478,7 +477,7 @@ body {
 
 .navbar__logo {
     height: 38px;
-    aspect-ratio: 106.93/38.00;
+    aspect-ratio: 1550 / 532;
 }
 
 .navbar__items a {
@@ -1269,15 +1268,15 @@ body {
     }
 
     .navbar__logo {
-        height: 30px;
+        height: 36px;
     }
 
     .navbar .navbar__brand {
-        margin-left: 0px;
+        margin-left: 0;
     }
 
     .navbar .navbar__inner {
-        padding: 16px;
+        padding: 13px 16px;
     }
 
     .navbar-line {
@@ -1359,7 +1358,7 @@ details>summary::-webkit-details-marker {
 
 details>summary::after {
     content: '[+]';
-    color: var(--color-top);
+    color: var(--color-brand-text);
     font-weight: bold;
 }
 
@@ -1515,12 +1514,12 @@ html #cc-main {
     --cc-separator-border-color: rgba(255, 255, 255, 0.1);
 
     /* primary button = brand color */
-    --cc-btn-primary-bg: var(--color-top, #ed168f);
-    --cc-btn-primary-color: #ffffff;
-    --cc-btn-primary-border-color: var(--color-top, #ed168f);
-    --cc-btn-primary-hover-bg: var(--color-middle, #b2218b);
-    --cc-btn-primary-hover-color: #ffffff;
-    --cc-btn-primary-hover-border-color: var(--color-middle, #b2218b);
+    --cc-btn-primary-bg: var(--color-top, #cd00f5);
+    --cc-btn-primary-color: var(--color-brand-on);
+    --cc-btn-primary-border-color: var(--color-top, #cd00f5);
+    --cc-btn-primary-hover-bg: var(--color-middle, #e161ff);
+    --cc-btn-primary-hover-color: var(--color-brand-on);
+    --cc-btn-primary-hover-border-color: var(--color-middle, #e161ff);
 
     /* secondary button = recessed dark surface */
     --cc-btn-secondary-bg: var(--bg-color-dark, #0d0f18);
@@ -1531,7 +1530,7 @@ html #cc-main {
     --cc-btn-secondary-hover-border-color: rgba(255, 255, 255, 0.28);
 
     /* toggles */
-    --cc-toggle-on-bg: var(--color-top, #ed168f);
+    --cc-toggle-on-bg: var(--color-top, #cd00f5);
     --cc-toggle-off-bg: #565f78;
     --cc-toggle-on-knob-bg: #ffffff;
     --cc-toggle-off-knob-bg: #ffffff;
@@ -1556,7 +1555,7 @@ html #cc-main {
 
 /* Links inside the banner follow the brand color. */
 html #cc-main a {
-    color: var(--color-top, #ed168f);
+    color: var(--color-brand-text);
 }
 
 .navbar__title {
@@ -1754,6 +1753,7 @@ html #cc-main a {
 }
 
 .footer-logo-button img {
+    height: auto;
     max-height: 54px;
 }
 
@@ -2165,7 +2165,7 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
     top: 0;
     right: 0;
     background: linear-gradient(90deg, var(--color-top) 0%, var(--color-middle) 100%);
-    color: white;
+    color: var(--color-brand-on);
     font-size: 11px;
     font-weight: bold;
     letter-spacing: 1px;
@@ -2182,7 +2182,7 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 }
 
 .pricing-tier.pro-tier h3 {
-    color: var(--color-top);
+    color: var(--color-brand-text);
 }
 
 .pricing-tier p.tier-desc {
@@ -2274,7 +2274,7 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
     top: 4px;
     width: 18px;
     height: 13px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 37 26' fill='none'%3E%3Cpath d='M34.79 2.21 13.25 23.79 2.21 12.72' stroke='%23ED168F' stroke-width='4.4'/%3E%3C/svg%3E") no-repeat center / contain;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 37 26' fill='none'%3E%3Cpath d='M34.79 2.21 13.25 23.79 2.21 12.72' stroke='%23CD00F5' stroke-width='4.4'/%3E%3C/svg%3E") no-repeat center / contain;
 }
 
 .pricing-tier ul.tier-features li.strikethrough {
@@ -2401,11 +2401,11 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 }
 
 .rxdb-comparison-table table th:last-child {
-    color: var(--color-top);
+    color: var(--color-brand-text);
 }
 
 .rxdb-comparison-table table td:last-child {
-    background-color: rgba(237, 22, 143, 0.06);
+    background-color: color-mix(in srgb, var(--color-top) 6%, transparent);
 }
 
 .rxdb-comparison-table table td:first-child {
@@ -2468,7 +2468,7 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 
 .rxdb-timeline li>strong:first-child,
 .rxdb-timeline li>p:first-child>strong:first-child {
-    color: var(--color-top);
+    color: var(--color-brand-text);
 }
 
 /* Author byline below the H1 of pages in docs/articles/ */

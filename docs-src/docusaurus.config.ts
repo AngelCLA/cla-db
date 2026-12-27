@@ -56,7 +56,9 @@ const config: Config = {
     // documents the RxDB API that this fork preserves.
     title: 'CLA DB',
     tagline: 'Local-first reactive NoSQL database for JavaScript',
-    favicon: '/files/logo/cla-db-mark.svg',
+    favicon: 'cla-db-favicon.svg',
+    // CLA-DB: publish the Vite site's brand kit under the Docusaurus base URL too.
+    staticDirectories: ['static', '../web/public/brand'],
     headTags: [
         /**
          * CLA-DB: the RxDB GA4 consent-mode script was removed. The fork's
@@ -78,7 +80,7 @@ const config: Config = {
          * are sent by the enhanced measurement of the GA4 data stream
          * (browser history events).
          */
-        { tagName: 'meta', attributes: { name: 'theme-color', content: '#ed168f' } },
+        { tagName: 'meta', attributes: { name: 'theme-color', content: '#cd00f5' } },
         // CLA-DB: the RxDB .ico/apple-touch fallbacks and the RxDB GA4 consent
         // script were removed; legacy integrations remain documented. Favicon is SVG only.
         {
@@ -110,7 +112,7 @@ const config: Config = {
                     '@type': 'Organization',
                     'name': 'CLA DB',
                     'url': 'https://db.claangel.site',
-                    'logo': 'https://db.claangel.site/docs/ref/files/logo/cla-db-mark.svg',
+                    'logo': 'https://db.claangel.site/docs/ref/cla-db-mark.svg',
                     'sameAs': [
                         'https://github.com/AngelCLA/cla-db',
                         'https://www.npmjs.com/package/@clatech/db',
@@ -130,7 +132,7 @@ const config: Config = {
                         'name': 'CLA DB',
                         'url': 'https://db.claangel.site',
                         // CLA-DB: logo is served under /docs/ref/.
-                        'logo': 'https://db.claangel.site/docs/ref/files/logo/cla-db-mark.svg',
+                        'logo': 'https://db.claangel.site/docs/ref/cla-db-mark.svg',
                         'sameAs': [
                             'https://github.com/AngelCLA/cla-db',
                             'https://www.npmjs.com/package/@clatech/db',
@@ -577,12 +579,12 @@ Topic-specific documentation files:
             // CLA-DB: rebranded navbar. The RxDB logo and the commercial
             // items (Pricing, Support, Discord) were removed; the fork has
             // no premium offering and no own community chat yet.
-            title: 'CLA DB',
             logo: {
                 alt: 'CLA DB',
-                src: 'files/logo/cla-db-mark.svg',
-                width: 26,
-                height: 26,
+                src: 'cla-db-logo-light.svg',
+                srcDark: 'cla-db-logo-dark.svg',
+                width: 122,
+                height: 42,
             },
             items: [
                 {

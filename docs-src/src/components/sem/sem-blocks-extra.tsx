@@ -202,7 +202,7 @@ export function AnnouncementBar(props: {
         <span style={{
             display: 'inline-block',
             background: 'var(--color-top)',
-            color: '#fff',
+            color: 'var(--color-brand-on)',
             fontSize: 11,
             fontWeight: 800,
             padding: '2px 8px',

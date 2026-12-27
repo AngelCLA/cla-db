@@ -6,7 +6,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 // the fork remain. The inherited RxDB documentation stays linked as upstream.
 
 export default function FooterWrapper() {
-  const logoUrl = useBaseUrl('/files/logo/cla-db-mark.svg');
+  const logoUrl = useBaseUrl('/cla-db-logo-dark.svg');
   const homeUrl = useBaseUrl('/');
   const docsUrl = useBaseUrl('/overview.html');
   const syncUrl = useBaseUrl('/replication.html');
@@ -84,8 +84,7 @@ export default function FooterWrapper() {
                   className="footer-logo-button"
                   aria-label="CLA DB"
                 >
-                  <img src={logoUrl} alt="CLA DB" loading="lazy" width="32" height="32" className='width-140-120' />
-                  <b style={{ marginLeft: 10 }}>CLA DB</b>
+                  <img src={logoUrl} alt="CLA DB" loading="lazy" width="140" height="48" className='width-140-120' />
                 </a>
                 <div className="footer-community-links">
                   {footerConfig.communityLinks.map((link, index) => (

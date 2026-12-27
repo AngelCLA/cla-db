@@ -291,7 +291,9 @@ for (const [, target] of html.matchAll(/<a\b[^>]*href="#([^"]*)"/g)) {
     check(target.length > 0 && html.includes(`id="${target}"`), `local navigation must resolve: #${target}`);
 }
 
-// Hero-specific structural guardrails. Browser geometry needs visual review.
+// Hero and architecture structural guardrails. Browser geometry needs visual review.
+check(/<img\b[^>]*src="\/brand\/cla-db-logo-dark\.svg"[^>]*alt="CLA DB"/.test(html), 'landing must show the CLA DB raven wordmark');
+check(/<img\b[^>]*src="\/media\/cla-db-raven\.webp"[^>]*alt=""/.test(html), 'landing must show the raven mascot as decorative artwork');
 const heroCss = readFileSync(resolve(webRoot, 'src/components/Hero.module.css'), 'utf8');
 const illustrationCss = readFileSync(resolve(webRoot, 'src/components/CoreIllustration.module.css'), 'utf8');
 check(heroCss.includes('system-ui') && heroCss.includes('sans-serif'), 'hero must use scoped system sans typography');
@@ -299,11 +301,11 @@ check(heroCss.includes('font-family: var(--font-family-base)'), 'hero badge and 
 check(heroCss.includes('@media (max-width:') && heroCss.includes('minmax(0, 1fr)'), 'hero must have a narrow-screen layout');
 check(heroCss.includes(':focus-visible'), 'hero actions must retain visible keyboard focus');
 check(!/animation\s*:/.test(illustrationCss), 'static artwork must not introduce motion');
-check((html.match(/transform="matrix\(1 .5 -1 .5 260 /g) ?? []).length === 4, 'hero must render four isometric planes');
-check(html.includes('id="claDbGrid"') && html.includes('id="claDbHatching"'), 'hero must render grid and vertical hatching patterns');
+check((html.match(/transform="matrix\(1 .5 -1 .5 260 /g) ?? []).length === 4, 'landing must retain four isometric planes');
+check(html.includes('id="claDbGrid"') && html.includes('id="claDbHatching"'), 'landing must retain grid and vertical hatching patterns');
 // CLA-DB: the reference artwork keeps its label clear of the perimeter grid.
-check(html.includes('data-core-panel="true"'), 'hero must render a solid inset label panel');
-check(html.includes('id="claDbDots"'), 'hero must render the circuit-board dot field');
+check(html.includes('data-core-panel="true"'), 'landing must retain a solid inset label panel');
+check(html.includes('id="claDbDots"'), 'landing must retain the circuit-board dot field');
 check(!/https?:|@import|url\(/.test(heroCss + illustrationCss), 'hero CSS must not load external assets');
 for (const color of (heroCss + illustrationCss).match(/#[0-9a-fA-F]{3,8}\b/g) ?? []) {
     check(systemDoc.toLowerCase().includes(color.toLowerCase()), `hero color ${color} is not recorded in design/system.md`);
@@ -314,6 +316,9 @@ const hexInTokens = new Set((tokensCss.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).map(
 const systemLower = systemDoc.toLowerCase();
 
 check(hexInTokens.size > 0, 'tokens.css declares no color tokens');
+check(/--color-primary:\s*#cd00f5\b/i.test(tokensCss), 'the landing and guide primary color must match CLA Magenta');
+const referenceCss = readFileSync(resolve(webRoot, '../docs-src/src/css/custom.css'), 'utf8');
+check(/--color-top:\s*#cd00f5\b/i.test(referenceCss), 'the reference primary color must match CLA Magenta');
 
 for (const hex of hexInTokens) {
     check(systemLower.includes(hex), `token color ${hex} is not recorded in design/system.md`);

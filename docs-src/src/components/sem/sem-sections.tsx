@@ -405,7 +405,7 @@ export function StepsRow(props: { steps: { title: ReactNode; text?: ReactNode; c
                 alignItems: 'center',
                 justifyContent: 'center',
                 background: 'linear-gradient(90deg, var(--color-top), var(--color-middle))',
-                color: '#fff',
+                color: 'var(--color-brand-on)',
                 fontWeight: 800,
                 fontSize: 18,
                 marginBottom: 16,

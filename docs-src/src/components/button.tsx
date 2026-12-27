@@ -42,7 +42,7 @@ const styles: Record<string, CSSProperties> = {
   },
   primary: {
     background: 'linear-gradient(90deg, var(--color-top) 0%, var(--color-middle) 100%)',
-    color: '#fff',
+    color: 'var(--color-brand-on)',
     fontWeight: 800,
   },
   secondary: {

@@ -21,7 +21,7 @@
     border: 1px solid var(--color-primary);
     border-radius: var(--radius-image);
     background-color: var(--color-bg-code);
-    color: var(--color-primary);
+    color: var(--color-accent-text);
 }
 
 .cardTitle {

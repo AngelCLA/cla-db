@@ -45,7 +45,7 @@ function FilterButton(props: { active: boolean; onClick: () => void; children: R
                 borderRadius: 4,
                 border: '1px solid var(--color-top)',
                 background: props.active ? 'var(--color-top)' : 'transparent',
-                color: 'var(--fontColor-offwhite)',
+                color: props.active ? 'var(--color-brand-on)' : 'var(--fontColor-offwhite)',
             }}
         >
             {props.children}

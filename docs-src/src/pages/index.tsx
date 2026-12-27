@@ -35,7 +35,7 @@ export default function Home(props: HomeProps) {
         ? sem.metaDescription
         : 'CLA DB is a minimal Apache 2.0 fork of RxDB: a local-first, reactive NoSQL database for JavaScript applications with offline support and explicit replication.';
     // CLA-DB: resolve internal asset paths against baseUrl so they work under /docs/ref/.
-    const logoUrl = useBaseUrl('/files/logo/cla-db-mark.svg');
+    const logoUrl = useBaseUrl('/cla-db-mark.svg');
     const docsUrl = useBaseUrl('/overview.html');
     return (
         <Layout
