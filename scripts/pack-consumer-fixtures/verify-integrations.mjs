@@ -7,7 +7,7 @@ import { getRxStorageMemory } from '@clatech/db/plugins/storage-memory';
 import { RxDBMigrationSchemaPlugin } from '@clatech/db/plugins/migration-schema';
 import { replicateRxCollection } from '@clatech/db/plugins/replication';
 
-assert.equal(RXDB_VERSION, '17.7.2');
+assert.equal(RXDB_VERSION, '17.8.0');
 addRxPlugin(RxDBMigrationSchemaPlugin);
 const schema = {
     version: 0, primaryKey: 'id', type: 'object',
