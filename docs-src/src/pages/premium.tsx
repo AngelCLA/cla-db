@@ -304,9 +304,9 @@ export default function Premium() {
                                 <a href="/rx-storage-sqlite.html" target="_blank">
                                     <div className="premium-block hover-shadow-middle bg-gradient-right-top">
                                         <div className="premium-block-inner">
-                                            <h4>RxStorage SQLite</h4>
+                                            <h4>RxStorage Premium SQLite</h4>
                                             <p>
-                                                A fast storage based on <b>SQLite</b> for Servers and Hybrid Apps. Can be used with{' '}
+                                                A storage based on <b>SQLite</b> for Servers and Hybrid Apps. It is 266x faster than the free SQLite storage at serial reads by id. Can be used with{' '}
                                                 <b>Node.js</b>, <b>Electron</b>, <b>React Native</b>, <b>Capacitor</b>.
                                             </p>
                                         </div>
