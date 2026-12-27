@@ -172,7 +172,7 @@ The inherited SQLite trial is **not CLA DB's own production adapter**. Source li
 
 ## Compatibility And Project Status
 
-The public package version is decoupled from storage compatibility version **17.7.2**. CLA DB preserves the RxDB public interfaces and internal storage prefixes; this is an intended compatibility boundary, not a blanket guarantee for every plugin or runtime. The fork removes the artificial 13-collection limit and preserves `OPEN_COLLECTIONS` cleanup tracking. Physical memory, handles, and initialization costs still limit workloads.
+The public package version is decoupled from storage compatibility version **17.8.0**. CLA DB preserves the RxDB public interfaces and internal storage prefixes; this is an intended compatibility boundary, not a blanket guarantee for every plugin or runtime. The fork removes the artificial 13-collection limit and preserves `OPEN_COLLECTIONS` cleanup tracking. Physical memory, handles, and initialization costs still limit workloads.
 
 The package declares Node.js `>=20`. The [0.1.3 matrix](./release/0.1.3/COMPATIBILITY.md) records scoped Node, package-manager, Deno, Bun, browser, and framework probes. Full inherited Bun Memory/Dexie suites still fail; narrower detached passes do not imply full Bun support. Electron, React Native, and Capacitor remain unverified integration targets. Choose storage and platform dependencies explicitly. No comparative speed claim is made.
 

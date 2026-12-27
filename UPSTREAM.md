@@ -51,11 +51,19 @@ Reproduce the ancestry inventory with `git log --format='%H %s' 9d5849cf4c695ffc
 
 ## Sync Through 17.7.2 Plus 70
 
-The current sync target is `cf21be1d7baa8059de7daec6d01c55325c9bc3dc`, 70 commits after RxDB `17.7.2`. This sync ships in `@clatech/db@0.1.4`. `package.json#claDb` records this target and sets `upstreamVersion` to `17.7.2`. The previous foundation remains part of the history below. The `DM5` version check compares major versions; this alone does not prove storage interoperability. Run `scripts/verify-storage-compat.mjs` against the built candidate before release.
+The 0.1.4 release sync target was `cf21be1d7baa8059de7daec6d01c55325c9bc3dc`, 70 commits after RxDB `17.7.2`. This sync shipped in `@clatech/db@0.1.4`. `package.json#claDb` recorded that target and set `upstreamVersion` to `17.7.2` for the 0.1.4 release. The previous foundation remains part of the history below. The `DM5` version check compares major versions; this alone does not prove storage interoperability. Run `scripts/verify-storage-compat.mjs` against the built candidate before release.
 
 Remote storage checks exact RxDB versions, so 17.6.0 and 17.7.2 clients and servers can reject each other. Coordinate remote client and server upgrades, and verify storage compatibility before deployment. The major-version `DM5` check does not establish remote protocol or data interoperability.
 
 The merge conflicts in `README.md`, `docs-src/docusaurus.config.ts`, and `docs-src/src/pages/index.tsx` retained the fork versions. The upstream `build.yml`, `main.yml`, `release.yml`, and `test-without-fix.yml` workflows remain removed. `package.json` keeps the CLA DB identity and fork-specific overrides while taking upstream dependency versions.
+
+## Sync Through 17.8.0 Plus 31
+
+The current sync target is `a4f3dfe36934f44dfb5a0cf656d4fb89742e5e6e`, 31 commits after RxDB `17.8.0` (`f706ae4f3205ceba35520fc76b7ce20af2f0d029`). It follows the `17.7.2+70` baseline (`cf21be1d7b`, shipped in `@clatech/db@0.1.4`) over 44 upstream commits. This sync is unreleased: `package.json#version` stays `0.1.4`, while `package.json#claDb` records `upstreamVersion: 17.8.0`, `upstreamCommit: a4f3dfe36934f44dfb5a0cf656d4fb89742e5e6e`, and `upstreamTagOffset: 31`.
+
+Range composition: the `17.8.0` release, the new `replication-endpoint-tester` plugin (source, `./plugins/replication-endpoint-tester` export, tests, example, docs, sidebar entry), the Supabase replication local-deletion fix, MongoDB replication updates, dev-mode `RET1`-`RET3` error messages, GraphQL test stability, the Sentry documentation article, and dependency updates.
+
+Verified conflict surface: three modify/delete workflows (`.github/workflows/main.yml`, `release-finish.yml`, `reset-npm-cache.yml`, kept deleted), `docs-src/docusaurus.config.ts` (kept CLA DB branding and the removal of the hidden `replication-server.md` llms entry, added `replication-endpoint-tester.md`), `docs-src/src/css/custom.css` (took the upstream diagonal recommended-badge gradient, kept the CLA DB `--color-brand-on` text color), `docs-src/src/pages/premium.tsx` (kept the CLA DB noindex page without the removed RxDB `PRODUCT_JSON_LD` structured data and kept the neutral title/description, took the visible Premium SQLite copy update), and `package.json` (kept `@clatech/db`, version `0.1.4`, `files`, `author`, `publishConfig`, fork overrides, and updated `claDb`). Upstream's new `.github/actions/setup-rxdb` action was removed because only the deleted upstream workflows referenced it. `renovate.json` auto-merged and kept CLA DB `automerge: false`. `package-lock.json` is CLA DB-owned (upstream has no lockfile) and was regenerated with npm `11.19.1` to match the merged manifest. Fork version-contract guards in `test/unit/cla-db.test.ts`, `scripts/pack-consumer-fixtures/`, and `scripts/storage-compat-fixtures/` were updated from `17.7.2` to `17.8.0`, and the public export count from 56 to 57. Remote storage checks exact RxDB versions, so `17.6.0`, `17.7.2`, and `17.8.0` clients and servers can reject each other; coordinate remote upgrades and verify storage compatibility before deployment.
 
 ## Exact 0.1.3 Sync
 
@@ -76,17 +84,19 @@ Keep fork modifications small. The historical conflict surface below is a guide,
 | `src/rx-collection.ts` | Removal of the artificial `COL23` collection limit check (marked with `// CLA-DB:`) |
 | `src/plugins/dev-mode/index.ts` | No unsolicited dev-mode tracking iframe (marked with `// CLA-DB:`). Upstream keeps adding helper imports from `check-document.ts`; keep those and drop only the tracking import and its call |
 | `src/plugins/local-documents/rx-local-document.ts` | Reject array `item` traversal in `get$()` without rejecting object fields named `item` (marked with `// CLA-DB:`) |
-| `docs-src/` | CLA DB branding: `src/pages/index.tsx` (replaced RxDB marketing homepage), `docusaurus.config.ts`, `sidebars.js`, `src/constants.ts`, `src/pages/code.tsx`. Upstream additions (SEM templates under `src/pages/sem/`, new docs pages, icons) are additive and merge clean |
+| `docs-src/` | CLA DB branding: `src/pages/index.tsx` (replaced RxDB marketing homepage), `docusaurus.config.ts`, `sidebars.js`, `src/constants.ts`, `src/pages/code.tsx`, `src/css/custom.css`, and the noindex `src/pages/premium.tsx` without RxDB structured data. Upstream additions (SEM templates under `src/pages/sem/`, new docs pages, icons) are additive and merge clean unless they edit the llms topic list or the removed RxDB structured data |
 | `test/unit/rx-collection.test.ts` | Updated test asserting >13 collections work without `COL23` |
-| `test/unit/cla-db.test.ts` | CLA DB-specific test and benchmark suite (fork-only file) |
+| `test/unit/cla-db.test.ts` | CLA DB-specific test and benchmark suite (fork-only file). Pins the current `package.json#claDb.upstreamVersion` (`17.8.0`) |
+| `scripts/pack-consumer-fixtures/`, `scripts/storage-compat-fixtures/` | Fork verification guards pin the current upstream version contract (`17.7.2` -> `17.8.0`) and public export count (`56` -> `57`); update when the upstream baseline or exports change |
 | `test/unit.test.ts` | Registers `test/unit/cla-db.test.ts` in the unit test entrypoint |
-| `package.json` | `@clatech/db` identity, version, `publishConfig`, and `claDb` metadata |
+| `package.json` | `@clatech/db` identity, version, `publishConfig`, fork overrides, and `claDb` metadata (`upstreamVersion`, `upstreamCommit`, `upstreamTagOffset`) |
+| `package-lock.json` | CLA DB-owned lockfile because upstream has no lockfile; regenerate with npm `11.19.1` after merging manifest dependency updates |
 | `scripts/update-version-variable.mjs` | Reads `packageJson.claDb.upstreamVersion` for `RXDB_VERSION` |
 | `scripts/generate-plugins-package-json.mjs` | Plugin shim package naming (`cla-db-plugins-*`) |
 | `scripts/verify-pack-consumer.mjs` | Fork-only `npm pack` external consumer verification script (ESM, CJS, TS) |
 | `test/tutorials/package.json`, `test/tutorials/src/typescript.ts` | Updated package import from `rxdb` to `@clatech/db` |
 | `eslint.config.mjs` | Ignore local agent metadata directories (`.atl/*`, `.agent/*`, `odd/*`, `skills/*`) |
-| `.github/workflows/*` & `renovate.json` | CLA DB CI workflow; upstream publish/notify workflows removed; automerge disabled |
+| `.github/workflows/*`, `.github/actions/*` & `renovate.json` | CLA DB CI workflow; upstream publish/notify workflows and the upstream-only `setup-rxdb` action removed; automerge disabled |
 | Top-level fork docs | `README.md`, `AGENTS.md`, `SYSTEM_DESIGN.md`, `ROADMAP.md`, `UPSTREAM.md`, `CLA_CHANGELOG.md`, `CONTRIBUTING.md` |
 
 Avoid editing files outside this surface unless fixing a verified bug required by CLA DB.

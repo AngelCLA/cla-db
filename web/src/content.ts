@@ -75,7 +75,7 @@ export const features: readonly Feature[] = [
     {
         icon: 'code',
         title: 'API de RxDB intacta',
-        text: 'Fork mínimo con base RxDB 17.7.2: cambia los imports a @clatech/db, sin mezclar módulos de rxdb y CLA DB en el mismo bundle. ESM, CJS y tipos de TypeScript listos para usar.'
+        text: 'Fork mínimo con base RxDB 17.8.0: cambia los imports a @clatech/db, sin mezclar módulos de rxdb y CLA DB en el mismo bundle. ESM, CJS y tipos de TypeScript listos para usar.'
     }
 ];
 
@@ -83,7 +83,7 @@ export const architecture = {
     kicker: '// Arquitectura',
     title: 'Fork mínimo, marcado',
     paragraphs: [
-        'CLA DB no reescribe RxDB. Es un fork Apache 2.0 con base RxDB 17.7.2 (sync hasta `cf21be1d7b`). Conserva las interfaces públicas y la versión de compatibilidad 17.7.2; consulta la evidencia y sus límites en el README.',
+        'CLA DB no reescribe RxDB. Es un fork Apache 2.0 con base RxDB 17.8.0 (sync hasta `a4f3dfe369`). Conserva las interfaces públicas y la versión de compatibilidad 17.8.0; consulta la evidencia y sus límites en el README.',
         'Cada modificación del fork está aislada y marcada con comentarios // CLA-DB:, así que las futuras actualizaciones de upstream se aplican con fricción mínima. Las extensiones nuevas llegan como paquetes independientes, nunca dentro del core.',
         'Sin plugins propietarios, sin flags de licencia falsificados y sin history rewrites. Solo los cambios que el fork necesita, documentados en UPSTREAM.md y CLA_CHANGELOG.md.'
     ],
