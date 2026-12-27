@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "CHANGE Align CLA DB's upstream version contract with RxDB 17.8.0, add the replication-endpoint-tester plugin export, and retain cross-version storage verification.",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/commit/a4f3dfe36934f44dfb5a0cf656d4fb89742e5e6e",
+            "linkText": "Upstream sync target"
+        }
+    ],
+    "priority": 5
+}

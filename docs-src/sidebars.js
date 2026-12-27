@@ -264,6 +264,11 @@ const sidebars = {
         },
         {
           type: 'doc',
+          id: 'replication-endpoint-tester',
+          label: 'Endpoint Tester'
+        },
+        {
+          type: 'doc',
           id: 'partial-sync',
           label: 'Partial Sync'
         },
@@ -639,7 +644,8 @@ const sidebars = {
         'articles/electron-sqlite',
         'articles/sqlite-sync',
         'articles/plain-sqlite-vs-rxdb',
-        'articles/realm-to-rxdb-migration'
+        'articles/realm-to-rxdb-migration',
+        'articles/sentry'
       ],
     },
     'contribute',

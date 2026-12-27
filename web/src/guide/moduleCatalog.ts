@@ -215,6 +215,11 @@ export const moduleCatalog: readonly ModuleCatalogEntry[] = [
         'replicateNats',
         'RxNatsReplicationState'
     ], 'Replicación mediante NATS JetStream.', '/docs/ref/replication-nats.html'),
+    c('./plugins/replication-endpoint-tester', 'Replicación y Sync Engine', [
+        'testReplicationEndpoint',
+        'ensureReplicationEndpointIsValid',
+        'replicationEndpointTestReportToString'
+    ], 'Prueba un backend de replicación personalizado contra el protocolo de replicación y recomienda correcciones.', '/docs/ref/replication-endpoint-tester.html'),
 
     // Cifrado, compresión, adjuntos y migraciones
     c('./plugins/encryption-crypto-js', 'Cifrado, compresión, adjuntos y migraciones', [

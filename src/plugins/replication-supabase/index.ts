@@ -13,7 +13,7 @@ import {
     RxReplicationWriteToMasterRow,
     WithDeleted
 } from '../../types/index';
-import { Subject } from 'rxjs';
+import { Subject, filter, firstValueFrom } from 'rxjs';
 import {
     DEFAULT_DELETED_FIELD,
     DEFAULT_MODIFIED_FIELD,
@@ -21,7 +21,9 @@ import {
     addDocEqualityToQuery,
     quotePostgrestFilterValue
 } from './helper.ts';
-import { ensureNotFalsy, flatClone, lastOfArray } from '../utils/index.ts';
+import { PROMISE_RESOLVE_VOID, ensureNotFalsy, flatClone, lastOfArray } from '../utils/index.ts';
+
+const EVENT_FETCH_BATCH_SIZE = 50;
 
 
 
@@ -68,6 +70,7 @@ export function replicateSupabase<RxDocType>(
 
     const pullStream$: Subject<RxReplicationPullStreamItem<RxDocType, SupabaseCheckpoint>> = new Subject();
     let replicationPrimitivesPull: ReplicationPullOptions<RxDocType, SupabaseCheckpoint> | undefined;
+    let pushedDuringFetch: Set<string> | undefined;
 
 
     function docToRow(doc: WithDeleted<RxDocType>): Record<string, any> {
@@ -97,14 +100,16 @@ export function replicateSupabase<RxDocType>(
 
         return doc;
     }
-    async function fetchById(id: string): Promise<WithDeleted<RxDocType>> {
+    async function fetchById(id: string): Promise<WithDeleted<RxDocType> | undefined> {
         const { data, error } = await (options.client as any)
             .from(options.tableName)
             .select()
             .eq(primaryPath, id)
             .limit(1)
         if (error) throw error
-        if (data.length != 1) throw new Error('doc not found ' + id)
+        if (data.length !== 1) {
+            return undefined;
+        }
         return rowToDoc(data[0])
     }
 
@@ -190,7 +195,7 @@ export function replicateSupabase<RxDocType>(
                 } else if (error.code == POSTGRES_INSERT_CONFLICT_CODE) {
                     // conflict!
                     const conflict = await fetchById(id);
-                    return conflict;
+                    return ensureNotFalsy(conflict);
                 } else {
                     throw error
                 }
@@ -244,10 +249,18 @@ export function replicateSupabase<RxDocType>(
 
                 if (data && data.length > 0) {
                     return;
-                } else {
-                    // no match -> conflict
-                    return await fetchById(id);
                 }
+                const current = await fetchById(id);
+                if (current) {
+                    // no match -> conflict
+                    return current;
+                }
+                /**
+                 * The document does not exist on the server,
+                 * so the server has already removed its tombstone.
+                 * Then the update is written like an insert.
+                 */
+                return insertOrReturnConflict(doc);
             }
 
             const conflicts: WithDeleted<RxDocType>[] = [];
@@ -264,6 +277,7 @@ export function replicateSupabase<RxDocType>(
                 })
             );
 
+            rows.forEach(row => pushedDuringFetch?.add((row.newDocumentState as any)[primaryPath]));
             return conflicts;
         }
     } : undefined;
@@ -278,6 +292,44 @@ export function replicateSupabase<RxDocType>(
         options.retryTime,
         options.autoStart
     );
+
+    /**
+     * The row of a realtime event can be older than the last push of this client,
+     * so only the id is taken from the event and the current row is fetched.
+     * Rows that were pushed in the meantime are left out,
+     * because the push returns their conflict or causes another event.
+     */
+    const openEvents = new Map<string, SupabaseCheckpoint>();
+    let eventQueue = PROMISE_RESOLVE_VOID;
+    async function processOpenEvents(): Promise<void> {
+        const events = Array.from(openEvents.values()).slice(0, EVENT_FETCH_BATCH_SIZE);
+        const checkpoint = lastOfArray(events);
+        if (!checkpoint) {
+            return;
+        }
+        events.forEach(event => openEvents.delete(event.id));
+
+        const upstreamActive$ = ensureNotFalsy(replicationState.internalReplicationState).events.active.up;
+        const quotedIds = events.map(event => quotePostgrestFilterValue(event.id));
+        const pushedIds = pushedDuringFetch = new Set<string>();
+        const { data, error } = await options.client
+            .from(options.tableName)
+            .select('*')
+            .filter(primaryPath, 'in', '(' + quotedIds.join(',') + ')');
+        if (error) {
+            throw error;
+        }
+        while (upstreamActive$.getValue()) {
+            await firstValueFrom(upstreamActive$.pipe(filter(active => !active)));
+        }
+
+        pullStream$.next({
+            checkpoint,
+            documents: data
+                .filter((row: any) => !pushedIds.has(row[primaryPath]))
+                .map((row: any) => rowToDoc(row))
+        });
+    }
 
     /**
      * Subscribe to changes for the pull.stream$
@@ -313,15 +365,15 @@ export function replicateSupabase<RxDocType>(
                             return;
                         }
 
-                        const row = payload.new;
-                        const doc = rowToDoc(row);
-                        pullStream$.next({
-                            checkpoint: {
-                                id: (doc as any)[primaryPath],
-                                modified: (row as any)[modifiedField]
-                            },
-                            documents: [doc as any],
+                        const id = payload.new[primaryPath];
+                        openEvents.delete(id);
+                        openEvents.set(id, {
+                            id,
+                            modified: payload.new[modifiedField]
                         });
+                        eventQueue = eventQueue
+                            .then(() => processOpenEvents())
+                            .catch(() => pullStream$.next('RESYNC'));
                     }
                 )
                 .subscribe((status: string) => {

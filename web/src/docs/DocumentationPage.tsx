@@ -188,7 +188,7 @@ console.log(customers.map(customer => customer.name)); // ['Alice']`}</Code>
                     D1, OPFS y SQLite independiente siguen planificados como paquetes externos.
                     Los plugins propietarios de RxDB Premium no están incluidos.</p>
                 <p>La versión del paquete 0.1.4 está desacoplada de la versión de compatibilidad de almacenamiento
-                    17.7.2. No implica compatibilidad universal con todos los plugins o runtimes.</p>
+                    17.8.0. No implica compatibilidad universal con todos los plugins o runtimes.</p>
             </section>
 
             <section id="referencias">

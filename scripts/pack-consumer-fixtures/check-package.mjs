@@ -22,8 +22,8 @@ export function checkPackage(metadata, pkg, payloadPaths) {
     assert.deepEqual(unexpected, [], 'Unexpected development/local files in npm payload');
     const forbidden = [...files].filter(file => /(^|\/)(node_modules|AGENTS\.md|CLAUDE\.md|\.env(?:\..*)?|\.codegraph)(\/|$)/.test(file));
     assert.deepEqual(forbidden, [], 'Local metadata or sensitive filenames in npm payload');
-    assert.equal(pkg.claDb.upstreamVersion, '17.7.2');
-    assert.equal(Object.keys(pkg.exports).length, 56);
+    assert.equal(pkg.claDb.upstreamVersion, '17.8.0');
+    assert.equal(Object.keys(pkg.exports).length, 57);
     const destinations = value => typeof value === 'string' ? [value] :
         value && typeof value === 'object' ? Object.values(value).flatMap(destinations) : [];
     for (const target of destinations(pkg.exports)) {

@@ -12,12 +12,15 @@ For upstream RxDB history, see `CHANGELOG.md`.
 
 ### Added
 
+- Integrate the upstream RxDB `replication-endpoint-tester` plugin (source, `./plugins/replication-endpoint-tester` export, tests, example, docs, and sidebar entry) and the upstream Sentry monitoring article.
 - Add Google Search Console site verification meta tag to `web/index.html`.
 - Mount the full `docs-src/` Docusaurus reference site under `/docs/ref/` via `web/scripts/build-ref-docs.mjs`, `web/vercel.json`, and `.github/workflows/ci.yml`.
 - Expand the Spanish documentation page (`/docs`) in `web/src/guide/` with a full catalog of all 55 `@clatech/db` package entry points linked to `/docs/ref/*.html`.
 
 ### Changed
 
+- Sync CLA DB with RxDB `17.8.0` plus 31 commits through `a4f3dfe36934f44dfb5a0cf656d4fb89742e5e6e`, updating `package.json#claDb.upstreamVersion` to `17.8.0` while keeping package version `0.1.4`, CLA DB identity, removed workflows, branding, and fork deltas. Regenerate `package-lock.json` with npm `11.19.1` and update fork version-contract guards (test, pack-consumer, and storage-compat fixtures) to `17.8.0` and 57 public exports.
+- Resolve upstream sync conflicts keeping CLA DB intent: keep `.github/workflows/main.yml`, `release-finish.yml`, and `reset-npm-cache.yml` deleted and drop upstream-only `.github/actions/setup-rxdb`; keep CLA DB branding and the hidden `replication-server.md` llms entry while adding `replication-endpoint-tester.md`; take the upstream diagonal recommended-badge gradient with CLA DB badge text color; keep the CLA DB noindex Premium page without RxDB structured data and take the visible Premium SQLite copy update.
 - Use the CLA DB raven wordmark, favicon, and magenta accent on the landing, Spanish guide, and reference. Show the optimized raven mascot on the landing and retain the technical illustration in Architecture.
 - Rewrite the reference overview, installation, and quickstart around CLA DB, `@clatech/db`, and its public storage and plugin examples.
 - Update the React, Vue, Angular, and Svelte reference guides to install CLA DB and use its public integration APIs.
