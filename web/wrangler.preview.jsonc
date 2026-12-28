@@ -1,0 +1,8 @@
+{
+  "name": "cla-db",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": "./dist"
+  },
+  "previews": {}
+}

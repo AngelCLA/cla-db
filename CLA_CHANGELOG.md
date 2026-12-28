@@ -13,6 +13,7 @@ For upstream RxDB history, see `CHANGELOG.md`.
 ### Fixed
 
 - Refresh development lock resolutions for `cross-spawn` 7.0.6 to 7.1.2, `hono` 4.13.22 to 4.13.28, `websocket-driver` 0.8.0 to 0.8.3, `@typescript-eslint/typescript-estree` 8.71.2 to 8.77.0, `minimatch` 10.2.6/11.0.9 to 11.0.28, and `tar` 7.5.23 to 7.5.24 within existing dependency ranges. The root development audit decreased from 34 to 30 package findings; remaining advisories still require review or major upstream boundaries, including the historical `rxdb-old` graph, `firebase-tools`, `html-webpack-plugin`, `mocha`, and `async-test-util`.
+- Add an explicit Wrangler configuration for Cloudflare branch previews of the static site without changing production settings.
 - Keep Docusaurus reference pages visible after Cloudflare Pages redirects their `.html` links to extensionless URLs.
 - Install missing root dependencies and build root `dist/esm`, `dist/cjs`, and `plugins/*` artifacts in `web/scripts/build-ref-docs.mjs` when `docs-src/` is built from a clean `web/` deployment environment (such as Cloudflare Pages).
 
