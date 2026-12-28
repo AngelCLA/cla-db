@@ -4,10 +4,10 @@ Status: unpublished local candidate. No npm staging, npm publication, GitHub rel
 
 ## Artifact
 
-- Source base: `71aadcb29ff64e9ad686a8066098b5d870301783` plus the uncommitted candidate changes in `chore/release-0.1.5`.
+- Candidate source commit: `5161e9ed54` on `chore/release-0.1.5`, based on `71aadcb29ff64e9ad686a8066098b5d870301783`. The following evidence-only documentation changes do not alter the package payload.
 - Local file: `/tmp/cla-db-release-0.1.5-artifact/clatech-db-0.1.5.tgz`.
 - SHA-256: `68744b52f18c161cd23be84bdd7c5b49361f9a9d3110310eed1033cf9cd9051e`.
-- This is a local candidate, not an independently approved publication artifact. The working tree is not a committed release revision.
+- This is a local candidate, not an independently approved publication artifact. It has not been tested by hosted CI.
 
 ## Local Checks
 
