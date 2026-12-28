@@ -60,6 +60,12 @@ node scripts/check-ref-hydration.mjs http://127.0.0.1:4321 /path/to/playwright-p
 
 In the browser, paste `/docs#dexie` directly into the address bar and confirm the Dexie heading is visible. Then navigate to another section from the sidebar.
 
+## Cloudflare Workers Previews
+
+In Workers Builds, set the Preview root directory to `/web/`, the build command to `npm run build`, and the Preview command to `npx wrangler preview --config wrangler.preview.jsonc`. Leave the production settings unchanged. The file is selected explicitly so the production command does not pick it up by default.
+
+After the build, Wrangler serves `dist/` as static assets. Verify `/docs` and `/docs/ref/overview.html` on the Preview URL. Preview URLs are public by default unless you configure Cloudflare Access. This file does not change access settings or bind any production data resources.
+
 ## Brand Assets
 
 `public/brand/` is the shared CLA DB raven kit. Vite serves it under `/brand/`; the reference build serves the same four SVGs directly under its Docusaurus base URL. Update the SVGs in one place rather than copying them into the reference source.

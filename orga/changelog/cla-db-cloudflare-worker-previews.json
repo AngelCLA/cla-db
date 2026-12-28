@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX Cloudflare Workers branch builds by documenting and supplying an explicit Preview-only Wrangler configuration for the static site",
+    "links": [
+        {
+            "url": "https://github.com/AngelCLA/cla-db/pull/35",
+            "linkText": "PR #35"
+        }
+    ],
+    "priority": 1
+}
