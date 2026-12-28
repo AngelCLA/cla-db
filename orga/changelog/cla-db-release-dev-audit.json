@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX development lock resolutions for cross-spawn, hono, websocket-driver, @typescript-eslint/typescript-estree, minimatch, and tar patch advisories",
+    "links": [],
+    "priority": 1
+}
