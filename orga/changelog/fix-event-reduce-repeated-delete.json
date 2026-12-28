@@ -1,5 +1,5 @@
 {
-  "text": "Fix reactive query result windows shifting when an already deleted document is removed again.",
+  "text": "FIX Fix reactive query result windows shifting when an already deleted document is removed again.",
   "links": [],
   "priority": 3
 }

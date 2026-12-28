@@ -9,7 +9,7 @@ const { parse } = require('yaml');
 const load = file => parse(fs.readFileSync(file, 'utf8'));
 // The release version comes from the manifest so the policy cannot drift from the package.
 const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
-assert.equal(version, '0.1.4', 'This policy fixture describes the 0.1.4 release only');
+assert.equal(version, '0.1.5', 'This policy fixture describes the 0.1.5 release only');
 // The retired release must stay unreachable through the current policy and workflow.
 const retiredVersion = '0.1.2';
 const tarball = `clatech-db-${version}.tgz`;
@@ -65,7 +65,7 @@ export function checkWorkflows(ci, publish) {
     for (const [key, value] of [['repository', 'fork/cla-db'], ['ref', `refs/tags/${version}`], ['ref_protected', false]]) {
         assert.equal(runInNewContext(guard, { ...context, github: { ...context.github, [key]: value } }), false);
     }
-    for (const confirmationInput of ['no', `PUBLISH @clatech/db@${version}`, `STAGE @clatech/db@${retiredVersion}`]) {
+    for (const confirmationInput of ['no', `PUBLISH @clatech/db@${version}`, `STAGE @clatech/db@${retiredVersion}`, 'STAGE @clatech/db@0.1.4']) {
         assert.equal(runInNewContext(guard, { ...context, inputs: { confirmation: confirmationInput } }), false);
     }
     for (const value of ['a'.repeat(64), '', 'A'.repeat(64), 'a'.repeat(63), '$(exit 0)']) {
@@ -89,6 +89,7 @@ export function checkWorkflows(ci, publish) {
     for (const { manifest, status } of [
         { manifest: { name: '@clatech/db', version }, status: 0 },
         { manifest: { name: '@clatech/db', version: retiredVersion }, status: 1 },
+        { manifest: { name: '@clatech/db', version: '0.1.4' }, status: 1 },
         { manifest: { name: '@clatech/db' }, status: 1 },
         { manifest: { name: 'rxdb', version }, status: 1 }
     ]) {

@@ -5,6 +5,11 @@ For upstream RxDB history, see `CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Release Candidate
+
+- Prepare unpublished `0.1.5` for the RxDB `17.8.0+31` sync. The RxDB compatibility version changes from `17.7.2` to `17.8.0`; clients and servers that check exact versions may need coordinated updates. The `0.2.0` D1 milestone remains planned. See [candidate notes](./release/0.1.5/RELEASE_NOTES.md).
+- Update the manual staging workflow and its offline policy probes for `0.1.5`; staging and publication remain separate, unauthorized actions.
+
 ### Fixed
 
 - Keep Docusaurus reference pages visible after Cloudflare Pages redirects their `.html` links to extensionless URLs.

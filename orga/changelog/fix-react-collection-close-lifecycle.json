@@ -1,5 +1,5 @@
 {
-  "text": "Fix the React collection hook to clear closed collections and unsubscribe when the selected collection changes.",
+  "text": "FIX Fix the React collection hook to clear closed collections and unsubscribe when the selected collection changes.",
   "links": [],
   "priority": 3
 }
