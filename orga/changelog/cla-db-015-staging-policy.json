@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "CHANGE CLA DB staging policy probes to target the unpublished 0.1.5 candidate and reject the previous release",
+    "links": [],
+    "priority": 1
+}
